@@ -575,6 +575,14 @@ export function CalendarPage() {
         {ready && panel === "agenda" && (
           <AgendaPanel
             days={agendaDays(entries, range)}
+            noDateTasks={(openTasks.data ?? []).filter(
+              (task) =>
+                !task.scheduled_date &&
+                !task.due_date &&
+                !isPendingDelete(pending, "task", task.id) &&
+                !filters.hiddenAreas.includes(task.life_area_id ?? "none") &&
+                !filters.hiddenPriorities.includes(task.priority),
+            )}
             context={context}
             rangeKey={`${view}:${range.start}`}
             monthHeadings={linear}

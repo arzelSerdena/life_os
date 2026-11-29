@@ -24,6 +24,7 @@ import {
   getProjectPageOptions,
   reopenProjectMutation,
   unarchiveProjectMutation,
+  updateProjectMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { ProjectPageRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { PeriodSwitch } from "../../components/PeriodSwitch";
@@ -47,6 +48,7 @@ import { MetricTile } from "../life-areas/overview/OutcomesCard";
 import { areaDataAttribute } from "../life-areas/palette";
 import { FilterMenu } from "../tasks/FilterMenu";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
+import { NewProjectModal } from "./NewProjectModal";
 import { NewSectionModal } from "./NewSectionModal";
 import { ProjectBoard } from "./ProjectBoard";
 import { type ProjectChange, ProjectChangeDialog } from "./ProjectChangeDialog";
@@ -59,7 +61,7 @@ export function ProjectPage() {
   const openNewTask = useNewTask((state) => state.open);
   const openNewEvent = useNewEvent((state) => state.open);
   const { period, date } = usePeriodStore();
-  const [adding, setAdding] = useState<"metric" | "section" | null>(null);
+  const [adding, setAdding] = useState<"metric" | "section" | "subproject" | null>(null);
   const [change, setChange] = useState<ProjectChange | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   // Overview or Board, in the URL so links and Back keep it.
@@ -74,6 +76,7 @@ export function ProjectPage() {
   });
   const reopen = useMutation(reopenProjectMutation());
   const restore = useMutation(unarchiveProjectMutation());
+  const updateProject = useMutation(updateProjectMutation());
   const pending = usePendingDeletes((state) => state.pending);
   const shown = useMemo(
     () => page.data && withoutPending(page.data, pending),
@@ -130,6 +133,7 @@ export function ProjectPage() {
                   options={[
                     { key: "priority", label: "Priority" },
                     { key: "section", label: "Section" },
+                    { key: "next7", label: "Next 7 days" },
                   ]}
                   onChange={setGroup}
                 />
@@ -140,14 +144,26 @@ export function ProjectPage() {
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {view === "board" ? (
-            <FilterMenu view="project" layout={group} lifeAreas={[]} sections={project.sections} />
+            <FilterMenu
+              view="project"
+              layout={group === "next7" ? "days" : group}
+              lifeAreas={[]}
+              sections={project.sections}
+            />
           ) : (
             !isArchived && <PeriodSwitch />
           )}
           <ProjectMenu
             project={project}
+            hasMetrics={shown.metrics.length > 0}
             onAction={(key) => {
               if (key === "edit") openPanel({ kind: "project", id: project.id });
+              if (key === "toggle-metrics") {
+                updateProject.mutate({
+                  path: { project_id: project.id },
+                  body: { metrics_enabled: !project.metrics_enabled },
+                });
+              }
               if (key === "complete" || key === "cancel" || key === "archive") setChange(key);
               if (key === "reopen") reopen.mutate(path);
               if (key === "restore") restore.mutate(path);
@@ -156,10 +172,11 @@ export function ProjectPage() {
           />
           {canAdd && (
             <AddMenu
+              canAddSubproject={project.parent_project_id === null}
               onAction={(key) => {
                 if (key === "task") addTask();
                 if (key === "event") openNewEvent(owner, shown.today);
-                if (key === "metric" || key === "section") setAdding(key);
+                if (key === "metric" || key === "section" || key === "subproject") setAdding(key);
               }}
             />
           )}
@@ -181,7 +198,16 @@ export function ProjectPage() {
           {page.isError && <QueryError error={page.error} onRetry={page.refetch} />}
           <ProjectCards
             page={shown}
-            onAddMetric={canAdd ? () => setAdding("metric") : undefined}
+            onAddMetric={
+              canAdd && project.metrics_enabled && project.parent_project_id === null
+                ? () => setAdding("metric")
+                : undefined
+            }
+            onAddSubproject={
+              canAdd && project.parent_project_id === null
+                ? () => setAdding("subproject")
+                : undefined
+            }
             onAddEvent={canAdd ? () => openNewEvent(owner, shown.today) : undefined}
             onAddTask={canAdd ? addTask : undefined}
           />
@@ -189,6 +215,14 @@ export function ProjectPage() {
       )}
       {adding === "metric" && (
         <NewMetricModal lifeArea={area} project={project} onClose={() => setAdding(null)} />
+      )}
+      {adding === "subproject" && (
+        <NewProjectModal
+          lifeAreas={[area]}
+          lifeAreaId={area.id}
+          parentProjectId={project.id}
+          onClose={() => setAdding(null)}
+        />
       )}
       {adding === "section" && (
         <NewSectionModal project={project} onClose={() => setAdding(null)} />
@@ -305,11 +339,13 @@ function HeaderFacts({ page }: { page: ProjectPageRead }) {
 function ProjectCards({
   page,
   onAddMetric,
+  onAddSubproject,
   onAddEvent,
   onAddTask,
 }: {
   page: ProjectPageRead;
   onAddMetric?: () => void;
+  onAddSubproject?: () => void;
   onAddEvent?: () => void;
   onAddTask?: () => void;
 }) {
@@ -317,45 +353,82 @@ function ProjectCards({
   const place = (task: TaskRead) =>
     task.section_id === null ? undefined : sections.get(task.section_id);
   const behind = page.metrics.filter((m) => outcomeTone(m.status) === "bad").length;
+  const subProjects = page.sub_projects ?? [];
   const hasSteps = page.routines.some((group) => group.steps.length > 0);
-  const nothingTimed = page.events.length + page.metrics.length === 0;
+  const nothingTimed =
+    page.events.length + (page.project.metrics_enabled ? page.metrics.length : 0) === 0;
   const hasTasks = page.contents.open_tasks + page.completed_tasks.length > 0;
 
   return (
     <>
-      <SectionCard
-        title="Metrics"
-        description={
-          page.metrics.length === 0
-            ? undefined
-            : [
-                `${plural(page.metrics.length, "metric")} owned by this project`,
-                behind && `${behind} behind`,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-        }
-      >
-        {page.metrics.length === 0 ? (
-          <EmptyLine text="No metrics yet." action="Add metric" onPress={onAddMetric} />
-        ) : (
-          <div className="grid grid-cols-5 gap-2">
-            {page.metrics.map((outcome) => (
-              <MetricTile
-                key={outcome.metric_id}
-                outcome={outcome}
-                view={page}
-                canLog={onAddMetric !== undefined}
-              />
-            ))}
-          </div>
-        )}
-      </SectionCard>
+      {page.project.parent_project_id === null && page.project.metrics_enabled && (
+        <SectionCard
+          title="Metrics"
+          description={
+            page.metrics.length === 0
+              ? undefined
+              : [
+                  `${plural(page.metrics.length, "metric")} owned by this project`,
+                  behind && `${behind} behind`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+          }
+        >
+          {page.metrics.length === 0 ? (
+            <EmptyLine text="No metrics yet." action="Add metric" onPress={onAddMetric} />
+          ) : (
+            <div className="grid grid-cols-5 gap-2">
+              {page.metrics.map((outcome) => (
+                <MetricTile
+                  key={outcome.metric_id}
+                  outcome={outcome}
+                  view={page}
+                  canLog={onAddMetric !== undefined}
+                />
+              ))}
+            </div>
+          )}
+        </SectionCard>
+      )}
+      {page.project.parent_project_id === null && (
+        <SectionCard
+          title="Sub-projects"
+          description={
+            subProjects.length === 0 ? undefined : plural(subProjects.length, "sub-project")
+          }
+        >
+          {subProjects.length === 0 ? (
+            <EmptyLine
+              text="No sub-projects yet."
+              action={onAddSubproject ? "Add sub-project" : undefined}
+              onPress={onAddSubproject}
+            />
+          ) : (
+            <ul className="divide-y divide-(--border-subtle)">
+              {subProjects.map((sub) => (
+                <li key={sub.id} className="flex items-center justify-between py-1.5">
+                  <Link
+                    to={`/areas/projects/${sub.id}`}
+                    className="flex min-w-0 items-center gap-2 text-sm font-medium text-(--text-primary) hover:underline"
+                  >
+                    <Folder className="size-3.5 shrink-0 text-(--area-solid)" strokeWidth={2} />
+                    <span className="truncate">{sub.title}</span>
+                  </Link>
+                  <span className="type-meta text-(--text-muted)">
+                    {sub.done}/{sub.total}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-4">
         <div className="flex min-w-0 flex-col gap-4">
           {nothingTimed ? (
             <SectionCard title="Timeline">
-              <EmptyLine text="No events or metrics yet." action="New event" onPress={onAddEvent} />
+              <EmptyLine text="No events yet." action="New event" onPress={onAddEvent} />
             </SectionCard>
           ) : (
             <TimelineCard page={page} onProjectPage />
@@ -398,13 +471,19 @@ function MenuItem({ id, label, icon }: { id: string; label: string; icon: ReactN
  * which only an empty project allows. */
 function ProjectMenu({
   project,
+  hasMetrics,
   onAction,
 }: {
   project: ProjectRead;
+  hasMetrics: boolean;
   onAction: (key: string) => void;
 }) {
   const isArchived = project.archived_at !== null;
   const isActive = project.status === "active";
+  const disabledKeys = [
+    ...(project.has_items ? ["delete"] : []),
+    ...(project.metrics_enabled && hasMetrics ? ["toggle-metrics"] : []),
+  ];
   return (
     <Dropdown>
       <Button
@@ -417,11 +496,15 @@ function ProjectMenu({
         <Ellipsis aria-hidden />
       </Button>
       <Dropdown.Popover placement="bottom end" className="min-w-[240px]">
-        <Dropdown.Menu
-          disabledKeys={project.has_items ? ["delete"] : []}
-          onAction={(key) => onAction(String(key))}
-        >
+        <Dropdown.Menu disabledKeys={disabledKeys} onAction={(key) => onAction(String(key))}>
           <MenuItem id="edit" label="Edit project" icon={<Pencil aria-hidden className={ICON} />} />
+          {project.parent_project_id === null && (
+            <MenuItem
+              id="toggle-metrics"
+              label={project.metrics_enabled ? "Disable metrics" : "Enable metrics"}
+              icon={<ChartLine aria-hidden className={ICON} />}
+            />
+          )}
           {!isArchived && isActive && (
             <MenuItem
               id="complete"
@@ -481,7 +564,13 @@ function ProjectMenu({
 
 /** The Add split button in the area's solid color: Task, Section, Event, then Metric and
  * Routine step (which waits for a routine picker, as on the area page). */
-function AddMenu({ onAction }: { onAction: (key: string) => void }) {
+function AddMenu({
+  canAddSubproject,
+  onAction,
+}: {
+  canAddSubproject: boolean;
+  onAction: (key: string) => void;
+}) {
   return (
     <Dropdown>
       <Button className="button--area gap-0 px-0">
@@ -503,6 +592,13 @@ function AddMenu({ onAction }: { onAction: (key: string) => void }) {
           <Dropdown.Section className={MENU_SECTION}>
             <MenuItem id="task" label="Task" icon={<ListChecks aria-hidden className={ICON} />} />
             <MenuItem id="section" label="Section" icon={<Rows3 aria-hidden className={ICON} />} />
+            {canAddSubproject && (
+              <MenuItem
+                id="subproject"
+                label="Sub-project"
+                icon={<Folder aria-hidden className={ICON} />}
+              />
+            )}
             <MenuItem
               id="event"
               label="Event"

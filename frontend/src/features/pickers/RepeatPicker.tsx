@@ -292,7 +292,7 @@ function CustomRepeat({
                     className={`grid h-7 w-[30px] place-items-center rounded-(--radius-6) border text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
                       on
                         ? "border-(--color-brand-600) bg-(--color-brand-600) text-white"
-                        : "border-(--border-default) text-(--text-secondary) hover:bg-(--color-neutral-100)"
+                        : "border-(--border-default) text-(--text-secondary) hover:bg-(--bg-hover)"
                     }`}
                   >
                     {name[0]}

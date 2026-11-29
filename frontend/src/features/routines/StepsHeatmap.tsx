@@ -107,7 +107,7 @@ export function Cells({
                   }
                 : undefined
             }
-            className={`block h-full ${day && onSelect ? "cursor-pointer hover:outline-[1.5px] hover:outline-offset-1 hover:outline-(--color-neutral-500) hover:outline-solid" : ""} ${className}`}
+            className={`block h-full ${day && onSelect ? "cursor-pointer hover:outline-[1.5px] hover:outline-offset-1 hover:outline-(--text-tertiary) hover:outline-solid" : ""} ${className}`}
             style={style}
           />
         );

@@ -125,13 +125,13 @@ function RoutineBlock({
   return (
     <section
       aria-label={routine.title}
-      className={`group/routine border-(--color-neutral-100) not-first:mt-1.5 not-first:border-t not-first:pt-1.5 ${shakeClass}`}
+      className={`group/routine border-(--border-default) not-first:mt-1.5 not-first:border-t not-first:pt-1.5 ${shakeClass}`}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: right-click opens the ⋯ menu, which the keyboard reaches by its button */}
       <div
         onContextMenu={rowMenu.onContextMenu}
         onPointerDown={onPointerDown}
-        className="flex h-9 items-center gap-2 rounded-(--radius-6) px-2 hover:bg-(--color-neutral-50)"
+        className="flex h-9 items-center gap-2 rounded-(--radius-6) px-2 hover:bg-(--bg-hover)"
       >
         <button
           type="button"

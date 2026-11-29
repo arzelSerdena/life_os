@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
 import type { ProjectRead } from "../../client/types.gen";
 import { simpleRule } from "../pickers/repeat";
-import { createRequest, type NewTaskValues, newTaskProblem, spotFor, spotFromKey } from "./newTask";
+import {
+  createRequest,
+  type NewTaskValues,
+  newTaskProblem,
+  parseSubtaskLines,
+  spotFor,
+  spotFromKey,
+} from "./newTask";
 
 const TODAY = "2026-11-14";
 const projects = [{ id: 7, life_area_id: 3 }] as ProjectRead[];
@@ -98,4 +105,14 @@ test("with a repeat rule it is a recurring task from the scheduled date", () => 
   // Due before the scheduled date has no offset to store.
   expect(newTaskProblem({ ...values, dueDate: "2026-11-16" }, TODAY)).toMatch(/can't be due/);
   expect(newTaskProblem({ ...values, repeat: null, dueDate: "2026-11-16" }, TODAY)).toBeNull();
+});
+
+test("parseSubtaskLines splits multiline text into trimmed, non-empty titles", () => {
+  expect(parseSubtaskLines("  First  \n\nSecond\r\n  Third  \n")).toEqual([
+    "First",
+    "Second",
+    "Third",
+  ]);
+  expect(parseSubtaskLines("   \n  ")).toEqual([]);
+  expect(parseSubtaskLines("a".repeat(250))).toEqual(["a".repeat(200)]);
 });

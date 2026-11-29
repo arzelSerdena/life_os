@@ -12,7 +12,7 @@ import type {
  * decisions (High / Medium / Low / No priority; Inbox = no life area; an Unscheduled view).
  */
 
-export const TASK_VIEWS = ["all", "today", "unscheduled", "completed", "cancelled"] as const;
+export const TASK_VIEWS = ["all", "today", "completed", "cancelled"] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
 
 export type BoardGroup = "priority" | "area";
@@ -59,10 +59,6 @@ export function tasksForView(
     case "today":
       return tasks
         .filter((task) => listed(task) && (placementDate(task) === today || isOverdue(task, today)))
-        .sort(byPlacement);
-    case "unscheduled":
-      return tasks
-        .filter((task) => listed(task) && task.life_area_id !== null && !placementDate(task))
         .sort(byPlacement);
     case "completed":
       return tasks
@@ -196,22 +192,19 @@ function priorityColumns(): ColumnSpec[] {
   }));
 }
 
-function areaColumns(view: TaskView, { lifeAreas }: BoardContext): ColumnSpec[] {
+function areaColumns(_view: TaskView, { lifeAreas }: BoardContext): ColumnSpec[] {
   const columns: ColumnSpec[] = lifeAreas.map((area) => ({
     key: `area-${area.id}`,
     title: area.title,
     marker: { kind: "area", color: area.color },
     holds: (task) => task.life_area_id === area.id,
   }));
-  // Unscheduled lists only tasks with an area, so its No area column would always be empty.
-  if (view !== "unscheduled") {
-    columns.unshift({
-      key: "no-area",
-      title: "No area",
-      marker: { kind: "area", color: null },
-      holds: (task) => task.life_area_id === null,
-    });
-  }
+  columns.unshift({
+    key: "no-area",
+    title: "No area",
+    marker: { kind: "area", color: null },
+    holds: (task) => task.life_area_id === null,
+  });
   return columns;
 }
 
@@ -326,6 +319,5 @@ export function sidebarCounts(tasks: readonly TaskRead[], today: string) {
     all: tasksForView("all", tasks, today).length,
     inbox: inboxTasks(tasks).length,
     today: tasksForView("today", tasks, today).length,
-    unscheduled: tasksForView("unscheduled", tasks, today).length,
   };
 }

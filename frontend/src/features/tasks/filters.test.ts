@@ -23,12 +23,12 @@ test("defaults: subgroup by the group, Manual first, Next 7 days shows done task
 });
 
 test("a stored choice the view doesn't offer falls back to the default", () => {
-  const filters = resolveFilters("unscheduled", "priority", {
-    sort: "due",
-    subgroups: { priority: "project" },
+  const filters = resolveFilters("inbox", "area", {
+    sort: "manual",
+    subgroups: { area: "project" },
   });
-  expect(filters.sort).toBe("manual");
-  expect(filters.subgroup).toBe("area");
+  expect(filters.sort).toBe("created");
+  expect(filters.subgroup).toBe("none");
 });
 
 test("filters are on when a priority or area is hidden or Show differs from the default", () => {

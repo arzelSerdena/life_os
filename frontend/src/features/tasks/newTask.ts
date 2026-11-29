@@ -139,3 +139,11 @@ export function createRequest(
     },
   };
 }
+
+/** Split pasted multiline text into trimmed, non-empty subtask titles (max 200 chars each). */
+export function parseSubtaskLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim().slice(0, 200))
+    .filter(Boolean);
+}

@@ -419,7 +419,7 @@ function Row({
       {...(opensPanel ? PANEL_OPENER : {})}
       onClick={onRowClick}
       onContextMenu={rowMenu.onContextMenu}
-      className="group relative flex h-11 cursor-pointer items-center gap-2.5 pr-3 pl-4 not-first-of-type:shadow-[inset_0_1px_0_var(--color-neutral-100)] hover:bg-(--color-neutral-50) has-focus-visible:bg-(--color-neutral-50)"
+      className="group relative flex h-11 cursor-pointer items-center gap-2.5 pr-3 pl-4 not-first-of-type:shadow-[inset_0_1px_0_var(--border-default)] hover:bg-(--bg-hover) has-focus-visible:bg-(--bg-hover)"
     >
       <span aria-hidden className="grid size-4 shrink-0 place-items-center">
         {icon}
@@ -529,7 +529,7 @@ function AreaFilter({
               <button
                 type="button"
                 onClick={() => onChange([])}
-                className="flex h-[30px] shrink-0 items-center gap-2 rounded-(--radius-6) px-2 text-left type-body text-(--text-primary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+                className="flex h-[30px] shrink-0 items-center gap-2 rounded-(--radius-6) px-2 text-left type-body text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
               >
                 <X aria-hidden className="size-[13px] text-(--text-tertiary)" strokeWidth={2} />
                 Clear filters

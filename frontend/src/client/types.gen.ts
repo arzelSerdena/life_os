@@ -1343,7 +1343,7 @@ export type MetricChange = {
 /**
  * MetricCreate
  *
- * A metric in a life area or a project (it inherits the project's life area).
+ * A metric in a life area.
  *
  * unit depends on format: an optional suffix for a number ("km"), an ISO 4217 code for
  * currency (default PHP), and none for percent or duration.
@@ -2223,6 +2223,10 @@ export type ProjectCreate = {
      */
     life_area_id: number;
     /**
+     * Parent Project Id
+     */
+    parent_project_id?: number | null;
+    /**
      * Title
      */
     title: string;
@@ -2238,6 +2242,10 @@ export type ProjectCreate = {
      * Due Date
      */
     due_date?: string | null;
+    /**
+     * Metrics Enabled
+     */
+    metrics_enabled?: boolean;
 };
 
 /**
@@ -2319,6 +2327,11 @@ export type ProjectPageRead = {
      */
     deadlines: Array<DeadlineRead>;
     project: ProjectRead;
+    parent_project?: ProjectRead | null;
+    /**
+     * Sub Projects
+     */
+    sub_projects?: Array<AreaProjectRead>;
     /**
      * Pace
      */
@@ -2358,6 +2371,10 @@ export type ProjectRead = {
      */
     life_area_id: number;
     /**
+     * Parent Project Id
+     */
+    parent_project_id: number | null;
+    /**
      * Title
      */
     title: string;
@@ -2393,6 +2410,10 @@ export type ProjectRead = {
      * Sort Order
      */
     sort_order: number;
+    /**
+     * Metrics Enabled
+     */
+    metrics_enabled: boolean;
     /**
      * Created At
      */
@@ -2501,6 +2522,10 @@ export type ProjectUpdate = {
      * Sort Order
      */
     sort_order?: number | null;
+    /**
+     * Metrics Enabled
+     */
+    metrics_enabled?: boolean | null;
 };
 
 /**
@@ -3585,6 +3610,18 @@ export type SectionRead = {
 };
 
 /**
+ * SectionReorder
+ *
+ * The new order of sections in a project. Unlisted sections keep their order, after these.
+ */
+export type SectionReorder = {
+    /**
+     * Section Ids
+     */
+    section_ids: Array<number>;
+};
+
+/**
  * SectionUpdate
  */
 export type SectionUpdate = {
@@ -4206,16 +4243,21 @@ export type TaskRead = {
 /**
  * TaskReorder
  *
- * The new order of a day's tasks, or of Unscheduled (day null).
+ * The new order of a day's tasks, a project's tasks, or an explicit list.
  *
- * A task is on a day by the placement rule: its scheduled date, else its due date.
- * Tasks of that day not listed keep their order, after the listed ones.
+ * When `day` is sent (even null), all tasks must share that placement date.
+ * When `project_id` is sent (and `day` omitted), all tasks must belong to that project.
+ * When neither is sent, the listed tasks are reordered directly.
  */
 export type TaskReorder = {
     /**
      * Day
      */
-    day: string | null;
+    day?: string | null;
+    /**
+     * Project Id
+     */
+    project_id?: number | null;
     /**
      * Task Ids
      */
@@ -5522,6 +5564,42 @@ export type CreateSectionResponses = {
 };
 
 export type CreateSectionResponse = CreateSectionResponses[keyof CreateSectionResponses];
+
+export type ReorderSectionsData = {
+    body: SectionReorder;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: number;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/sections/reorder';
+};
+
+export type ReorderSectionsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderSectionsError = ReorderSectionsErrors[keyof ReorderSectionsErrors];
+
+export type ReorderSectionsResponses = {
+    /**
+     * Response Reorder Sections
+     *
+     * Successful Response
+     */
+    200: Array<SectionRead>;
+};
+
+export type ReorderSectionsResponse = ReorderSectionsResponses[keyof ReorderSectionsResponses];
 
 export type DeleteSectionData = {
     body?: never;

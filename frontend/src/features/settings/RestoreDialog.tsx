@@ -88,7 +88,7 @@ export function RestoreDialog({
                 {backups.map((item) => (
                   <label
                     key={item.name}
-                    className="-mx-2 flex h-8 cursor-pointer items-center gap-2.5 rounded-(--radius-6) px-2 hover:bg-(--bg-hover) has-checked:bg-(--color-brand-50)"
+                    className="-mx-2 flex h-8 cursor-pointer items-center gap-2.5 rounded-(--radius-6) px-2 hover:bg-(--bg-hover) has-checked:bg-(--accent-subtle)"
                   >
                     <input
                       type="radio"

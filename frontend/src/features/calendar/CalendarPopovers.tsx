@@ -206,7 +206,7 @@ export function AddMenu({
   onTask: () => void;
 }) {
   const row =
-    "flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 text-left type-body text-(--text-primary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring) [&_svg]:size-[15px] [&_svg]:text-(--text-tertiary)";
+    "flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 text-left type-body text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring) [&_svg]:size-[15px] [&_svg]:text-(--text-tertiary)";
   return (
     <>
       <span className="px-2 pt-2 pb-1 type-tag leading-[14px] font-semibold tracking-[0.04em] text-(--text-tertiary) uppercase">

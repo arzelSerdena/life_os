@@ -63,6 +63,14 @@ def create_metric(session: Session, data: MetricCreate) -> Metric:
         section_id=None,
         allow_inbox=False,
     )
+    if owner.project_id is not None:
+        from app.models import Project
+
+        project = session.get(Project, owner.project_id)
+        if project is not None and not project.metrics_enabled:
+            raise ConflictError(
+                "Metrics aren't enabled for this project. Enable metrics on the project first."
+            )
     assert owner.life_area_id is not None
     if data.source == "routine_step":
         step = _source_step(session, data.routine_step_id)
@@ -136,9 +144,16 @@ def move_metric(session: Session, metric_id: int, data: MetricMove) -> tuple[Met
         section_id=None,
         allow_inbox=False,
     )
+    if owner.project_id is not None:
+        from app.models import Project
+
+        project = session.get(Project, owner.project_id)
+        if project is not None and not project.metrics_enabled:
+            raise ConflictError(
+                "Metrics aren't enabled for this project. Enable metrics on the project first."
+            )
     history = ChangeRecorder(session)
     history.set(metric, "life_area_id", owner.life_area_id)
-    history.set(metric, "project_id", owner.project_id)
     return _save(session, metric), history.batch_id
 
 

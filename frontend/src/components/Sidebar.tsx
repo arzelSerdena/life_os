@@ -129,12 +129,14 @@ export function SidebarLink({
   to,
   end,
   item,
+  className,
   children,
 }: {
   to: string;
   end?: boolean;
   /** The area, project or routine the row stands for: right-click opens its ⋯ menu. */
   item?: ItemTarget;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -143,7 +145,7 @@ export function SidebarLink({
       end={end}
       {...(item ? itemMenuProps(item) : {})}
       className={({ isActive }) =>
-        `${SIDEBAR_ROW} ${isActive ? SIDEBAR_ROW_ACTIVE : "text-(--sidebar-item-text)"}`
+        `${SIDEBAR_ROW} ${isActive ? SIDEBAR_ROW_ACTIVE : "text-(--sidebar-item-text)"} ${className ?? ""}`
       }
     >
       {children}

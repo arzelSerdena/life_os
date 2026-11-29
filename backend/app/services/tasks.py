@@ -79,7 +79,7 @@ def list_tasks(session: Session, filters: TaskFilters) -> Sequence[Task]:
     if not filters.include_archived:
         query = query.where(Task.archived_at.is_(None))
 
-    query = query.order_by(Task.placement_date, Task.sort_order, PRIORITY_RANK, Task.id)
+    query = query.order_by(Task.sort_order, Task.placement_date, PRIORITY_RANK, Task.id)
     return session.scalars(query).all()
 
 
@@ -153,21 +153,36 @@ def update_task(session: Session, task_id: int, data: TaskUpdate) -> TaskChange:
 
 
 def reorder_tasks(session: Session, data: TaskReorder) -> list[Task]:
-    """Set the order of a day's tasks (by the placement rule), or of Unscheduled, in one step."""
+    """Set the order of a day's tasks, a project's tasks, or an explicit list in one step."""
     if len(set(data.task_ids)) != len(data.task_ids):
         raise UnprocessableError("A task can only appear once in the new order.")
     listed = [get_task(session, task_id) for task_id in data.task_ids]
-    for task in listed:
-        if task.placement_date != data.day:
-            where = data.day or "Unscheduled"
-            raise UnprocessableError(f"Task {task.id} isn't on {where}.")
-    others = session.scalars(
-        select(Task)
-        .where(on_day(data.day), Task.id.not_in(data.task_ids))
-        .order_by(Task.sort_order, Task.id)
-    ).all()
-    for position, task in enumerate([*listed, *others]):
-        task.sort_order = position
+    if "day" in data.model_fields_set and data.project_id is None:
+        for task in listed:
+            if task.placement_date != data.day:
+                where = data.day or "Unscheduled"
+                raise UnprocessableError(f"Task {task.id} isn't on {where}.")
+        others = session.scalars(
+            select(Task)
+            .where(on_day(data.day), Task.id.not_in(data.task_ids))
+            .order_by(Task.sort_order, Task.id)
+        ).all()
+        for position, task in enumerate([*listed, *others]):
+            task.sort_order = position
+    elif data.project_id is not None:
+        for task in listed:
+            if task.project_id != data.project_id:
+                raise UnprocessableError(f"Task {task.id} isn't in project {data.project_id}.")
+        others = session.scalars(
+            select(Task)
+            .where(Task.project_id == data.project_id, Task.id.not_in(data.task_ids))
+            .order_by(Task.sort_order, Task.id)
+        ).all()
+        for position, task in enumerate([*listed, *others]):
+            task.sort_order = position
+    else:
+        for position, task in enumerate(listed):
+            task.sort_order = position
     session.commit()
     return listed
 

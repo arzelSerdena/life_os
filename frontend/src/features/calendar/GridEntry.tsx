@@ -209,7 +209,7 @@ function RoutineEntry({
       onPointerDown={onPointerDown}
       onClick={(event) => onOpen(routine, event.currentTarget)}
       onDoubleClick={() => openPanel({ kind: "routine", id: routine.routineId })}
-      className={`flex w-full min-w-0 gap-1.5 rounded-[5px] border border-(--border-default) bg-(--bg-surface) px-1.5 text-left text-xs outline-none hover:bg-(--color-neutral-50) focus-visible:ring-2 focus-visible:ring-(--focus-ring) [&_svg]:size-3.5! ${
+      className={`flex w-full min-w-0 gap-1.5 rounded-[5px] border border-(--border-default) bg-(--bg-surface) px-1.5 text-left text-xs outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring) [&_svg]:size-3.5! ${
         timed ? "h-full items-start py-1" : "h-6 items-center"
       } ${shakeClass}`}
     >
@@ -276,7 +276,7 @@ function TaskEntry({
       data-area={areaDataAttribute(color)}
       className={`flex min-w-0 flex-col rounded-[6px] border border-(--border-default) bg-(--bg-surface) ${timed ? "h-full" : ""} ${open ? "pb-1" : ""}`}
     >
-      <div className="relative -m-px flex h-6 min-w-0 items-center gap-1.5 rounded-[5px] px-1.5 text-xs hover:bg-[rgb(17_24_39/0.05)]">
+      <div className="relative -m-px flex h-6 min-w-0 items-center gap-1.5 rounded-[5px] px-1.5 text-xs hover:bg-(--bg-hover)">
         <EntityCheckbox
           size="xs"
           checked={done}

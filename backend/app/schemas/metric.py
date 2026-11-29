@@ -72,7 +72,7 @@ class MetricRead(BaseModel):
 
 
 class MetricCreate(BaseModel):
-    """A metric in a life area or a project (it inherits the project's life area).
+    """A metric in a life area.
 
     unit depends on format: an optional suffix for a number ("km"), an ISO 4217 code for
     currency (default PHP), and none for percent or duration.

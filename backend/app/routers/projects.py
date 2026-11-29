@@ -6,7 +6,7 @@ from fastapi import APIRouter, status
 from app import clock
 from app.db import SessionDep
 from app.models import Project
-from app.schemas.area_page import ProjectPageRead
+from app.schemas.area_page import AreaProjectRead, ProjectPageRead
 from app.schemas.common import ErrorResponse
 from app.schemas.overview import DateRangeRead, OverviewPeriod
 from app.schemas.preview import ConfirmPreview
@@ -21,6 +21,7 @@ from app.schemas.project import (
     ProjectUpdate,
     SectionCreate,
     SectionRead,
+    SectionReorder,
     SectionUpdate,
 )
 from app.schemas.projects_overview import (
@@ -46,6 +47,7 @@ def _read(session: SessionDep, project: Project) -> ProjectRead:
     return ProjectRead(
         id=project.id,
         life_area_id=project.life_area_id,
+        parent_project_id=project.parent_project_id,
         title=project.title,
         notes=project.notes,
         start_date=project.start_date,
@@ -55,6 +57,7 @@ def _read(session: SessionDep, project: Project) -> ProjectRead:
         cancelled_at=project.cancelled_at,
         archived_at=project.archived_at,
         sort_order=project.sort_order,
+        metrics_enabled=project.metrics_enabled,
         created_at=project.created_at,
         updated_at=project.updated_at,
         sections=[SectionRead.model_validate(s) for s in service.sections_of(session, project)],
@@ -191,6 +194,16 @@ def create_section(session: SessionDep, project_id: int, data: SectionCreate) ->
     return SectionRead.model_validate(service.create_section(session, project_id, data))
 
 
+@router.post("/projects/{project_id}/sections/reorder", responses=NOT_FOUND)
+def reorder_sections(
+    session: SessionDep, project_id: int, data: SectionReorder
+) -> list[SectionRead]:
+    return [
+        SectionRead.model_validate(section)
+        for section in service.reorder_sections(session, project_id, data)
+    ]
+
+
 @router.patch("/sections/{section_id}", responses=NOT_FOUND)
 def update_section(session: SessionDep, section_id: int, data: SectionUpdate) -> SectionRead:
     return SectionRead.model_validate(service.update_section(session, section_id, data))
@@ -221,6 +234,22 @@ def get_project_page(
     return ProjectPageRead.from_page(  # type: ignore[return-value]
         page,
         project=_read(session, page.project),
+        parent_project=(
+            _read(session, page.parent_project) if page.parent_project is not None else None
+        ),
+        sub_projects=[
+            AreaProjectRead(
+                id=item.project.id,
+                title=item.project.title,
+                status=item.project.status,  # type: ignore[arg-type]
+                start=item.start,
+                due_date=item.project.due_date,
+                completed_on=item.completed_on,
+                done=item.done,
+                total=item.total,
+            )
+            for item in page.sub_projects
+        ],
         pace=page.pace,
         pace_status=page.pace_status,
     )

@@ -18,16 +18,18 @@ import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
-  CalendarOff,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Folder,
   Inbox,
   type LucideIcon,
+  Plus,
   SquareCheck,
   SquareX,
   Sun,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Outlet, useOutletContext } from "react-router";
 import {
   getDaysOptions,
@@ -36,10 +38,12 @@ import {
   listTasksOptions,
 } from "../../client/@tanstack/react-query.gen";
 import type { DayRead, LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
+import { IconButton } from "../../components/IconButton";
 import { Sidebar, SidebarLink } from "../../components/Sidebar";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { DEFAULT_TASKS_NAV_ORDER, mergeOrder, useSidebarStore } from "../../stores/sidebarStore";
 import { areaDataAttribute } from "../life-areas/palette";
+import { NewProjectModal } from "../projects/NewProjectModal";
 import { sidebarCounts } from "./board";
 import { next7Count } from "./next7";
 
@@ -98,6 +102,9 @@ export function TasksLayout() {
   const setTasksNavOrder = useSidebarStore((state) => state.setTasksNavOrder);
   const tasksProjectOrder = useSidebarStore((state) => state.tasksProjectOrder);
   const setTasksProjectOrder = useSidebarStore((state) => state.setTasksProjectOrder);
+  const collapsedProjects = useSidebarStore((state) => state.collapsedProjects);
+  const toggleProjectCollapsed = useSidebarStore((state) => state.toggleProjectCollapsed);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
   const orderedViews = mergeOrder(tasksNavOrder, DEFAULT_TASKS_NAV_ORDER);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -117,21 +124,26 @@ export function TasksLayout() {
   const orderedProjects = orderedProjectIds
     .map((id) => data?.projects.find((p) => p.id === id))
     .filter((p): p is ProjectRead => p !== undefined);
+  const topProjects = orderedProjects.filter(
+    (p) =>
+      p.parent_project_id === null ||
+      !orderedProjects.some((parent) => parent.id === p.parent_project_id),
+  );
+  const topProjectIds = topProjects.map((p) => p.id);
+  const childrenOf = (parentId: number) =>
+    orderedProjects.filter((p) => p.parent_project_id === parentId);
   const onProjectDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    const from = orderedProjectIds.indexOf(Number(active.id));
-    const to = orderedProjectIds.indexOf(Number(over.id));
-    if (from !== -1 && to !== -1) setTasksProjectOrder(arrayMove(orderedProjectIds, from, to));
+    const from = topProjectIds.indexOf(Number(active.id));
+    const to = topProjectIds.indexOf(Number(over.id));
+    if (from === -1 || to === -1) return;
+    const reorderedTop = arrayMove(topProjectIds, from, to);
+    const childIds = orderedProjectIds.filter((id) => !topProjectIds.includes(id));
+    setTasksProjectOrder([...reorderedTop, ...childIds]);
   };
   const views: Record<string, { to: string; icon: LucideIcon; label: string; count?: number }> = {
     "/tasks/inbox": { to: "/tasks/inbox", icon: Inbox, label: "Inbox", count: counts?.inbox },
     "/tasks/today": { to: "/tasks/today", icon: Sun, label: "Today", count: counts?.today },
-    "/tasks/unscheduled": {
-      to: "/tasks/unscheduled",
-      icon: CalendarOff,
-      label: "Unscheduled",
-      count: counts?.unscheduled,
-    },
     "/tasks/next-7-days": {
       to: "/tasks/next-7-days",
       icon: CalendarDays,
@@ -140,6 +152,14 @@ export function TasksLayout() {
     },
     "/tasks/routines": { to: "/tasks/routines", icon: Clock, label: "Routines" },
   };
+  const openCountByProject = new Map<number, number>();
+  if (data) {
+    for (const task of data.tasks) {
+      if (task.status === "todo" && task.project_id !== null) {
+        openCountByProject.set(task.project_id, (openCountByProject.get(task.project_id) ?? 0) + 1);
+      }
+    }
+  }
 
   return (
     <>
@@ -169,27 +189,69 @@ export function TasksLayout() {
           </DndContext>
         </nav>
 
-        {data && orderedProjects.length > 0 ? (
+        {data && (orderedProjects.length > 0 || data.lifeAreas.length > 0) ? (
           <>
             <div className="my-(--sidebar-divider-space) h-px shrink-0 bg-(--sidebar-divider)" />
             <div className="flex min-h-0 flex-1 flex-col gap-(--sidebar-item-gap) overflow-y-auto">
-              <div className="flex h-7 shrink-0 items-center px-2 type-body font-semibold tracking-[0.04em] text-(--text-primary) uppercase">
-                Projects
+              <div className="flex h-7 shrink-0 items-center justify-between gap-1 pr-1">
+                <SidebarLink to="/tasks/projects" end className="min-w-0 flex-1">
+                  <span className="flex-1 pl-0.5 type-body font-semibold tracking-[0.04em] uppercase">
+                    Projects
+                  </span>
+                </SidebarLink>
+                {data.lifeAreas.length > 0 && (
+                  <IconButton label="New project" onPress={() => setNewProjectOpen(true)}>
+                    <Plus />
+                  </IconButton>
+                )}
               </div>
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={onProjectDragEnd}
-              >
-                <SortableContext items={orderedProjectIds} strategy={verticalListSortingStrategy}>
-                  {orderedProjects.map((project) => {
-                    const area = data.lifeAreas.find((a) => a.id === project.life_area_id);
-                    return (
-                      <SortableProjectLink key={project.id} project={project} color={area?.color} />
-                    );
-                  })}
-                </SortableContext>
-              </DndContext>
+              {topProjects.length > 0 && (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onProjectDragEnd}
+                >
+                  <SortableContext items={topProjectIds} strategy={verticalListSortingStrategy}>
+                    {topProjects.map((project) => {
+                      const area = data.lifeAreas.find((a) => a.id === project.life_area_id);
+                      const children = childrenOf(project.id);
+                      const isCollapsed = collapsedProjects.includes(project.id);
+                      const projectCount =
+                        (openCountByProject.get(project.id) ?? 0) +
+                        children.reduce((sum, c) => sum + (openCountByProject.get(c.id) ?? 0), 0);
+                      return (
+                        <div key={project.id} className="flex flex-col gap-(--sidebar-item-gap)">
+                          <SortableProjectLink
+                            project={project}
+                            color={area?.color}
+                            count={projectCount}
+                            hasChildren={children.length > 0}
+                            collapsed={isCollapsed}
+                            onToggleCollapse={() => toggleProjectCollapsed(project.id)}
+                          />
+                          {children.length > 0 && !isCollapsed && (
+                            <div className="ml-4 flex flex-col gap-(--sidebar-item-gap)">
+                              {children.map((child) => {
+                                const childArea = data.lifeAreas.find(
+                                  (a) => a.id === child.life_area_id,
+                                );
+                                return (
+                                  <ProjectLink
+                                    key={child.id}
+                                    project={child}
+                                    color={childArea?.color}
+                                    count={openCountByProject.get(child.id) ?? 0}
+                                  />
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </SortableContext>
+                </DndContext>
+              )}
             </div>
           </>
         ) : (
@@ -205,6 +267,10 @@ export function TasksLayout() {
       <main className="flex min-w-0 flex-1 flex-col">
         <Outlet context={{ data, error } satisfies TasksContext} />
       </main>
+
+      {newProjectOpen && data && (
+        <NewProjectModal lifeAreas={data.lifeAreas} onClose={() => setNewProjectOpen(false)} />
+      )}
     </>
   );
 }
@@ -230,9 +296,17 @@ function SortableViewLink(props: { to: string; icon: LucideIcon; label: string; 
 function SortableProjectLink({
   project,
   color,
+  count,
+  hasChildren,
+  collapsed,
+  onToggleCollapse,
 }: {
   project: ProjectRead;
   color: string | null | undefined;
+  count: number;
+  hasChildren: boolean;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
@@ -246,16 +320,71 @@ function SortableProjectLink({
       {...handle}
       {...listeners}
     >
-      <SidebarLink to={`/tasks/projects/${project.id}`}>
-        <span
-          data-area={areaDataAttribute(color)}
-          className="grid size-4 shrink-0 place-items-center text-(--area-solid)"
-        >
-          <Folder aria-hidden className="size-[15px]" strokeWidth={2} />
-        </span>
-        <span className="flex-1 truncate">{project.title}</span>
-      </SidebarLink>
+      <ProjectLink
+        project={project}
+        color={color}
+        count={count}
+        hasChildren={hasChildren}
+        collapsed={collapsed}
+        onToggleCollapse={onToggleCollapse}
+      />
     </div>
+  );
+}
+
+function ProjectLink({
+  project,
+  color,
+  count,
+  hasChildren = false,
+  collapsed = false,
+  onToggleCollapse,
+}: {
+  project: ProjectRead;
+  color: string | null | undefined;
+  count: number;
+  hasChildren?: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+}) {
+  return (
+    <SidebarLink to={`/tasks/projects/${project.id}`} className="group/project">
+      <span
+        data-area={areaDataAttribute(color)}
+        className="grid size-4 shrink-0 place-items-center text-(--area-solid)"
+      >
+        <Folder aria-hidden className="size-[15px]" strokeWidth={2} />
+      </span>
+      <span className="flex-1 truncate">{project.title}</span>
+      {hasChildren && onToggleCollapse ? (
+        <>
+          {!collapsed && (
+            <span className="group-hover/project:hidden">
+              <SidebarCount value={count} />
+            </span>
+          )}
+          <button
+            type="button"
+            aria-label={collapsed ? `Expand ${project.title}` : `Collapse ${project.title}`}
+            aria-expanded={!collapsed}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleCollapse();
+            }}
+            className={`${collapsed ? "grid" : "hidden group-hover/project:grid"} -mr-1 size-5 shrink-0 place-items-center rounded-(--radius-4) text-(--text-tertiary) hover:bg-(--bg-pressed) hover:text-(--text-primary)`}
+          >
+            {collapsed ? (
+              <ChevronRight aria-hidden className="size-3.5" strokeWidth={2} />
+            ) : (
+              <ChevronDown aria-hidden className="size-3.5" strokeWidth={2} />
+            )}
+          </button>
+        </>
+      ) : (
+        <SidebarCount value={count} />
+      )}
+    </SidebarLink>
   );
 }
 

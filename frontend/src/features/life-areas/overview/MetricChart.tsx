@@ -97,7 +97,7 @@ export function MetricChart({ outcome, range, today, period, tone }: MetricChart
               x2={x(tick.date)}
               y1={TOP}
               y2={BOTTOM}
-              stroke="var(--color-neutral-100)"
+              stroke="var(--border-default)"
             />
           )}
           <text
@@ -151,13 +151,13 @@ export function MetricChart({ outcome, range, today, period, tone }: MetricChart
         />
       )}
       {todayX !== null && (
-        <line x1={todayX} x2={todayX} y1={TOP} y2={BOTTOM} stroke="var(--color-neutral-900)" />
+        <line x1={todayX} x2={todayX} y1={TOP} y2={BOTTOM} stroke="var(--text-primary)" />
       )}
       {deadline !== null && target !== undefined && (
         <path
           d={`M${deadline},${y(target) - 5} l5,5 -5,5 -5,-5z`}
           fill="var(--bg-surface)"
-          stroke="var(--color-neutral-600)"
+          stroke="var(--text-secondary)"
           strokeWidth={1.5}
         />
       )}

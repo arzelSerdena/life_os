@@ -164,5 +164,7 @@ class ProjectPageRead(AreaPageRead):
     within 5 points counting as on pace."""
 
     project: ProjectRead
+    parent_project: ProjectRead | None = None
+    sub_projects: list[AreaProjectRead] = []
     pace: float | None
     pace_status: PaceStatus | None

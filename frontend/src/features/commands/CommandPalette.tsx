@@ -3,7 +3,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Archive,
   CalendarDays,
-  CalendarOff,
   CalendarPlus,
   CalendarRange,
   Check,
@@ -46,7 +45,6 @@ const COMMAND_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
   "next-7": CalendarDays,
   "all-tasks": SquareKanban,
-  unscheduled: CalendarOff,
   calendar: CalendarRange,
   plan: LayoutGrid,
   projects: Folder,
@@ -292,13 +290,13 @@ function HitMark({ hit }: { hit: SearchHitRead }) {
       return <Repeat aria-hidden className="size-4 text-(--text-tertiary)" strokeWidth={2} />;
     case "task":
       return hit.status === "done" ? (
-        <span className="grid size-3.5 place-items-center rounded-[4px] bg-neutral-300 text-white">
+        <span className="grid size-3.5 place-items-center rounded-[4px] bg-(--checkbox-neutral-done) text-(--icon-white)">
           <Check aria-hidden className="size-2.5" strokeWidth={3} />
         </span>
       ) : (
         <span
           data-area={area}
-          className={`size-3.5 rounded-[4px] border-[1.5px] ${hit.life_area_id ? "border-(--area-solid)" : "border-neutral-400"}`}
+          className={`size-3.5 rounded-[4px] border-[1.5px] ${hit.life_area_id ? "border-(--area-solid)" : "border-(--border-strong)"}`}
         />
       );
   }

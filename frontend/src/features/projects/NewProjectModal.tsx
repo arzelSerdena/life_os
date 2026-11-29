@@ -34,6 +34,8 @@ type NewProjectModalProps = {
   lifeAreas: readonly LifeAreaRead[];
   /** The area chosen to begin with, such as the page's. */
   lifeAreaId?: number;
+  /** When set, creates a sub-project under this parent project. */
+  parentProjectId?: number;
   onClose: () => void;
   /** Called with the new project, after the modal closes. */
   onCreated?: (project: ProjectRead) => void;
@@ -43,6 +45,7 @@ type NewProjectModalProps = {
 export function NewProjectModal({
   lifeAreas,
   lifeAreaId,
+  parentProjectId,
   onClose,
   onCreated,
 }: NewProjectModalProps) {
@@ -74,6 +77,7 @@ export function NewProjectModal({
       {
         body: {
           life_area_id: values.lifeAreaId,
+          parent_project_id: parentProjectId ?? null,
           title: values.title,
           start_date: values.startDate || null,
           due_date: values.dueDate || null,

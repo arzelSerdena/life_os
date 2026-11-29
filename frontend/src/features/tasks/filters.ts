@@ -10,7 +10,7 @@ import { type BoardGroup, type Priority, placementDate } from "./board";
 export type FilterView =
   | "all"
   | "today"
-  | "unscheduled"
+  | "projects"
   | "inbox"
   | "next7"
   | "completed"
@@ -20,7 +20,13 @@ export type FilterView =
 
 export type SortKey = "manual" | "priority" | "date" | "due" | "created";
 export type SubgroupKey = "area" | "project" | "priority" | "section" | "none";
-export type ShowKey = "events" | "routines" | "projects" | "completed" | "cancelled";
+export type ShowKey =
+  | "events"
+  | "routines"
+  | "projects"
+  | "completed"
+  | "cancelled"
+  | "emptyColumns";
 /** A life area's id, or "none" for tasks with no area. */
 export type AreaKey = number | "none";
 /** A section's id, or "none" for a project's tasks with no section. */
@@ -32,7 +38,7 @@ export type Layout = BoardGroup | "days" | "section";
 export const SORT_LABELS: Record<SortKey, string> = {
   manual: "Manual",
   priority: "Priority",
-  date: "Date",
+  date: "Scheduled date",
   due: "Due date",
   created: "Created",
 };
@@ -51,6 +57,7 @@ export const SHOW_LABELS: Record<ShowKey, string> = {
   projects: "Project due dates",
   completed: "Completed",
   cancelled: "Cancelled",
+  emptyColumns: "Empty columns",
 };
 
 type ViewMenu = {
@@ -72,20 +79,19 @@ export const VIEW_MENUS: Record<FilterView, ViewMenu> = {
     subgroups: { priority: ["area", "none"], area: ["project", "priority", "none"] },
     sorts: ["manual", "priority", "date", "due", "created"],
     areas: "with-no-area",
-    show: { completed: false, cancelled: false },
+    show: { completed: false, cancelled: false, emptyColumns: true },
   },
   today: {
     subgroups: { priority: ["area", "none"], area: ["project", "priority", "none"] },
     sorts: ["manual", "priority", "date", "due", "created"],
     areas: "with-no-area",
-    show: { completed: false, cancelled: false },
+    show: { completed: false, cancelled: false, emptyColumns: true },
   },
-  // Unscheduled tasks have an area and no dates, so there is no No area, Date or Due date.
-  unscheduled: {
-    subgroups: { priority: ["area", "none"], area: ["project", "priority", "none"] },
-    sorts: ["manual", "priority", "created"],
+  projects: {
+    subgroups: { area: ["priority", "none"] },
+    sorts: ["manual", "priority", "date", "due", "created"],
     areas: "areas-only",
-    show: { completed: false, cancelled: false },
+    show: { completed: false, cancelled: false, emptyColumns: true },
   },
   // The Inbox also holds area tasks with no scheduled date or priority, so it filters by area.
   inbox: {
@@ -98,17 +104,28 @@ export const VIEW_MENUS: Record<FilterView, ViewMenu> = {
     subgroups: { days: ["none", "area", "priority"] },
     sorts: ["manual", "priority", "due", "created"],
     areas: "with-no-area",
-    show: { events: true, routines: true, projects: true, completed: true, cancelled: false },
+    show: {
+      events: true,
+      routines: true,
+      projects: true,
+      completed: true,
+      cancelled: false,
+      emptyColumns: true,
+    },
   },
   completed: { subgroups: {}, sorts: [], areas: "with-no-area", show: {} },
   cancelled: { subgroups: {}, sorts: [], areas: "with-no-area", show: {} },
   // A project's tasks share one area, so Section takes the Life areas filter's place.
   project: {
-    subgroups: { priority: ["section", "none"], section: ["priority", "none"] },
+    subgroups: {
+      priority: ["section", "none"],
+      section: ["priority", "none"],
+      days: ["none", "section", "priority"],
+    },
     sorts: ["manual", "priority", "date", "due", "created"],
     areas: false,
     sections: true,
-    show: { completed: false, cancelled: false },
+    show: { completed: false, cancelled: false, emptyColumns: true },
   },
 };
 
@@ -143,7 +160,14 @@ export function resolveFilters(
   const subgroups = menu.subgroups[layout] ?? [];
   const sorts = menu.sorts;
   const storedSubgroup = stored?.subgroups?.[layout];
-  const show = { events: true, routines: true, projects: true, completed: false, cancelled: false };
+  const show = {
+    events: true,
+    routines: true,
+    projects: true,
+    completed: false,
+    cancelled: false,
+    emptyColumns: true,
+  };
   for (const key of Object.keys(menu.show) as ShowKey[]) {
     show[key] = stored?.show?.[key] ?? menu.show[key] ?? show[key];
   }

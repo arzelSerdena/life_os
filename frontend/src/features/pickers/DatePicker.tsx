@@ -144,7 +144,7 @@ export function DatePanel({
               aria-label={`${name} · ${dayDate(date)}`}
               title={`${name} · ${dayDate(date)}`}
               onClick={() => onPick(date)}
-              className="grid h-[30px] flex-1 place-items-center rounded-(--radius-6) border border-(--border-default) text-(--text-secondary) outline-none hover:bg-(--color-neutral-100) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+              className="grid h-[30px] flex-1 place-items-center rounded-(--radius-6) border border-(--border-default) text-(--text-secondary) outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
             >
               <Icon aria-hidden className="size-[15px]" strokeWidth={2} />
             </button>
@@ -244,12 +244,12 @@ export function MonthGrid({
                       isSelected
                         ? "bg-(--color-brand-600) font-semibold text-white"
                         : date === outlined
-                          ? "bg-(--color-brand-100) text-(--text-primary) shadow-[inset_0_0_0_1px_var(--color-brand-600)]"
+                          ? "bg-(--accent-subtle) text-(--text-primary) shadow-[inset_0_0_0_1px_var(--color-brand-600)]"
                           : inRange
-                            ? `bg-(--color-brand-100) font-semibold text-(--color-brand-700) ${isToday ? "shadow-[inset_0_0_0_1px_var(--color-brand-500)]" : ""}`
+                            ? `bg-(--accent-subtle) font-semibold text-(--accent-text) ${isToday ? "shadow-[inset_0_0_0_1px_var(--color-brand-500)]" : ""}`
                             : isToday
-                              ? "font-semibold text-(--color-brand-700) shadow-[inset_0_0_0_1px_var(--color-brand-500)] hover:bg-(--color-neutral-100)"
-                              : `hover:bg-(--color-neutral-100) ${
+                              ? "font-semibold text-(--accent-text) shadow-[inset_0_0_0_1px_var(--color-brand-500)] hover:bg-(--bg-hover)"
+                              : `hover:bg-(--bg-hover) ${
                                   inMonth ? "text-(--text-primary)" : "text-(--text-disabled)"
                                 }`
                     }`}
@@ -280,7 +280,7 @@ function NavButton({
       type="button"
       aria-label={label}
       onClick={onPress}
-      className="grid size-6 place-items-center rounded-(--radius-6) text-(--text-tertiary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+      className="grid size-6 place-items-center rounded-(--radius-6) text-(--text-tertiary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
     >
       {children}
     </button>

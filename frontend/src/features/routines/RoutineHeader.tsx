@@ -290,7 +290,7 @@ function ChangeScheduleDialog({
   const current = currentSchedule(page);
   const option = (on: boolean) =>
     `flex cursor-pointer items-start gap-2.5 rounded-(--radius-8) border px-3 py-2.5 ${
-      on ? "border-(--color-brand-600) bg-(--color-brand-50)" : "border-(--border-default)"
+      on ? "border-(--color-brand-600) bg-(--accent-subtle)" : "border-(--border-default)"
     }`;
   const chip = (text: string) => (
     <span className={chipClass("default")}>

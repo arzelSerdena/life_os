@@ -264,11 +264,10 @@ def test_log_today_lists_manual_metrics_with_a_daily_or_weekly_target_and_no_ent
 def test_needs_a_push_lists_metrics_behind_their_current_target(
     client: TestClient, session: Session, area: LifeArea
 ) -> None:
-    project = make_project(session, area, "Resume", start_date=date(2026, 9, 1))
     applications = metric(client, area, "Job applications")
     target(client, applications, kind="per_period", period="month", target_value=5)
     log(client, applications, day(-3), 1)
-    replies = metric(client, area, "Recruiter replies", life_area_id=None, project_id=project.id)
+    replies = metric(client, area, "Recruiter replies")
     target(client, replies, kind="per_period", period="month", target_value=2)
     on_track = metric(client, area, "On track")
     target(client, on_track, kind="per_period", period="month", target_value=2)
@@ -282,7 +281,7 @@ def test_needs_a_push_lists_metrics_behind_their_current_target(
         ("Job applications", 1, "2026-11-30"),
         ("Recruiter replies", None, "2026-11-30"),
     ]
-    assert rows[1]["project_id"] == project.id
+    assert rows[1]["metric_id"] == replies["id"]
 
 
 def test_needs_a_push_lists_projects_due_soon_stalled_or_with_no_next_step_once_each(

@@ -23,7 +23,7 @@ ROUTINE_STEP_DISPLAY = (
 
 
 class Metric(BaseMixin, Base):
-    """Something measured over time, owned by a life area or a project.
+    """Something measured over time, owned by a life area.
 
     aggregation says how a period's entries combine ('sum' for distance, 'average' for
     sleep, 'latest' for body weight); direction says whether higher or lower is better.

@@ -11,7 +11,6 @@ export const DEFAULT_RAIL_ORDER = ["/tasks", "/calendar", "/areas"];
 export const DEFAULT_TASKS_NAV_ORDER = [
   "/tasks/inbox",
   "/tasks/today",
-  "/tasks/unscheduled",
   "/tasks/next-7-days",
   "/tasks/routines",
 ];
@@ -31,11 +30,13 @@ type SidebarState = {
   railOrder: string[];
   tasksNavOrder: string[];
   tasksProjectOrder: number[];
+  collapsedProjects: number[];
   setCollapsed: (collapsed: boolean) => void;
   setWidth: (width: number) => void;
   setRailOrder: (order: string[]) => void;
   setTasksNavOrder: (order: string[]) => void;
   setTasksProjectOrder: (order: number[]) => void;
+  toggleProjectCollapsed: (id: number) => void;
 };
 
 export const useSidebarStore = create<SidebarState>()(
@@ -46,23 +47,38 @@ export const useSidebarStore = create<SidebarState>()(
       railOrder: DEFAULT_RAIL_ORDER,
       tasksNavOrder: DEFAULT_TASKS_NAV_ORDER,
       tasksProjectOrder: [],
+      collapsedProjects: [],
       setCollapsed: (collapsed) => set({ collapsed }),
       setWidth: (width) =>
         set({ width: Math.min(Math.max(width, SIDEBAR_MIN_WIDTH), SIDEBAR_MAX_WIDTH) }),
       setRailOrder: (railOrder) => set({ railOrder }),
       setTasksNavOrder: (tasksNavOrder) => set({ tasksNavOrder }),
       setTasksProjectOrder: (tasksProjectOrder) => set({ tasksProjectOrder }),
+      toggleProjectCollapsed: (id) =>
+        set((state) => ({
+          collapsedProjects: state.collapsedProjects.includes(id)
+            ? state.collapsedProjects.filter((item) => item !== id)
+            : [...state.collapsedProjects, id],
+        })),
     }),
     {
       name: "life-os-sidebar",
       // Storage can be unavailable (private windows, tests); the sidebar then just isn't remembered.
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ collapsed, width, railOrder, tasksNavOrder, tasksProjectOrder }) => ({
+      partialize: ({
         collapsed,
         width,
         railOrder,
         tasksNavOrder,
         tasksProjectOrder,
+        collapsedProjects,
+      }) => ({
+        collapsed,
+        width,
+        railOrder,
+        tasksNavOrder,
+        tasksProjectOrder,
+        collapsedProjects,
       }),
     },
   ),

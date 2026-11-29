@@ -88,11 +88,11 @@ type BoardProps = {
   onAdd?: (columnKey: string, subgroupKey: string | null) => void;
 };
 
-/** Columns one fifth of the board wide (at least 260 px); more columns scroll sideways. */
+/** Columns sized for 5.25 across the board (at least 200 px); more columns scroll sideways. */
 export function Board({
   view,
   group,
-  subgroupBy = "none",
+  subgroupBy: _subgroupBy = "none",
   sort = "manual",
   columns,
   context,
@@ -108,7 +108,7 @@ export function Board({
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const finished = view === "completed" || view === "cancelled";
-  const reorderable = !finished && sort === "manual" && subgroupBy === "none";
+  const reorderable = !finished && sort === "manual";
 
   const onDragStart = ({ active }: DragStartEvent) => {
     const data = active.data.current as { task: TaskRead; spot: Spot } | undefined;
@@ -157,28 +157,34 @@ export function Board({
     if (sameSpot) {
       if (!reorderable || !overId.startsWith("task:")) return;
       const col = columns.find((c) => c.key === to.columnKey);
-      const openTasks =
-        col?.subgroups.flatMap((s) => s.tasks).filter((t) => t.status === "todo") ?? [];
+      const sub = to.subgroupKey
+        ? col?.subgroups.find((s) => s.key === to.subgroupKey)
+        : col?.subgroups.find((s) => !s.label);
+      const openTasks = (sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? []).filter(
+        (t) => t.status === "todo",
+      );
       const ids = openTasks.map((t) => t.id);
       const oldIndex = ids.indexOf(task.id);
       const newIndex = ids.indexOf(Number(overId.slice("task:".length)));
       if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
       const reordered = arrayMove(openTasks, oldIndex, newIndex);
-      const day = view === "unscheduled" ? null : placementDate(task);
-      const dayIds = reordered
-        .filter((t) => (view === "unscheduled" ? true : placementDate(t) === day))
-        .map((t) => t.id);
-      if (dayIds.length < 2) return;
+      const reorderedIds = reordered.map((t) => t.id);
+      if (reorderedIds.length < 2) return;
+
+      const day = placementDate(task);
+      const sameDay = reordered.every((t) => placementDate(t) === day);
 
       void queryClient.cancelQueries({ queryKey: TASKS_KEY });
       queryClient.setQueryData<TaskRead[]>(TASKS_KEY, (old) => {
         if (!old) return old;
-        const orderMap = new Map(dayIds.map((id, idx) => [id, idx]));
+        const orderMap = new Map(reorderedIds.map((id, idx) => [id, idx]));
         return old.map((t) =>
           orderMap.has(t.id) ? { ...t, sort_order: orderMap.get(t.id) ?? t.sort_order } : t,
         );
       });
-      reorder.mutate({ body: { day, task_ids: dayIds } });
+      reorder.mutate({
+        body: sameDay ? { day, task_ids: reorderedIds } : { task_ids: reorderedIds },
+      });
       return;
     }
 
@@ -318,7 +324,7 @@ function BoardColumn({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-h-0 min-w-[260px] flex-[0_0_calc((100cqw_-_64px)/5)] flex-col"
+      className="flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col"
     >
       <header className="flex h-7 shrink-0 items-center gap-2">
         <MarkerSquare marker={column.marker} size="column" />
@@ -456,7 +462,7 @@ export function SubgroupBlock({
           type="button"
           aria-expanded={!collapsed}
           onClick={() => toggle(collapseKey)}
-          className={`flex h-6 w-full items-center gap-1.5 rounded-(--radius-6) px-0.5 text-xs leading-4 font-semibold tracking-[0.04em] uppercase outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
+          className={`flex h-6 w-full items-center gap-1.5 rounded-(--radius-6) px-0.5 text-xs leading-4 font-semibold tracking-[0.04em] uppercase outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
             subgroup.danger ? "text-(--text-danger)" : "text-(--text-tertiary)"
           }`}
         >
@@ -667,8 +673,13 @@ export function AddButton({
       isIconOnly
       variant="ghost"
       aria-label={label}
-      onPress={onPress}
-      className={`${small ? "size-5 [&_svg]:size-3.5" : "ml-auto size-6 [&_svg]:size-4"} min-w-0 shrink-0 rounded-(--radius-6) text-(--text-tertiary) hover:bg-(--color-neutral-200) hover:text-(--text-primary)`}
+      onPress={(e) => {
+        if (e.pointerType !== "keyboard" && e.target instanceof HTMLElement) {
+          e.target.blur();
+        }
+        onPress();
+      }}
+      className={`${small ? "size-5 [&_svg]:size-3.5" : "ml-auto size-6 [&_svg]:size-4"} min-w-0 shrink-0 rounded-(--radius-6) text-(--text-tertiary) hover:bg-(--bg-pressed) hover:text-(--text-primary)`}
     >
       <Plus aria-hidden strokeWidth={2} />
     </Button>

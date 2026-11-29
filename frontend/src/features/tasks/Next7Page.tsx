@@ -20,7 +20,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, MapPin, Repeat } from "lucide-react";
 import { type ComponentPropsWithRef, type ReactNode, useState } from "react";
 import {
@@ -30,7 +30,7 @@ import {
   setRoutineStepDayMutation,
   updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type { OccurrenceRead, RoutineStepDay, TaskRead } from "../../client/types.gen";
+import type { OccurrenceRead, RoutineStepDay, SectionRead, TaskRead } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryError } from "../../components/QueryError";
@@ -47,7 +47,7 @@ import { FilterMenu, useViewFilters } from "./FilterMenu";
 import { type Filters, openFirst, sortTasks } from "./filters";
 import { formatTime, useTimeFormat } from "./format";
 import { NewTaskButton } from "./NewTaskModal";
-import { spotFor } from "./newTask";
+import { spotFor, type TaskSpot } from "./newTask";
 import { usePageSpot } from "./newTaskShortcut";
 import {
   applyDrop,
@@ -116,11 +116,31 @@ const pointerFirst: CollisionDetection = (args) => {
 };
 const columnKey = (key: string) => `column:${key}`;
 
+export type Next7BoardData = Pick<TasksData, "tasks" | "days" | "projects" | "today" | "lifeAreas">;
+
 /**
  * The board. Dragging a task inside a day reorders it; dragging it to another day schedules
  * it there (No date clears the scheduled date, and only takes tasks with no due date).
  */
-function Next7Board({ data }: { data: TasksData }) {
+export function Next7Board({
+  data,
+  view = "next7",
+  tasksQueryKey = TASKS_KEY,
+  sections = [],
+  baseSpot = {},
+  canAdd = true,
+  showProject = true,
+  collapsePrefix = "next7",
+}: {
+  data: Next7BoardData;
+  view?: "next7" | "project";
+  tasksQueryKey?: QueryKey;
+  sections?: readonly SectionRead[];
+  baseSpot?: TaskSpot;
+  canAdd?: boolean;
+  showProject?: boolean;
+  collapsePrefix?: string;
+}) {
   const queryClient = useQueryClient();
   const showToast = useChangeToast((state) => state.show);
   const update = useMutation(updateTaskMutation());
@@ -129,7 +149,7 @@ function Next7Board({ data }: { data: TasksData }) {
   // A short move starts a drag, so a click still opens the card.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  const filters = useViewFilters("next7", "days");
+  const filters = useViewFilters(view, "days");
   const columns = buildDayColumns(data.tasks, data.days, data.projects, data.today, filters);
   // A day can be reordered by hand only in Manual order with no subgroups; any other sort or
   // a subgroup decides the order, so a drop then only moves the task to another day.
@@ -192,8 +212,8 @@ function Next7Board({ data }: { data: TasksData }) {
     if (!reorderable) order = [];
 
     // Show the drop at once; the refetch after the save replaces it.
-    void queryClient.cancelQueries({ queryKey: TASKS_KEY });
-    queryClient.setQueryData<TaskRead[]>(TASKS_KEY, (old) =>
+    void queryClient.cancelQueries({ queryKey: tasksQueryKey });
+    queryClient.setQueryData<TaskRead[]>(tasksQueryKey, (old) =>
       old ? applyDrop(old, order, to === from ? undefined : { taskId: task.id, day }) : old,
     );
     const saveOrder = () => reorder.mutate({ body: { day, task_ids: order } });
@@ -255,6 +275,11 @@ function Next7Board({ data }: { data: TasksData }) {
                 open={reorderable ? listed : sortTasks(listed, filters.sort)}
                 count={column.count + shift}
                 data={data}
+                sections={sections}
+                baseSpot={baseSpot}
+                canAdd={canAdd}
+                showProject={showProject}
+                collapsePrefix={collapsePrefix}
                 colorOf={colorOf}
                 filters={filters}
                 reorderable={reorderable}
@@ -272,7 +297,7 @@ function Next7Board({ data }: { data: TasksData }) {
               areaColor={colorOf(drag.task.life_area_id)}
               project={data.projects.find((project) => project.id === drag.task.project_id)}
               showFlag={filters.subgroup !== "priority"}
-              showProject
+              showProject={showProject}
             />
           </ul>
         )}
@@ -286,6 +311,11 @@ function DayColumnView({
   open,
   count,
   data,
+  sections,
+  baseSpot,
+  canAdd,
+  showProject,
+  collapsePrefix,
   colorOf,
   filters,
   reorderable,
@@ -293,7 +323,12 @@ function DayColumnView({
   column: DayColumn;
   open: TaskRead[];
   count: number;
-  data: TasksData;
+  data: Next7BoardData;
+  sections: readonly SectionRead[];
+  baseSpot: TaskSpot;
+  canAdd: boolean;
+  showProject: boolean;
+  collapsePrefix: string;
   colorOf: (lifeAreaId: number | null) => string | null;
   filters: Filters;
   reorderable: boolean;
@@ -302,7 +337,7 @@ function DayColumnView({
   const openNewTask = useNewTask((state) => state.open);
   // The + fills in the day (No date adds nothing) and the subgroup's area or priority.
   const add = (subgroupKey: string | null) =>
-    openNewTask(spotFor(column.key, subgroupKey, data.projects), data.today);
+    openNewTask(spotFor(column.key, subgroupKey, data.projects, baseSpot), data.today);
   const headingId = `day-${column.key}`;
   const card = (task: TaskRead, containerProps?: ComponentPropsWithRef<"li">) => (
     <TaskCard
@@ -312,7 +347,7 @@ function DayColumnView({
       areaColor={colorOf(task.life_area_id)}
       project={data.projects.find((project) => project.id === task.project_id)}
       showFlag={filters.subgroup !== "priority"}
-      showProject
+      showProject={showProject}
       containerProps={containerProps}
     />
   );
@@ -332,7 +367,7 @@ function DayColumnView({
   const subgroups =
     filters.subgroup === "none"
       ? []
-      : splitTasks(openFirst([...open, ...column.done]), filters.subgroup, data);
+      : splitTasks(openFirst([...open, ...column.done]), filters.subgroup, { ...data, sections });
   // The sortable items in the order they are drawn.
   const sortable =
     filters.subgroup === "none"
@@ -353,7 +388,7 @@ function DayColumnView({
             {column.title}
           </h2>
           <Counter count={count} />
-          <AddButton label={`New task in ${column.title}`} onPress={() => add(null)} />
+          {canAdd && <AddButton label={`New task in ${column.title}`} onPress={() => add(null)} />}
         </div>
         <p className="-mt-0.5 type-meta text-(--text-tertiary)">{column.subtitle}</p>
       </header>
@@ -364,7 +399,7 @@ function DayColumnView({
       >
         {column.overdue.length > 0 && (
           <SubgroupBlock
-            collapseKey={`next7/${column.key}/overdue`}
+            collapseKey={`${collapsePrefix}/${column.key}/overdue`}
             subgroup={{
               key: "overdue",
               label: "Overdue",
@@ -418,9 +453,9 @@ function DayColumnView({
             subgroups.map((subgroup) => (
               <SubgroupBlock
                 key={subgroup.key}
-                collapseKey={`next7/${filters.subgroup}/${column.key}/${subgroup.key}`}
+                collapseKey={`${collapsePrefix}/${filters.subgroup}/${column.key}/${subgroup.key}`}
                 subgroup={subgroup}
-                onAdd={() => add(subgroup.key)}
+                onAdd={canAdd ? () => add(subgroup.key) : undefined}
               >
                 <ul className="flex flex-col gap-1.5">{subgroup.tasks.map(item)}</ul>
               </SubgroupBlock>
@@ -441,7 +476,7 @@ function SortableTask({
 }: {
   task: TaskRead;
   column: string;
-  data: TasksData;
+  data: Next7BoardData;
   renderCard: (containerProps: ComponentPropsWithRef<"li">) => ReactNode;
 }) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({

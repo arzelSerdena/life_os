@@ -260,7 +260,7 @@ function InboxCard({
 }
 
 const ACTION =
-  "h-6 min-w-0 gap-1 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-1.5 type-tag font-medium text-(--text-secondary) hover:bg-(--color-neutral-100) [&_svg]:size-3";
+  "h-6 min-w-0 gap-1 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-1.5 type-tag font-medium text-(--text-secondary) hover:bg-(--bg-hover) [&_svg]:size-3";
 
 function ActionButton({
   label,
@@ -424,7 +424,7 @@ type Counts = ReturnType<typeof fileCounts>;
 /** A drop target: an accent-600 2 px border on brand 50 while a card is over it. */
 function useDropTarget(target: FileTarget) {
   const { setNodeRef, isOver } = useDroppable({ id: targetId(target), data: { target } });
-  const over = isOver ? "border-(--color-brand-600) bg-(--color-brand-50)" : "border-transparent";
+  const over = isOver ? "border-(--color-brand-600) bg-(--accent-subtle)" : "border-transparent";
   return { ref: setNodeRef, over, isOver };
 }
 
@@ -566,7 +566,7 @@ function DayTarget({
       ref={ref}
       data-drop-target={`day ${date}`}
       className={`flex items-start justify-between border-t border-l border-(--border-default) px-2 py-1.5 [&:nth-child(7n+1)]:border-l-0 ${
-        isOver ? "bg-(--color-brand-50) shadow-[inset_0_0_0_2px_var(--color-brand-600)]" : ""
+        isOver ? "bg-(--accent-subtle) shadow-[inset_0_0_0_2px_var(--color-brand-600)]" : ""
       }`}
     >
       <span
@@ -611,7 +611,7 @@ function PriorityTarget({
       data-drop-target={`priority ${label}`}
       className={`h-40 rounded-[10px] border px-3.5 py-3 ${
         isOver
-          ? "border-(--color-brand-600) bg-(--color-brand-50) outline outline-1 outline-(--color-brand-600)"
+          ? "border-(--color-brand-600) bg-(--accent-subtle) outline outline-1 outline-(--color-brand-600)"
           : "border-(--border-default)"
       }`}
     >

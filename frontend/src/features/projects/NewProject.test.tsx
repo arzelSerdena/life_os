@@ -124,6 +124,7 @@ test("New project needs a name and an area, starts today and opens the new proje
           start_date: today(),
           due_date: null,
           notes: "Two case studies",
+          parent_project_id: null,
         },
       },
     ]),
