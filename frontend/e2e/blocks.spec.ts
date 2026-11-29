@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { createArea, unique } from "./api.ts";
+import { addDays, createArea, createProject, postTask, serverToday, unique } from "./api.ts";
 
 // Plan › Blocks against a real API (slice 1): the library of named durations and reusable
 // steps, a parent block built from two child blocks (one level only), and scheduling.
@@ -164,4 +164,40 @@ test("a block on today takes a task, checks a step off and shifts its time", asy
     })
     .toBe("10:00:00");
   await expect(panel.getByRole("button", { name: /^Back to/ })).toBeVisible();
+});
+
+test("a block's tasks sit inside its card on Tasks › All and the project's Board", async ({
+  page,
+  request,
+}) => {
+  // Past Next 7 days, so the block doesn't crowd the day boards other specs drag on.
+  const day = addDays(await serverToday(request), 10);
+  const template = await learningBlock(request);
+  const schedule = await post<{ id: number }>(request, "/api/blocks/schedules", {
+    block_template_id: template.id,
+    starts_on: day,
+    start_time: "09:00",
+  });
+  const area = await createArea(request, unique("Learning"));
+  const project = await createProject(request, area, unique("Course"));
+  const task = await postTask(request, { project_id: project.id, title: unique("Watch lecture") });
+  await post(request, `/api/blocks/days/${schedule.id}/${day}/attach`, {
+    task_id: task.id,
+    position: 0,
+  });
+
+  await page.goto("/tasks/all");
+  const onAll = page.getByRole("listitem", { name: template.title });
+  await expect(onAll.getByRole("button", { name: task.title, exact: true })).toBeVisible();
+  await expect(onAll.getByRole("button", { name: "+1 other step" })).toBeVisible();
+
+  await page.goto(`/areas/projects/${project.id}?view=board`);
+  const onBoard = page.getByRole("listitem", { name: template.title });
+  await expect(onBoard.getByRole("button", { name: task.title, exact: true })).toBeVisible();
+
+  // "+1 other step" opens the whole block's day in the panel.
+  await onBoard.getByRole("button", { name: "+1 other step" }).click();
+  await expect(
+    page.getByRole("complementary", { name: "Details" }).getByText(template.title).first(),
+  ).toBeVisible();
 });

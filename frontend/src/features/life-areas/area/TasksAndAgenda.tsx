@@ -15,6 +15,8 @@ import { Counter } from "../../../components/Counter";
 import { EntityCheckbox } from "../../../components/EntityCheckbox";
 import { QueryError } from "../../../components/QueryError";
 import type { PanelTarget } from "../../../stores/detailPanelStore";
+import { BlockEntries } from "../../blocks/BlockGroupCard";
+import { groupByBlock } from "../../blocks/groupByBlock";
 import { PanelLink } from "../../detail-panel/PanelLink";
 import { formatValue } from "../../metrics/format";
 import { daysBetween, outcomeTone, plural, shortDate } from "../overview/format";
@@ -321,65 +323,83 @@ export function AgendaCard({ page, place }: { page: AreaPageRead; place?: TaskPl
         )}
         {days.map((day) => (
           <DayGroup key={day} title={dayTitle(day, page.today)}>
-            {(byDay.get(day) ?? []).map((item) => {
-              if (item.kind === "task") {
-                return (
-                  <TaskItem
-                    key={`t${item.task.id}`}
-                    task={item.task}
-                    note={taskNote(item.task, day)}
-                    onDone={() => complete.mutate({ path: { task_id: item.task.id } })}
-                  />
-                );
-              }
-              if (item.kind === "event") {
-                const { event } = item;
-                const length = daysBetween(event.start_date, event.end_date) + 1;
-                const note =
-                  length > 1
-                    ? `${event.start_time && day === event.end_date ? `Ends ${event.end_time ? time(event.end_time) : ""}` : "All day"} · day ${daysBetween(event.start_date, day) + 1} of ${length}`
-                    : event.start_time
-                      ? time(event.start_time)
-                      : "All day";
+            <BlockEntries
+              // A day's tasks in a block that day sit together inside the block's card.
+              entries={groupByBlock(
+                (byDay.get(day) ?? []).map((item) => ({
+                  item,
+                  block_ref:
+                    item.kind === "task" && item.task.block_ref?.occurrence_date === day
+                      ? item.task.block_ref
+                      : null,
+                })),
+              )}
+              today={page.today}
+              showDay={false}
+              renderTask={({ item }) => {
+                if (item.kind === "task") {
+                  return (
+                    <TaskItem
+                      key={`t${item.task.id}`}
+                      task={item.task}
+                      note={taskNote(item.task, day)}
+                      onDone={() => complete.mutate({ path: { task_id: item.task.id } })}
+                    />
+                  );
+                }
+                if (item.kind === "event") {
+                  const { event } = item;
+                  const length = daysBetween(event.start_date, event.end_date) + 1;
+                  const note =
+                    length > 1
+                      ? `${event.start_time && day === event.end_date ? `Ends ${event.end_time ? time(event.end_time) : ""}` : "All day"} · day ${daysBetween(event.start_date, day) + 1} of ${length}`
+                      : event.start_time
+                        ? time(event.start_time)
+                        : "All day";
+                  return (
+                    <Item
+                      key={`e${event.event_id}-${event.occurrence_date}`}
+                      target={{
+                        kind: "event",
+                        id: event.event_id,
+                        day: event.is_repeating ? event.occurrence_date : null,
+                      }}
+                      tinted
+                      icon={
+                        <span className="grid size-4 place-items-center rounded-[4px] bg-(--event-area-icon-bg-upcoming) text-(--event-icon)">
+                          <CalendarDays aria-hidden className="size-3" strokeWidth={2.5} />
+                        </span>
+                      }
+                      title={event.title}
+                      note={note}
+                    />
+                  );
+                }
                 return (
                   <Item
-                    key={`e${event.event_id}-${event.occurrence_date}`}
-                    target={{
-                      kind: "event",
-                      id: event.event_id,
-                      day: event.is_repeating ? event.occurrence_date : null,
-                    }}
-                    tinted
+                    key={`${item.kind}${item.id}`}
+                    target={{ kind: item.kind === "project" ? "project" : "metric", id: item.id }}
                     icon={
-                      <span className="grid size-4 place-items-center rounded-[4px] bg-(--event-area-icon-bg-upcoming) text-(--event-icon)">
-                        <CalendarDays aria-hidden className="size-3" strokeWidth={2.5} />
-                      </span>
+                      item.kind === "project" ? (
+                        <Folder
+                          aria-hidden
+                          className="size-4 text-(--area-solid)"
+                          strokeWidth={2}
+                        />
+                      ) : (
+                        <ChartLine
+                          aria-hidden
+                          className="size-4 text-(--area-solid)"
+                          strokeWidth={2}
+                        />
+                      )
                     }
-                    title={event.title}
-                    note={note}
+                    title={item.title}
+                    note={item.kind === "project" ? "Project due" : item.note}
                   />
                 );
-              }
-              return (
-                <Item
-                  key={`${item.kind}${item.id}`}
-                  target={{ kind: item.kind === "project" ? "project" : "metric", id: item.id }}
-                  icon={
-                    item.kind === "project" ? (
-                      <Folder aria-hidden className="size-4 text-(--area-solid)" strokeWidth={2} />
-                    ) : (
-                      <ChartLine
-                        aria-hidden
-                        className="size-4 text-(--area-solid)"
-                        strokeWidth={2}
-                      />
-                    )
-                  }
-                  title={item.title}
-                  note={item.kind === "project" ? "Project due" : item.note}
-                />
-              );
-            })}
+              }}
+            />
           </DayGroup>
         ))}
         {page.unscheduled_tasks.length > 0 && (

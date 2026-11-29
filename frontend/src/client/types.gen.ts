@@ -522,6 +522,40 @@ export type BlockHomeRef = {
 };
 
 /**
+ * BlockRef
+ *
+ * The block's day a task is in. Times are the block's (None without a start time);
+ * `item_count` is everything in the block that day, so a view showing only some of it
+ * can say how many others there are.
+ */
+export type BlockRef = {
+    /**
+     * Schedule Id
+     */
+    schedule_id: number;
+    /**
+     * Occurrence Date
+     */
+    occurrence_date: string;
+    /**
+     * Block Title
+     */
+    block_title: string;
+    /**
+     * Start Time
+     */
+    start_time: string | null;
+    /**
+     * End Time
+     */
+    end_time: string | null;
+    /**
+     * Item Count
+     */
+    item_count: number;
+};
+
+/**
  * BlockScheduleChange
  */
 export type BlockScheduleChange = {
@@ -5114,6 +5148,7 @@ export type TaskRead = {
      * Subtasks
      */
     subtasks: Array<SubtaskRead>;
+    block_ref?: BlockRef | null;
 };
 
 /**

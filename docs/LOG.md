@@ -19,10 +19,16 @@
   - **Frontend:** `BlockContainerCard` and `BlockDayItems` (steps, tasks, events, empty slots with the pick-a-task popover, ghosts), the block day detail panel (`PanelTarget` kind `block`: start time, back to the schedule's time, add task or event, cancel or restore the day, the block's notes, Edit template), and blocks on Home (Blocks group), Tasks › Today (strip above the board), Next 7 days (top of each day) and the Calendar (one entry per block; time grid drag within the day only; the agenda shows the container; SHOW › Blocks). A block's tasks and events are taken out of each view's own lists.
   - **Tests:** `backend/tests/test_block_days.py` (24), `src/features/blocks/blockDay.test.ts` (4), 4 Calendar tests, and one more in `e2e/blocks.spec.ts`.
 
+- Merged PR #82 (slice 2).
+- Built **Blocks slice 3** (`feat/blocks-all-views`):
+  - **Backend:** `block_ref` (`schedule_id`, `occurrence_date`, `block_title`, `start_time`, `end_time`, `item_count`) on `TaskRead`, from `services/block_refs.py`, on the task list, single task, reorder and change responses and on the area and project agendas. Filtered `/api/week` and `/api/days` return the blocks holding the area's or project's tasks or events.
+  - **Frontend:** `features/blocks/groupByBlock.ts` and `BlockGroupCard.tsx` (`BlockEntries`): each block's tasks in a card on Tasks › All, the project Board (Priority and Section) and the area and project agendas, with "+N other steps" opening the block's day. The project's Next 7 days shows blocks with only the project's items (`itemShown` on `BlockContainerCard`).
+  - **Tests:** `backend/tests/test_block_refs.py` (6), `src/features/blocks/groupByBlock.test.ts` (5), one more in `e2e/blocks.spec.ts`.
+  - CLAUDE.md's Calendar note now says Week has a time grid.
+
 **Next**
 
-- **Slice 3** (`feat/blocks-all-views`): `block_ref` on `TaskRead`, `groupByBlock`, blocks on Tasks › All, project boards and area/project agendas (filtered boards get blocks then).
-- Then **Slice 4** (timer, alarms and the Document PiP widget).
+- **Slice 4** (timer, alarms and the Document PiP widget).
 - Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
 
 ## 2026-11-27

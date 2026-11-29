@@ -15,8 +15,9 @@ import { PanelLink } from "../detail-panel/PanelLink";
 import { areaDataAttribute } from "../life-areas/palette";
 import { dayDate } from "../pickers/dates";
 import { useTimeFormat } from "../tasks/format";
-import { groupItems, isEmptySlot } from "./blockDay";
+import { blockTarget, groupItems, isEmptySlot } from "./blockDay";
 import { formatTimeRange, lengthLabel } from "./blocks";
+import { othersLabel } from "./groupByBlock";
 
 export type ColorOf = (lifeAreaId: number | null) => string | null;
 
@@ -25,13 +26,25 @@ export type ColorOf = (lifeAreaId: number | null) => string | null;
  * checkboxes, events with their fixed times, empty slots to fill, and dimmed ghosts of
  * tasks that rolled over to a later day.
  */
-export function BlockDayItems({ block, colorOf }: { block: BlockDayRead; colorOf: ColorOf }) {
+export function BlockDayItems({
+  block,
+  colorOf,
+  itemShown,
+}: {
+  block: BlockDayRead;
+  colorOf: ColorOf;
+  /** On a board filtered to a project, only its own tasks and events; "+N other steps"
+   * opens the rest. */
+  itemShown?: (item: BlockDayItemRead) => boolean;
+}) {
   if (block.items.length === 0) {
     return <p className="px-2 py-1 type-meta text-(--text-tertiary)">This block is empty.</p>;
   }
+  const items = itemShown ? block.items.filter(itemShown) : block.items;
+  const others = block.items.filter((item) => !item.rolled_out).length - items.length;
   return (
     <div className="flex flex-col">
-      {groupItems(block.items).map((group) => (
+      {groupItems(items).map((group) => (
         <section key={group.key} aria-label={group.title ?? undefined}>
           {group.title && (
             <h4 className="flex h-6 items-center px-2 type-label text-(--text-tertiary)">
@@ -45,6 +58,14 @@ export function BlockDayItems({ block, colorOf }: { block: BlockDayRead; colorOf
           </ul>
         </section>
       ))}
+      {itemShown && others > 0 && (
+        <PanelLink
+          target={blockTarget(block)}
+          className="self-start rounded-(--radius-4) px-2 py-1 type-meta text-(--text-tertiary) hover:text-(--text-primary)"
+        >
+          {othersLabel(others)}
+        </PanelLink>
+      )}
     </div>
   );
 }

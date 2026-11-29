@@ -246,7 +246,7 @@ A **task template** holds reusable task content, as in Notion: title, notes, pri
 
 ## 6a. Blocks
 
-Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Slices 1 and 2 cover the library, scheduling and a block's days; all-views projection and timers follow.
+Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Slices 1 to 3 cover the library, scheduling, a block's days and every view; timers follow.
 
 - A block has **no owner and no metrics**. It lives in Plan › Blocks (`/areas/blocks`), ordered by dragging in the sidebar.
 - **Items**, in order: a reusable block step, a child block, a task slot, an event slot, a recurring task (a task template with a repeat rule) or a repeating event. A slot may have a label.
@@ -260,7 +260,7 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Sl
 - **Time:** items run one after another from the block's start; an event with its own times keeps them and the block runs on after it, spanning it. A block shifts within its own day only, and its open tasks follow (for a recurring task, only that occurrence). Without a start time the block is untimed and leaves its tasks' times alone.
 - **Leaving:** a task moved to another day leaves its block and drops the block's times. Blocks never roll over: when rollover moves an unfinished task off a past block, the block keeps a dimmed ghost of it.
 - **Checking off:** steps are checked off on the day; a task in a block is completed, cancelled or reopened as a task (and can be undone).
-- **Views:** a block's tasks and events show inside it and nowhere else on Home, Tasks › Today, Next 7 days and the Calendar. Boards filtered to an area or project don't show blocks yet (slice 3).
+- **Views:** a block's tasks and events show inside it and nowhere else on Home, Tasks › Today, Next 7 days and the Calendar. Views that list tasks (Tasks › All, project boards, area and project agendas) gather each block's tasks into a card for that block's day, showing only the view's own tasks plus "+N other steps" for the rest; a block whose tasks fall in two columns or sections gets a card in each. Boards filtered to an area or project show the blocks holding one of their tasks or events, with only those inside.
 
 ---
 

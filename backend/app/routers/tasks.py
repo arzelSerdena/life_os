@@ -1,9 +1,11 @@
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 
 from app.db import SessionDep
+from app.models import Task
 from app.schemas.common import ErrorResponse
 from app.schemas.task import (
     SubtaskCreate,
@@ -18,8 +20,8 @@ from app.schemas.task import (
     TaskUpdate,
 )
 from app.schemas.task_template import SeriesCancel, SeriesCancelResult, SeriesEdit, TaskTemplateRead
+from app.services import block_refs, templates
 from app.services import tasks as service
-from app.services import templates
 
 router = APIRouter(prefix="/api", tags=["tasks"])
 
@@ -27,8 +29,14 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
 
 
-def _change(change: service.TaskChange) -> TaskChange:
-    return TaskChange(task=TaskRead.model_validate(change.task), batch_id=change.batch_id)
+def _reads(session: SessionDep, tasks: Sequence[Task]) -> list[TaskRead]:
+    """The tasks with the block's day each is in."""
+    block_refs.attach(session, tasks)
+    return [TaskRead.model_validate(task) for task in tasks]
+
+
+def _change(session: SessionDep, change: service.TaskChange) -> TaskChange:
+    return TaskChange(task=_reads(session, [change.task])[0], batch_id=change.batch_id)
 
 
 @router.get("/tasks")
@@ -66,7 +74,7 @@ def list_tasks(
         include_cancelled=include_cancelled,
         include_archived=include_archived,
     )
-    return [TaskRead.model_validate(task) for task in service.list_tasks(session, filters)]
+    return _reads(session, service.list_tasks(session, filters))
 
 
 @router.post("/tasks", status_code=status.HTTP_201_CREATED, responses=CONFLICT)
@@ -77,48 +85,48 @@ def create_task(session: SessionDep, data: TaskCreate) -> TaskRead:
 @router.post("/tasks/reorder", responses=NOT_FOUND)
 def reorder_tasks(session: SessionDep, data: TaskReorder) -> list[TaskRead]:
     """Set the order of a day's tasks, or of Unscheduled. Returns the listed tasks."""
-    return [TaskRead.model_validate(task) for task in service.reorder_tasks(session, data)]
+    return _reads(session, service.reorder_tasks(session, data))
 
 
 @router.get("/tasks/{task_id}", responses=NOT_FOUND)
 def get_task(session: SessionDep, task_id: int) -> TaskRead:
-    return TaskRead.model_validate(service.get_task(session, task_id))
+    return _reads(session, [service.get_task(session, task_id)])[0]
 
 
 @router.patch("/tasks/{task_id}", responses=NOT_FOUND)
 def update_task(session: SessionDep, task_id: int, data: TaskUpdate) -> TaskChange:
     """Change the fields sent. The batch undoes every change except to notes."""
-    return _change(service.update_task(session, task_id, data))
+    return _change(session, service.update_task(session, task_id, data))
 
 
 @router.post("/tasks/{task_id}/move", responses={**NOT_FOUND, **CONFLICT})
 def move_task(session: SessionDep, task_id: int, data: TaskMove) -> TaskChange:
-    return _change(service.move_task(session, task_id, data))
+    return _change(session, service.move_task(session, task_id, data))
 
 
 @router.post("/tasks/{task_id}/complete", responses={**NOT_FOUND, **CONFLICT})
 def complete_task(session: SessionDep, task_id: int) -> TaskChange:
-    return _change(service.complete_task(session, task_id))
+    return _change(session, service.complete_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/cancel", responses={**NOT_FOUND, **CONFLICT})
 def cancel_task(session: SessionDep, task_id: int) -> TaskChange:
-    return _change(service.cancel_task(session, task_id))
+    return _change(session, service.cancel_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/reopen", responses={**NOT_FOUND, **CONFLICT})
 def reopen_task(session: SessionDep, task_id: int) -> TaskChange:
-    return _change(service.reopen_task(session, task_id))
+    return _change(session, service.reopen_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/archive", responses=NOT_FOUND)
 def archive_task(session: SessionDep, task_id: int) -> TaskChange:
-    return _change(service.archive_task(session, task_id))
+    return _change(session, service.archive_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
 def unarchive_task(session: SessionDep, task_id: int) -> TaskChange:
-    return _change(service.unarchive_task(session, task_id))
+    return _change(session, service.unarchive_task(session, task_id))
 
 
 @router.delete(

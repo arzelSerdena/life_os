@@ -36,6 +36,8 @@ import { Scroll } from "../../components/Scroll";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useTaskBoard } from "../../stores/taskBoardStore";
+import { BlockEntries } from "../blocks/BlockGroupCard";
+import { type BlockEntry, entryTasks, groupByBlock } from "../blocks/groupByBlock";
 import { EventRow } from "../calendar/AgendaRow";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { daysBetween, shortDate } from "../life-areas/overview/format";
@@ -160,7 +162,9 @@ export function Board({
       const sub = to.subgroupKey
         ? col?.subgroups.find((s) => s.key === to.subgroupKey)
         : col?.subgroups.find((s) => !s.label);
-      const openTasks = (sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? []).filter(
+      const shown = sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? [];
+      // In the order on screen: Tasks › All gathers each block's tasks together.
+      const openTasks = (view === "all" ? entryTasks(groupByBlock(shown)) : shown).filter(
         (t) => t.status === "todo",
       );
       const ids = openTasks.map((t) => t.id);
@@ -370,8 +374,11 @@ function BoardColumn({
         )}
         {column.subgroups.map((subgroup) => {
           const spot: Spot = { columnKey: column.key, subgroupKey: subgroup.key };
+          // Tasks › All gathers each block's tasks into its card; dragging follows that order.
+          const entries = view === "all" ? groupByBlock(subgroup.tasks) : null;
+          const ordered = entries ? entryTasks(entries) : subgroup.tasks;
           const items = canDrag
-            ? subgroup.tasks.filter((t) => t.status === "todo").map((t) => taskKey(t.id))
+            ? ordered.filter((t) => t.status === "todo").map((t) => taskKey(t.id))
             : [];
           const cards = (
             <SortableContext
@@ -381,6 +388,7 @@ function BoardColumn({
             >
               <Cards
                 subgroup={subgroup}
+                entries={entries}
                 context={context}
                 showFlag={showFlag}
                 spot={spot}
@@ -488,12 +496,15 @@ export function SubgroupBlock({
 
 function Cards({
   subgroup,
+  entries,
   context,
   showFlag,
   spot,
   canDrag,
 }: {
   subgroup: Subgroup;
+  /** The tasks grouped by block, where the view groups them. */
+  entries?: BlockEntry<TaskRead>[] | null;
   context: BoardContext;
   showFlag: boolean;
   spot: Spot;
@@ -523,18 +534,22 @@ function Cards({
           color={colorOf(subgroup.project.life_area_id)}
         />
       )}
-      {subgroup.tasks.map((task) =>
-        canDrag && task.status === "todo" ? (
-          <SortableBoardTask
-            key={task.id}
-            task={task}
-            spot={spot}
-            renderCard={(props) => renderCard(task, props)}
-          />
-        ) : (
-          renderCard(task)
-        ),
-      )}
+      <BlockEntries
+        entries={entries ?? subgroup.tasks.map((task) => ({ kind: "task", task }))}
+        today={context.today}
+        renderTask={(task) =>
+          canDrag && task.status === "todo" ? (
+            <SortableBoardTask
+              key={task.id}
+              task={task}
+              spot={spot}
+              renderCard={(props) => renderCard(task, props)}
+            />
+          ) : (
+            renderCard(task)
+          )
+        }
+      />
     </ul>
   );
 }
