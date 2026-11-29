@@ -20,6 +20,8 @@ import { SectionCard } from "../../components/SectionCard";
 import { useChangeToast } from "../../stores/changeToastStore";
 import type { PanelTarget } from "../../stores/detailPanelStore";
 import { useNewTask } from "../../stores/newTaskStore";
+import { BlockContainerCard } from "../blocks/BlockContainerCard";
+import { blockMembers, eventsOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { EventRow, type RowContext, TaskRow } from "../calendar/AgendaRow";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { areaDataAttribute } from "../life-areas/palette";
@@ -29,10 +31,11 @@ import { addDays, dayDate } from "../pickers/dates";
 import { isOverdue } from "../tasks/board";
 import { type ComingUpItem, scheduleItems, todaySubtitle } from "./home";
 
-/** Today: Overdue (only when not empty), Schedule with the now line, Tasks, then Completed
- * (collapsed). Routine steps have their own card. */
+/** Today: Overdue (only when not empty), Schedule with the now line, Blocks, Tasks, then
+ * Completed (collapsed). A block's tasks and events are inside it and nowhere else here.
+ * Routine steps have their own card. */
 export function TodayCard({
-  home,
+  home: loaded,
   context,
   now,
   nowLabel,
@@ -52,9 +55,19 @@ export function TodayCard({
   const failToast = useChangeToast((state) => state.fail);
   const moveTask = useMutation(updateTaskMutation());
   const [showCompleted, setShowCompleted] = useState(false);
+  const blocks = (loaded.blocks ?? []).filter((block) => !block.is_cancelled);
+  const members = blockMembers(blocks);
+  const home: HomeRead = {
+    ...loaded,
+    overdue: outsideBlocks(loaded.overdue, members),
+    tasks: outsideBlocks(loaded.tasks, members),
+    completed: outsideBlocks(loaded.completed, members),
+    events: eventsOutsideBlocks(loaded.events, members),
+  };
   const schedule = scheduleItems(home, now, time);
   const open = home.overdue.length + home.tasks.length;
-  const isEmpty = open + home.completed.length === 0 && schedule.length === 0;
+  const isEmpty =
+    open + home.completed.length === 0 && schedule.length === 0 && blocks.length === 0;
   const moveOverdueToToday = async () => {
     const results = await Promise.allSettled(
       home.overdue.map((task) =>
@@ -134,6 +147,18 @@ export function TodayCard({
                   <ScheduleRow key={item.key} item={item} context={context} />
                 ),
               )}
+            </Group>
+          )}
+          {blocks.length > 0 && (
+            <Group title="Blocks" count={blocks.length}>
+              {blocks.map((block) => (
+                <BlockContainerCard
+                  key={block.schedule_id}
+                  block={block}
+                  colorOf={context.colorOf}
+                  className="mb-1.5"
+                />
+              ))}
             </Group>
           )}
           {home.tasks.length > 0 && (

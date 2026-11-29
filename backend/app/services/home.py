@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session, selectinload
 from app import clock
 from app.clock import local_date
 from app.models import LifeArea, Metric, MetricTarget, Project, Routine, Task
+from app.services import block_instances, projects_overview, rollover, routines, templates
 from app.services import metric_targets as targets
-from app.services import projects_overview, rollover, routines, templates
 from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
 from app.services.metric_entries import entries_of
 from app.services.overview import DateRange, outcome_for, target_for
@@ -90,6 +90,7 @@ class Home:
     tasks: Sequence[Task] = field(default_factory=list)
     completed: Sequence[Task] = field(default_factory=list)
     events: list[Occurrence] = field(default_factory=list)
+    blocks: list[block_instances.BlockDay] = field(default_factory=list)
     projects_due: list[Project] = field(default_factory=list)
     deadlines: list[Deadline] = field(default_factory=list)
     routines: list[HomeRoutine] = field(default_factory=list)
@@ -148,6 +149,7 @@ def get_home(session: Session) -> Home:
     home.coming_deadlines = [item for item in deadlines if item.target.end_date != today]
 
     home.routines = _routines(session, today)
+    home.blocks = block_instances.blocks_for_days(session, [today])[today]
     home.log = [found for metric in metrics if (found := _to_log(metric, today))]
     logged = {item.metric.id for item in home.log}
     home.push_metrics = [

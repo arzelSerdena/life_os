@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.models import Metric, MetricTarget, Project
+from app.schemas.block import BlockDayRead
 from app.schemas.event import OccurrenceRead
 from app.schemas.metric import Aggregation, Direction, Format, Period, TargetKind
 from app.schemas.overview import DateRangeRead
@@ -137,6 +138,8 @@ class HomeRead(BaseModel):
     tasks: list[TaskRead]
     completed: list[TaskRead]
     events: list[OccurrenceRead]
+    # Today's blocks by start time; their tasks and events are inside them.
+    blocks: list[BlockDayRead]
     projects_due: list[HomeProjectRead]
     deadlines: list[HomeDeadlineRead]
     routines: list[HomeRoutineRead]
@@ -165,6 +168,7 @@ class HomeRead(BaseModel):
             tasks=tasks(home.tasks),
             completed=tasks(home.completed),
             events=[OccurrenceRead.from_occurrence(item) for item in home.events],
+            blocks=[BlockDayRead.from_block_day(block) for block in home.blocks],
             projects_due=[HomeProjectRead.of(project) for project in home.projects_due],
             deadlines=[deadline(item) for item in home.deadlines],
             routines=[

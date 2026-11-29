@@ -47,7 +47,7 @@ export function DetailPanel() {
   }, [isOpen, close]);
 
   if (!target) return null;
-  const key = `${target.kind}-${target.id}${target.kind === "event" ? `-${target.day}` : ""}`;
+  const key = `${target.kind}-${target.id}${target.kind === "event" || target.kind === "block" ? `-${target.day}` : ""}`;
   return (
     <aside
       ref={panel}

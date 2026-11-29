@@ -84,6 +84,7 @@ import { type PanelTarget, useDetailPanel } from "../../stores/detailPanelStore"
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { usePeriodStore } from "../../stores/periodStore";
 import { archiveDate, areaContents } from "../archive/archive";
+import { BlockDayPanel } from "../blocks/BlockDayPanel";
 import { useDeleteWithUndo } from "../deleting/UndoToast";
 import {
   useAreaActions,
@@ -134,6 +135,8 @@ export function EntityPanel({ target }: { target: PanelTarget }) {
       return <RoutineDetailPanel id={target.id} />;
     case "metric":
       return <MetricPanel id={target.id} />;
+    case "block":
+      return <BlockDayPanel scheduleId={target.id} day={target.day} />;
   }
 }
 

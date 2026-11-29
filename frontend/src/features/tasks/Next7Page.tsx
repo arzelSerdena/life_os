@@ -38,6 +38,8 @@ import { Scroll } from "../../components/Scroll";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useNewTask } from "../../stores/newTaskStore";
+import { BlockContainerCard } from "../blocks/BlockContainerCard";
+import { allBlocks, blockMembers, daysOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { itemMenuProps } from "../item-menu/target";
 import { areaDataAttribute } from "../life-areas/palette";
@@ -96,6 +98,13 @@ export function Next7Page() {
   );
 }
 
+/** The board's data with every block's tasks and events taken out of the day lists. */
+function withBlocksApart(data: Next7BoardData): Next7BoardData {
+  const members = blockMembers(allBlocks(data.days));
+  if (members.tasks.size === 0 && members.events.size === 0) return data;
+  return { ...data, tasks: outsideBlocks(data.tasks, members), days: daysOutsideBlocks(data.days) };
+}
+
 /** Cards keep their places while a task is dragged over them (any sort but Manual). */
 const noShift: SortingStrategy = () => null;
 
@@ -123,7 +132,7 @@ export type Next7BoardData = Pick<TasksData, "tasks" | "days" | "projects" | "to
  * it there (No date clears the scheduled date, and only takes tasks with no due date).
  */
 export function Next7Board({
-  data,
+  data: loaded,
   view = "next7",
   tasksQueryKey = TASKS_KEY,
   sections = [],
@@ -141,6 +150,8 @@ export function Next7Board({
   showProject?: boolean;
   collapsePrefix?: string;
 }) {
+  // A block's tasks and events show inside its card at the top of its day, not in the lists.
+  const data = withBlocksApart(loaded);
   const queryClient = useQueryClient();
   const showToast = useChangeToast((state) => state.show);
   const update = useMutation(updateTaskMutation());
@@ -412,6 +423,11 @@ function DayColumnView({
           </SubgroupBlock>
         )}
         <ul className="flex flex-col gap-1.5">
+          {(data.days.find((day) => day.day === column.key)?.blocks ?? [])
+            .filter((block) => !block.is_cancelled)
+            .map((block) => (
+              <BlockContainerCard key={block.schedule_id} block={block} colorOf={colorOf} />
+            ))}
           {column.routines.map((routine) => (
             <RoutineCard
               key={routine.routineId}

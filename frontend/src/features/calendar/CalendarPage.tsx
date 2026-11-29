@@ -12,6 +12,7 @@ import {
   listTasksOptions,
   rescheduleEventMutation,
   rescheduleProjectMutation,
+  updateBlockDayMutation,
   updateRoutineMutation,
   updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
@@ -25,6 +26,7 @@ import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
+import { blockTarget } from "../blocks/blockDay";
 import { monthName, shortDate } from "../life-areas/overview/format";
 import { usePageSpot } from "../tasks/newTaskShortcut";
 import type { RoutineDay } from "../tasks/next7";
@@ -52,6 +54,7 @@ import {
   isLinear,
   routineTotals,
   shiftEvent,
+  shiftTime,
   spanLabel,
   viewRange,
 } from "./calendar";
@@ -130,6 +133,7 @@ export function CalendarPage() {
       count: range.count,
       include_cancelled: filters.show.cancelled,
       include_routines: !linear,
+      include_blocks: !linear,
     },
   };
   const days = useQuery(getDaysOptions(daysQuery));
@@ -145,6 +149,7 @@ export function CalendarPage() {
 
   const update = useMutation(updateTaskMutation());
   const updateRoutine = useMutation(updateRoutineMutation());
+  const updateBlockDay = useMutation(updateBlockDayMutation());
   const reschedule = useMutation(rescheduleEventMutation());
   const editOccurrence = useMutation(editEventOccurrenceMutation());
   const rescheduleProject = useMutation(rescheduleProjectMutation());
@@ -267,6 +272,31 @@ export function CalendarPage() {
           handlers,
         );
       }
+    } else if (entry.kind === "block") {
+      // A block shifts time within its own day only.
+      if (start !== entry.start || !startTime || !entry.block.start_time) {
+        if (before) queryClient.setQueryData(daysKey, before);
+        revert();
+        setFailed("Blocks shift time within the same day.");
+        return;
+      }
+      const own = entry.block.start_time_override ?? entry.block.schedule_start_time;
+      const shifted = shiftTime(own ?? entry.block.start_time, entry.block.start_time, startTime);
+      if (!shifted) {
+        if (before) queryClient.setQueryData(daysKey, before);
+        revert();
+        return;
+      }
+      updateBlockDay.mutate(
+        {
+          path: { schedule_id: entry.block.schedule_id, day: entry.block.day },
+          body: { start_time: shifted },
+        },
+        {
+          onSuccess: () => showToast(`Moved “${entry.block.title}” · ${shifted.slice(0, 5)}`, null),
+          onError: fail,
+        },
+      );
     } else if (entry.kind === "routine" && startTime !== undefined) {
       updateRoutine.mutate(
         {
@@ -447,6 +477,8 @@ export function CalendarPage() {
           openPanel({ kind: "project", id: entry.project.id });
         } else if (entry.kind === "routine") {
           openPanel({ kind: "routine", id: entry.routine.routineId });
+        } else if (entry.kind === "block") {
+          openPanel(blockTarget(entry.block));
         }
       };
       const currentEntry = entries.find((item) => item.key === open.entry.key) ?? open.entry;

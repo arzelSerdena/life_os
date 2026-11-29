@@ -187,6 +187,19 @@ export function CalendarGrid(props: GridProps) {
                 extendedProps: { kind: entry.kind },
               };
             }
+            // A block shifts within its own day only, and its length comes from its items.
+            if (entry.kind === "block" && entry.block.start_time) {
+              return {
+                id: entry.key,
+                start: `${entry.start}T${entry.block.start_time}`,
+                end: entry.block.end_time ? `${entry.start}T${entry.block.end_time}` : undefined,
+                allDay: false,
+                order: entry.order,
+                startEditable: !entry.block.is_cancelled,
+                durationEditable: false,
+                extendedProps: { kind: entry.kind },
+              };
+            }
             if (entry.kind === "routine" && entry.routine.startTime) {
               const endDay =
                 entry.routine.endTime && entry.routine.endTime <= entry.routine.startTime

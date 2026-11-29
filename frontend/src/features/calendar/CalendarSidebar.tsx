@@ -15,6 +15,7 @@ function showOptions(view: CalendarView): { key: ShowKey; label: string }[] {
     { key: "events", label: "Events" },
     { key: "tasks", label: "Tasks" },
     ...(linear ? [] : [{ key: "routines" as const, label: "Routine steps" }]),
+    ...(linear ? [] : [{ key: "blocks" as const, label: "Blocks" }]),
     { key: "projects", label: linear ? "Projects" : "Project due dates" },
     { key: "completed", label: "Completed" },
     { key: "cancelled", label: "Cancelled" },
@@ -58,7 +59,10 @@ export function CalendarSidebar({
   const showItems = showOptions(view);
   const kindKeys: ShowKey[] = showItems
     .map((o) => o.key)
-    .filter((k) => k === "events" || k === "tasks" || k === "routines" || k === "projects");
+    .filter(
+      (k) =>
+        k === "events" || k === "tasks" || k === "routines" || k === "blocks" || k === "projects",
+    );
   const soloShow = (target: ShowKey) => {
     if (!kindKeys.includes(target)) {
       set({ show: { ...filters.show, [target]: !filters.show[target] } });

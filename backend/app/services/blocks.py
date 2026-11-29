@@ -252,7 +252,7 @@ def delete_step(session: Session, step_id: int) -> None:
 # ---------- Block templates ----------
 
 
-def _template_options() -> list[Any]:
+def template_options() -> list[Any]:
     """Everything a template read needs, one level of child blocks included."""
     items = selectinload(BlockTemplate.items)
     child_items = items.selectinload(BlockTemplateItem.child_block_template).selectinload(
@@ -271,9 +271,7 @@ def _template_options() -> list[Any]:
 
 def list_templates(session: Session, *, include_archived: bool = False) -> Sequence[BlockTemplate]:
     query = (
-        select(BlockTemplate)
-        .options(*_template_options())
-        .execution_options(populate_existing=True)
+        select(BlockTemplate).options(*template_options()).execution_options(populate_existing=True)
     )
     if not include_archived:
         query = query.where(BlockTemplate.archived_at.is_(None))
@@ -283,7 +281,7 @@ def list_templates(session: Session, *, include_archived: bool = False) -> Seque
 def get_template(session: Session, template_id: int) -> BlockTemplate:
     template = session.scalar(
         select(BlockTemplate)
-        .options(*_template_options())
+        .options(*template_options())
         .where(BlockTemplate.id == template_id)
         .execution_options(populate_existing=True)
     )

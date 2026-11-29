@@ -2,6 +2,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from app.schemas.block import BlockDayRead
 from app.schemas.event import OccurrenceRead
 from app.schemas.routine import RoutineStepDay
 from app.schemas.task import TaskRead
@@ -12,6 +13,9 @@ class DayRead(BaseModel):
     tasks: list[TaskRead]
     events: list[OccurrenceRead]
     routine_steps: list[RoutineStepDay]
+    # Blocks on the day, by start time; left out when the board is filtered to an area
+    # or project, or with include_blocks=false.
+    blocks: list[BlockDayRead] = []
 
 
 class WeekRead(BaseModel):

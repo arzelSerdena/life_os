@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addBlockTemplateItem, archiveBlockSchedule, archiveBlockStep, archiveBlockTemplate, archiveDurationPreset, archiveEvent, archiveLifeArea, archiveMetric, archiveProject, archiveRoutine, archiveRoutineStep, archiveTask, archiveTaskTemplate, backUpNow, cancelEvent, cancelEventOccurrence, cancelProject, cancelTask, cancelTaskSeries, changeRoutineSchedule, clearRoutineStepDay, completeProject, completeTask, createBlockSchedule, createBlockStep, createBlockTemplate, createDurationPreset, createEvent, createLifeArea, createMetric, createMetricEntry, createMetricTarget, createProject, createRoutine, createRoutineStep, createSection, createSubtask, createTask, createTaskFromTemplate, createTaskTemplate, deleteBlockSchedule, deleteBlockStep, deleteBlockTemplate, deleteBlockTemplateItem, deleteDurationPreset, deleteEvent, deleteEventOccurrence, deleteLifeArea, deleteMetric, deleteMetricEntry, deleteMetricTarget, deleteProject, deleteRoutine, deleteRoutineStep, deleteSection, deleteSubtask, deleteTask, deleteTaskTemplate, editEventOccurrence, editTaskSeries, exportData, getAbout, getArchive, getAreaPage, getBlockTemplate, getDays, getEvent, getEventOccurrence, getHome, getLifeArea, getMetric, getOverview, getProject, getProjectPage, getProjectsOverview, getRoutine, getRoutinePage, getRoutinesHistory, getRoutinesOverview, getSettings, getTask, getTaskTemplate, getWeek, health, listBackups, listBlockSchedules, listBlockSteps, listBlockTemplates, listDurationPresets, listEventOccurrences, listEvents, listLifeAreas, listMetricEntries, listMetrics, listProjects, listRoutines, listRoutineStepsForDay, listTasks, listTaskTemplates, moveEvent, moveMetric, moveProject, moveRoutineStep, moveTask, moveTaskTemplate, openFolder, type Options, pauseBlockSchedule, pauseRoutine, pauseRoutineStep, pauseTaskTemplate, previewEventDelete, previewLifeAreaArchive, previewMetricDelete, previewProjectChange, previewRoutineDelete, previewRoutineStepDelete, previewTaskTemplateDelete, reopenProject, reopenTask, reorderBlockSteps, reorderBlockTemplateItems, reorderBlockTemplates, reorderDurationPresets, reorderLifeAreas, reorderProjects, reorderRoutines, reorderSections, reorderTasks, replaceMetricTarget, rescheduleEvent, rescheduleProject, restoreBackup, restoreEventOccurrence, resumeBlockSchedule, resumeRoutine, resumeRoutineStep, resumeTaskTemplate, search, setRoutineStepDay, skipRoutineDay, unarchiveBlockSchedule, unarchiveBlockStep, unarchiveBlockTemplate, unarchiveDurationPreset, unarchiveEvent, unarchiveLifeArea, unarchiveMetric, unarchiveProject, unarchiveRoutine, unarchiveRoutineStep, unarchiveTask, unarchiveTaskTemplate, uncancelEvent, undoBatch, updateBlockSchedule, updateBlockStep, updateBlockTemplate, updateBlockTemplateItem, updateDurationPreset, updateEvent, updateLifeArea, updateMetric, updateMetricEntry, updateProject, updateRoutine, updateRoutineStep, updateSection, updateSettings, updateSubtask, updateTask, updateTaskTemplate } from '../sdk.gen';
-import type { AddBlockTemplateItemData, AddBlockTemplateItemError, AddBlockTemplateItemResponse, ArchiveBlockScheduleData, ArchiveBlockScheduleError, ArchiveBlockScheduleResponse, ArchiveBlockStepData, ArchiveBlockStepError, ArchiveBlockStepResponse, ArchiveBlockTemplateData, ArchiveBlockTemplateError, ArchiveBlockTemplateResponse, ArchiveDurationPresetData, ArchiveDurationPresetError, ArchiveDurationPresetResponse, ArchiveEventData, ArchiveEventError, ArchiveEventResponse, ArchiveLifeAreaData, ArchiveLifeAreaError, ArchiveLifeAreaResponse, ArchiveMetricData, ArchiveMetricError, ArchiveMetricResponse, ArchiveProjectData, ArchiveProjectError, ArchiveProjectResponse, ArchiveRoutineData, ArchiveRoutineError, ArchiveRoutineResponse, ArchiveRoutineStepData, ArchiveRoutineStepError, ArchiveRoutineStepResponse, ArchiveTaskData, ArchiveTaskError, ArchiveTaskResponse, ArchiveTaskTemplateData, ArchiveTaskTemplateError, ArchiveTaskTemplateResponse, BackUpNowData, BackUpNowResponse, CancelEventData, CancelEventError, CancelEventOccurrenceData, CancelEventOccurrenceError, CancelEventOccurrenceResponse, CancelEventResponse, CancelProjectData, CancelProjectError, CancelProjectResponse, CancelTaskData, CancelTaskError, CancelTaskResponse, CancelTaskSeriesData, CancelTaskSeriesError, CancelTaskSeriesResponse, ChangeRoutineScheduleData, ChangeRoutineScheduleError, ChangeRoutineScheduleResponse, ClearRoutineStepDayData, ClearRoutineStepDayError, ClearRoutineStepDayResponse, CompleteProjectData, CompleteProjectError, CompleteProjectResponse, CompleteTaskData, CompleteTaskError, CompleteTaskResponse, CreateBlockScheduleData, CreateBlockScheduleError, CreateBlockScheduleResponse, CreateBlockStepData, CreateBlockStepError, CreateBlockStepResponse, CreateBlockTemplateData, CreateBlockTemplateError, CreateBlockTemplateResponse, CreateDurationPresetData, CreateDurationPresetError, CreateDurationPresetResponse, CreateEventData, CreateEventError, CreateEventResponse, CreateLifeAreaData, CreateLifeAreaError, CreateLifeAreaResponse, CreateMetricData, CreateMetricEntryData, CreateMetricEntryError, CreateMetricEntryResponse, CreateMetricError, CreateMetricResponse, CreateMetricTargetData, CreateMetricTargetError, CreateMetricTargetResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, CreateRoutineStepData, CreateRoutineStepError, CreateRoutineStepResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateSubtaskData, CreateSubtaskError, CreateSubtaskResponse, CreateTaskData, CreateTaskError, CreateTaskFromTemplateData, CreateTaskFromTemplateError, CreateTaskFromTemplateResponse, CreateTaskResponse, CreateTaskTemplateData, CreateTaskTemplateError, CreateTaskTemplateResponse, DeleteBlockScheduleData, DeleteBlockScheduleError, DeleteBlockScheduleResponse, DeleteBlockStepData, DeleteBlockStepError, DeleteBlockStepResponse, DeleteBlockTemplateData, DeleteBlockTemplateError, DeleteBlockTemplateItemData, DeleteBlockTemplateItemError, DeleteBlockTemplateItemResponse, DeleteBlockTemplateResponse, DeleteDurationPresetData, DeleteDurationPresetError, DeleteDurationPresetResponse, DeleteEventData, DeleteEventError, DeleteEventOccurrenceData, DeleteEventOccurrenceError, DeleteEventOccurrenceResponse, DeleteEventResponse, DeleteLifeAreaData, DeleteLifeAreaError, DeleteLifeAreaResponse, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryError, DeleteMetricEntryResponse, DeleteMetricError, DeleteMetricResponse, DeleteMetricTargetData, DeleteMetricTargetError, DeleteMetricTargetResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteRoutineStepData, DeleteRoutineStepError, DeleteRoutineStepResponse, DeleteSectionData, DeleteSectionError, DeleteSectionResponse, DeleteSubtaskData, DeleteSubtaskError, DeleteSubtaskResponse, DeleteTaskData, DeleteTaskError, DeleteTaskResponse, DeleteTaskTemplateData, DeleteTaskTemplateError, DeleteTaskTemplateResponse, EditEventOccurrenceData, EditEventOccurrenceError, EditEventOccurrenceResponse, EditTaskSeriesData, EditTaskSeriesError, EditTaskSeriesResponse, ExportDataData, ExportDataResponse, GetAboutData, GetAboutResponse, GetArchiveData, GetArchiveResponse, GetAreaPageData, GetAreaPageError, GetAreaPageResponse, GetBlockTemplateData, GetBlockTemplateError, GetBlockTemplateResponse, GetDaysData, GetDaysError, GetDaysResponse, GetEventData, GetEventError, GetEventOccurrenceData, GetEventOccurrenceError, GetEventOccurrenceResponse, GetEventResponse, GetHomeData, GetHomeResponse, GetLifeAreaData, GetLifeAreaError, GetLifeAreaResponse, GetMetricData, GetMetricError, GetMetricResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetProjectData, GetProjectError, GetProjectPageData, GetProjectPageError, GetProjectPageResponse, GetProjectResponse, GetProjectsOverviewData, GetProjectsOverviewError, GetProjectsOverviewResponse, GetRoutineData, GetRoutineError, GetRoutinePageData, GetRoutinePageError, GetRoutinePageResponse, GetRoutineResponse, GetRoutinesHistoryData, GetRoutinesHistoryError, GetRoutinesHistoryResponse, GetRoutinesOverviewData, GetRoutinesOverviewError, GetRoutinesOverviewResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, GetTaskTemplateData, GetTaskTemplateError, GetTaskTemplateResponse, GetWeekData, GetWeekError, GetWeekResponse, HealthData, HealthResponse2, ListBackupsData, ListBackupsResponse, ListBlockSchedulesData, ListBlockSchedulesError, ListBlockSchedulesResponse, ListBlockStepsData, ListBlockStepsError, ListBlockStepsResponse, ListBlockTemplatesData, ListBlockTemplatesError, ListBlockTemplatesResponse, ListDurationPresetsData, ListDurationPresetsError, ListDurationPresetsResponse, ListEventOccurrencesData, ListEventOccurrencesError, ListEventOccurrencesResponse, ListEventsData, ListEventsError, ListEventsResponse, ListLifeAreasData, ListLifeAreasError, ListLifeAreasResponse, ListMetricEntriesData, ListMetricEntriesError, ListMetricEntriesResponse, ListMetricsData, ListMetricsError, ListMetricsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRoutinesData, ListRoutinesError, ListRoutinesResponse, ListRoutineStepsForDayData, ListRoutineStepsForDayError, ListRoutineStepsForDayResponse, ListTasksData, ListTasksError, ListTasksResponse, ListTaskTemplatesData, ListTaskTemplatesError, ListTaskTemplatesResponse, MoveEventData, MoveEventError, MoveEventResponse, MoveMetricData, MoveMetricError, MoveMetricResponse, MoveProjectData, MoveProjectError, MoveProjectResponse, MoveRoutineStepData, MoveRoutineStepError, MoveRoutineStepResponse, MoveTaskData, MoveTaskError, MoveTaskResponse, MoveTaskTemplateData, MoveTaskTemplateError, MoveTaskTemplateResponse, OpenFolderData, OpenFolderError, OpenFolderResponse, PauseBlockScheduleData, PauseBlockScheduleError, PauseBlockScheduleResponse, PauseRoutineData, PauseRoutineError, PauseRoutineResponse, PauseRoutineStepData, PauseRoutineStepError, PauseRoutineStepResponse, PauseTaskTemplateData, PauseTaskTemplateError, PauseTaskTemplateResponse, PreviewEventDeleteData, PreviewEventDeleteError, PreviewEventDeleteResponse, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveError, PreviewLifeAreaArchiveResponse, PreviewMetricDeleteData, PreviewMetricDeleteError, PreviewMetricDeleteResponse, PreviewProjectChangeData, PreviewProjectChangeError, PreviewProjectChangeResponse, PreviewRoutineDeleteData, PreviewRoutineDeleteError, PreviewRoutineDeleteResponse, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteError, PreviewRoutineStepDeleteResponse, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteError, PreviewTaskTemplateDeleteResponse, ReopenProjectData, ReopenProjectError, ReopenProjectResponse, ReopenTaskData, ReopenTaskError, ReopenTaskResponse, ReorderBlockStepsData, ReorderBlockStepsError, ReorderBlockStepsResponse, ReorderBlockTemplateItemsData, ReorderBlockTemplateItemsError, ReorderBlockTemplateItemsResponse, ReorderBlockTemplatesData, ReorderBlockTemplatesError, ReorderBlockTemplatesResponse, ReorderDurationPresetsData, ReorderDurationPresetsError, ReorderDurationPresetsResponse, ReorderLifeAreasData, ReorderLifeAreasError, ReorderLifeAreasResponse, ReorderProjectsData, ReorderProjectsError, ReorderProjectsResponse, ReorderRoutinesData, ReorderRoutinesError, ReorderRoutinesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ReorderTasksData, ReorderTasksError, ReorderTasksResponse, ReplaceMetricTargetData, ReplaceMetricTargetError, ReplaceMetricTargetResponse, RescheduleEventData, RescheduleEventError, RescheduleEventResponse, RescheduleProjectData, RescheduleProjectError, RescheduleProjectResponse, RestoreBackupData, RestoreBackupError, RestoreBackupResponse, RestoreEventOccurrenceData, RestoreEventOccurrenceError, RestoreEventOccurrenceResponse, ResumeBlockScheduleData, ResumeBlockScheduleError, ResumeBlockScheduleResponse, ResumeRoutineData, ResumeRoutineError, ResumeRoutineResponse, ResumeRoutineStepData, ResumeRoutineStepError, ResumeRoutineStepResponse, ResumeTaskTemplateData, ResumeTaskTemplateError, ResumeTaskTemplateResponse, SearchData, SearchError, SearchResponse, SetRoutineStepDayData, SetRoutineStepDayError, SetRoutineStepDayResponse, SkipRoutineDayData, SkipRoutineDayError, SkipRoutineDayResponse, UnarchiveBlockScheduleData, UnarchiveBlockScheduleError, UnarchiveBlockScheduleResponse, UnarchiveBlockStepData, UnarchiveBlockStepError, UnarchiveBlockStepResponse, UnarchiveBlockTemplateData, UnarchiveBlockTemplateError, UnarchiveBlockTemplateResponse, UnarchiveDurationPresetData, UnarchiveDurationPresetError, UnarchiveDurationPresetResponse, UnarchiveEventData, UnarchiveEventError, UnarchiveEventResponse, UnarchiveLifeAreaData, UnarchiveLifeAreaError, UnarchiveLifeAreaResponse, UnarchiveMetricData, UnarchiveMetricError, UnarchiveMetricResponse, UnarchiveProjectData, UnarchiveProjectError, UnarchiveProjectResponse, UnarchiveRoutineData, UnarchiveRoutineError, UnarchiveRoutineResponse, UnarchiveRoutineStepData, UnarchiveRoutineStepError, UnarchiveRoutineStepResponse, UnarchiveTaskData, UnarchiveTaskError, UnarchiveTaskResponse, UnarchiveTaskTemplateData, UnarchiveTaskTemplateError, UnarchiveTaskTemplateResponse, UncancelEventData, UncancelEventError, UncancelEventResponse, UndoBatchData, UndoBatchError, UndoBatchResponse, UpdateBlockScheduleData, UpdateBlockScheduleError, UpdateBlockScheduleResponse, UpdateBlockStepData, UpdateBlockStepError, UpdateBlockStepResponse, UpdateBlockTemplateData, UpdateBlockTemplateError, UpdateBlockTemplateItemData, UpdateBlockTemplateItemError, UpdateBlockTemplateItemResponse, UpdateBlockTemplateResponse, UpdateDurationPresetData, UpdateDurationPresetError, UpdateDurationPresetResponse, UpdateEventData, UpdateEventError, UpdateEventResponse, UpdateLifeAreaData, UpdateLifeAreaError, UpdateLifeAreaResponse, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryError, UpdateMetricEntryResponse, UpdateMetricError, UpdateMetricResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse, UpdateRoutineStepData, UpdateRoutineStepError, UpdateRoutineStepResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateSubtaskData, UpdateSubtaskError, UpdateSubtaskResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse, UpdateTaskTemplateData, UpdateTaskTemplateError, UpdateTaskTemplateResponse } from '../types.gen';
+import { addBlockTemplateItem, archiveBlockSchedule, archiveBlockStep, archiveBlockTemplate, archiveDurationPreset, archiveEvent, archiveLifeArea, archiveMetric, archiveProject, archiveRoutine, archiveRoutineStep, archiveTask, archiveTaskTemplate, attachToBlockDay, backUpNow, cancelEvent, cancelEventOccurrence, cancelProject, cancelTask, cancelTaskSeries, changeRoutineSchedule, clearRoutineStepDay, completeProject, completeTask, createBlockSchedule, createBlockStep, createBlockTemplate, createDurationPreset, createEvent, createLifeArea, createMetric, createMetricEntry, createMetricTarget, createProject, createRoutine, createRoutineStep, createSection, createSubtask, createTask, createTaskFromTemplate, createTaskTemplate, deleteBlockSchedule, deleteBlockStep, deleteBlockTemplate, deleteBlockTemplateItem, deleteDurationPreset, deleteEvent, deleteEventOccurrence, deleteLifeArea, deleteMetric, deleteMetricEntry, deleteMetricTarget, deleteProject, deleteRoutine, deleteRoutineStep, deleteSection, deleteSubtask, deleteTask, deleteTaskTemplate, detachFromBlockDay, editEventOccurrence, editTaskSeries, exportData, getAbout, getArchive, getAreaPage, getBlockDay, getBlockTemplate, getDays, getEvent, getEventOccurrence, getHome, getLifeArea, getMetric, getOverview, getProject, getProjectPage, getProjectsOverview, getRoutine, getRoutinePage, getRoutinesHistory, getRoutinesOverview, getSettings, getTask, getTaskTemplate, getWeek, health, listBackups, listBlockDays, listBlockEligible, listBlockSchedules, listBlockSteps, listBlockTemplates, listDurationPresets, listEventOccurrences, listEvents, listLifeAreas, listMetricEntries, listMetrics, listProjects, listRoutines, listRoutineStepsForDay, listTasks, listTaskTemplates, moveEvent, moveMetric, moveProject, moveRoutineStep, moveTask, moveTaskTemplate, openFolder, type Options, pauseBlockSchedule, pauseRoutine, pauseRoutineStep, pauseTaskTemplate, previewEventDelete, previewLifeAreaArchive, previewMetricDelete, previewProjectChange, previewRoutineDelete, previewRoutineStepDelete, previewTaskTemplateDelete, reopenProject, reopenTask, reorderBlockSteps, reorderBlockTemplateItems, reorderBlockTemplates, reorderDurationPresets, reorderLifeAreas, reorderProjects, reorderRoutines, reorderSections, reorderTasks, replaceMetricTarget, rescheduleEvent, rescheduleProject, restoreBackup, restoreEventOccurrence, resumeBlockSchedule, resumeRoutine, resumeRoutineStep, resumeTaskTemplate, search, setRoutineStepDay, skipRoutineDay, unarchiveBlockSchedule, unarchiveBlockStep, unarchiveBlockTemplate, unarchiveDurationPreset, unarchiveEvent, unarchiveLifeArea, unarchiveMetric, unarchiveProject, unarchiveRoutine, unarchiveRoutineStep, unarchiveTask, unarchiveTaskTemplate, uncancelEvent, undoBatch, updateBlockDay, updateBlockDayItem, updateBlockSchedule, updateBlockStep, updateBlockTemplate, updateBlockTemplateItem, updateDurationPreset, updateEvent, updateLifeArea, updateMetric, updateMetricEntry, updateProject, updateRoutine, updateRoutineStep, updateSection, updateSettings, updateSubtask, updateTask, updateTaskTemplate } from '../sdk.gen';
+import type { AddBlockTemplateItemData, AddBlockTemplateItemError, AddBlockTemplateItemResponse, ArchiveBlockScheduleData, ArchiveBlockScheduleError, ArchiveBlockScheduleResponse, ArchiveBlockStepData, ArchiveBlockStepError, ArchiveBlockStepResponse, ArchiveBlockTemplateData, ArchiveBlockTemplateError, ArchiveBlockTemplateResponse, ArchiveDurationPresetData, ArchiveDurationPresetError, ArchiveDurationPresetResponse, ArchiveEventData, ArchiveEventError, ArchiveEventResponse, ArchiveLifeAreaData, ArchiveLifeAreaError, ArchiveLifeAreaResponse, ArchiveMetricData, ArchiveMetricError, ArchiveMetricResponse, ArchiveProjectData, ArchiveProjectError, ArchiveProjectResponse, ArchiveRoutineData, ArchiveRoutineError, ArchiveRoutineResponse, ArchiveRoutineStepData, ArchiveRoutineStepError, ArchiveRoutineStepResponse, ArchiveTaskData, ArchiveTaskError, ArchiveTaskResponse, ArchiveTaskTemplateData, ArchiveTaskTemplateError, ArchiveTaskTemplateResponse, AttachToBlockDayData, AttachToBlockDayError, AttachToBlockDayResponse, BackUpNowData, BackUpNowResponse, CancelEventData, CancelEventError, CancelEventOccurrenceData, CancelEventOccurrenceError, CancelEventOccurrenceResponse, CancelEventResponse, CancelProjectData, CancelProjectError, CancelProjectResponse, CancelTaskData, CancelTaskError, CancelTaskResponse, CancelTaskSeriesData, CancelTaskSeriesError, CancelTaskSeriesResponse, ChangeRoutineScheduleData, ChangeRoutineScheduleError, ChangeRoutineScheduleResponse, ClearRoutineStepDayData, ClearRoutineStepDayError, ClearRoutineStepDayResponse, CompleteProjectData, CompleteProjectError, CompleteProjectResponse, CompleteTaskData, CompleteTaskError, CompleteTaskResponse, CreateBlockScheduleData, CreateBlockScheduleError, CreateBlockScheduleResponse, CreateBlockStepData, CreateBlockStepError, CreateBlockStepResponse, CreateBlockTemplateData, CreateBlockTemplateError, CreateBlockTemplateResponse, CreateDurationPresetData, CreateDurationPresetError, CreateDurationPresetResponse, CreateEventData, CreateEventError, CreateEventResponse, CreateLifeAreaData, CreateLifeAreaError, CreateLifeAreaResponse, CreateMetricData, CreateMetricEntryData, CreateMetricEntryError, CreateMetricEntryResponse, CreateMetricError, CreateMetricResponse, CreateMetricTargetData, CreateMetricTargetError, CreateMetricTargetResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, CreateRoutineStepData, CreateRoutineStepError, CreateRoutineStepResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateSubtaskData, CreateSubtaskError, CreateSubtaskResponse, CreateTaskData, CreateTaskError, CreateTaskFromTemplateData, CreateTaskFromTemplateError, CreateTaskFromTemplateResponse, CreateTaskResponse, CreateTaskTemplateData, CreateTaskTemplateError, CreateTaskTemplateResponse, DeleteBlockScheduleData, DeleteBlockScheduleError, DeleteBlockScheduleResponse, DeleteBlockStepData, DeleteBlockStepError, DeleteBlockStepResponse, DeleteBlockTemplateData, DeleteBlockTemplateError, DeleteBlockTemplateItemData, DeleteBlockTemplateItemError, DeleteBlockTemplateItemResponse, DeleteBlockTemplateResponse, DeleteDurationPresetData, DeleteDurationPresetError, DeleteDurationPresetResponse, DeleteEventData, DeleteEventError, DeleteEventOccurrenceData, DeleteEventOccurrenceError, DeleteEventOccurrenceResponse, DeleteEventResponse, DeleteLifeAreaData, DeleteLifeAreaError, DeleteLifeAreaResponse, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryError, DeleteMetricEntryResponse, DeleteMetricError, DeleteMetricResponse, DeleteMetricTargetData, DeleteMetricTargetError, DeleteMetricTargetResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteRoutineStepData, DeleteRoutineStepError, DeleteRoutineStepResponse, DeleteSectionData, DeleteSectionError, DeleteSectionResponse, DeleteSubtaskData, DeleteSubtaskError, DeleteSubtaskResponse, DeleteTaskData, DeleteTaskError, DeleteTaskResponse, DeleteTaskTemplateData, DeleteTaskTemplateError, DeleteTaskTemplateResponse, DetachFromBlockDayData, DetachFromBlockDayError, DetachFromBlockDayResponse, EditEventOccurrenceData, EditEventOccurrenceError, EditEventOccurrenceResponse, EditTaskSeriesData, EditTaskSeriesError, EditTaskSeriesResponse, ExportDataData, ExportDataResponse, GetAboutData, GetAboutResponse, GetArchiveData, GetArchiveResponse, GetAreaPageData, GetAreaPageError, GetAreaPageResponse, GetBlockDayData, GetBlockDayError, GetBlockDayResponse, GetBlockTemplateData, GetBlockTemplateError, GetBlockTemplateResponse, GetDaysData, GetDaysError, GetDaysResponse, GetEventData, GetEventError, GetEventOccurrenceData, GetEventOccurrenceError, GetEventOccurrenceResponse, GetEventResponse, GetHomeData, GetHomeResponse, GetLifeAreaData, GetLifeAreaError, GetLifeAreaResponse, GetMetricData, GetMetricError, GetMetricResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetProjectData, GetProjectError, GetProjectPageData, GetProjectPageError, GetProjectPageResponse, GetProjectResponse, GetProjectsOverviewData, GetProjectsOverviewError, GetProjectsOverviewResponse, GetRoutineData, GetRoutineError, GetRoutinePageData, GetRoutinePageError, GetRoutinePageResponse, GetRoutineResponse, GetRoutinesHistoryData, GetRoutinesHistoryError, GetRoutinesHistoryResponse, GetRoutinesOverviewData, GetRoutinesOverviewError, GetRoutinesOverviewResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, GetTaskTemplateData, GetTaskTemplateError, GetTaskTemplateResponse, GetWeekData, GetWeekError, GetWeekResponse, HealthData, HealthResponse2, ListBackupsData, ListBackupsResponse, ListBlockDaysData, ListBlockDaysError, ListBlockDaysResponse, ListBlockEligibleData, ListBlockEligibleError, ListBlockEligibleResponse, ListBlockSchedulesData, ListBlockSchedulesError, ListBlockSchedulesResponse, ListBlockStepsData, ListBlockStepsError, ListBlockStepsResponse, ListBlockTemplatesData, ListBlockTemplatesError, ListBlockTemplatesResponse, ListDurationPresetsData, ListDurationPresetsError, ListDurationPresetsResponse, ListEventOccurrencesData, ListEventOccurrencesError, ListEventOccurrencesResponse, ListEventsData, ListEventsError, ListEventsResponse, ListLifeAreasData, ListLifeAreasError, ListLifeAreasResponse, ListMetricEntriesData, ListMetricEntriesError, ListMetricEntriesResponse, ListMetricsData, ListMetricsError, ListMetricsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRoutinesData, ListRoutinesError, ListRoutinesResponse, ListRoutineStepsForDayData, ListRoutineStepsForDayError, ListRoutineStepsForDayResponse, ListTasksData, ListTasksError, ListTasksResponse, ListTaskTemplatesData, ListTaskTemplatesError, ListTaskTemplatesResponse, MoveEventData, MoveEventError, MoveEventResponse, MoveMetricData, MoveMetricError, MoveMetricResponse, MoveProjectData, MoveProjectError, MoveProjectResponse, MoveRoutineStepData, MoveRoutineStepError, MoveRoutineStepResponse, MoveTaskData, MoveTaskError, MoveTaskResponse, MoveTaskTemplateData, MoveTaskTemplateError, MoveTaskTemplateResponse, OpenFolderData, OpenFolderError, OpenFolderResponse, PauseBlockScheduleData, PauseBlockScheduleError, PauseBlockScheduleResponse, PauseRoutineData, PauseRoutineError, PauseRoutineResponse, PauseRoutineStepData, PauseRoutineStepError, PauseRoutineStepResponse, PauseTaskTemplateData, PauseTaskTemplateError, PauseTaskTemplateResponse, PreviewEventDeleteData, PreviewEventDeleteError, PreviewEventDeleteResponse, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveError, PreviewLifeAreaArchiveResponse, PreviewMetricDeleteData, PreviewMetricDeleteError, PreviewMetricDeleteResponse, PreviewProjectChangeData, PreviewProjectChangeError, PreviewProjectChangeResponse, PreviewRoutineDeleteData, PreviewRoutineDeleteError, PreviewRoutineDeleteResponse, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteError, PreviewRoutineStepDeleteResponse, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteError, PreviewTaskTemplateDeleteResponse, ReopenProjectData, ReopenProjectError, ReopenProjectResponse, ReopenTaskData, ReopenTaskError, ReopenTaskResponse, ReorderBlockStepsData, ReorderBlockStepsError, ReorderBlockStepsResponse, ReorderBlockTemplateItemsData, ReorderBlockTemplateItemsError, ReorderBlockTemplateItemsResponse, ReorderBlockTemplatesData, ReorderBlockTemplatesError, ReorderBlockTemplatesResponse, ReorderDurationPresetsData, ReorderDurationPresetsError, ReorderDurationPresetsResponse, ReorderLifeAreasData, ReorderLifeAreasError, ReorderLifeAreasResponse, ReorderProjectsData, ReorderProjectsError, ReorderProjectsResponse, ReorderRoutinesData, ReorderRoutinesError, ReorderRoutinesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ReorderTasksData, ReorderTasksError, ReorderTasksResponse, ReplaceMetricTargetData, ReplaceMetricTargetError, ReplaceMetricTargetResponse, RescheduleEventData, RescheduleEventError, RescheduleEventResponse, RescheduleProjectData, RescheduleProjectError, RescheduleProjectResponse, RestoreBackupData, RestoreBackupError, RestoreBackupResponse, RestoreEventOccurrenceData, RestoreEventOccurrenceError, RestoreEventOccurrenceResponse, ResumeBlockScheduleData, ResumeBlockScheduleError, ResumeBlockScheduleResponse, ResumeRoutineData, ResumeRoutineError, ResumeRoutineResponse, ResumeRoutineStepData, ResumeRoutineStepError, ResumeRoutineStepResponse, ResumeTaskTemplateData, ResumeTaskTemplateError, ResumeTaskTemplateResponse, SearchData, SearchError, SearchResponse, SetRoutineStepDayData, SetRoutineStepDayError, SetRoutineStepDayResponse, SkipRoutineDayData, SkipRoutineDayError, SkipRoutineDayResponse, UnarchiveBlockScheduleData, UnarchiveBlockScheduleError, UnarchiveBlockScheduleResponse, UnarchiveBlockStepData, UnarchiveBlockStepError, UnarchiveBlockStepResponse, UnarchiveBlockTemplateData, UnarchiveBlockTemplateError, UnarchiveBlockTemplateResponse, UnarchiveDurationPresetData, UnarchiveDurationPresetError, UnarchiveDurationPresetResponse, UnarchiveEventData, UnarchiveEventError, UnarchiveEventResponse, UnarchiveLifeAreaData, UnarchiveLifeAreaError, UnarchiveLifeAreaResponse, UnarchiveMetricData, UnarchiveMetricError, UnarchiveMetricResponse, UnarchiveProjectData, UnarchiveProjectError, UnarchiveProjectResponse, UnarchiveRoutineData, UnarchiveRoutineError, UnarchiveRoutineResponse, UnarchiveRoutineStepData, UnarchiveRoutineStepError, UnarchiveRoutineStepResponse, UnarchiveTaskData, UnarchiveTaskError, UnarchiveTaskResponse, UnarchiveTaskTemplateData, UnarchiveTaskTemplateError, UnarchiveTaskTemplateResponse, UncancelEventData, UncancelEventError, UncancelEventResponse, UndoBatchData, UndoBatchError, UndoBatchResponse, UpdateBlockDayData, UpdateBlockDayError, UpdateBlockDayItemData, UpdateBlockDayItemError, UpdateBlockDayItemResponse, UpdateBlockDayResponse, UpdateBlockScheduleData, UpdateBlockScheduleError, UpdateBlockScheduleResponse, UpdateBlockStepData, UpdateBlockStepError, UpdateBlockStepResponse, UpdateBlockTemplateData, UpdateBlockTemplateError, UpdateBlockTemplateItemData, UpdateBlockTemplateItemError, UpdateBlockTemplateItemResponse, UpdateBlockTemplateResponse, UpdateDurationPresetData, UpdateDurationPresetError, UpdateDurationPresetResponse, UpdateEventData, UpdateEventError, UpdateEventResponse, UpdateLifeAreaData, UpdateLifeAreaError, UpdateLifeAreaResponse, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryError, UpdateMetricEntryResponse, UpdateMetricError, UpdateMetricResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse, UpdateRoutineStepData, UpdateRoutineStepError, UpdateRoutineStepResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateSubtaskData, UpdateSubtaskError, UpdateSubtaskResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse, UpdateTaskTemplateData, UpdateTaskTemplateError, UpdateTaskTemplateResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -829,6 +829,210 @@ export const unarchiveBlockScheduleMutation = (options?: Partial<Options<Unarchi
     const mutationOptions: UseMutationOptions<UnarchiveBlockScheduleResponse, UnarchiveBlockScheduleError, Options<UnarchiveBlockScheduleData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await unarchiveBlockSchedule({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listBlockDaysQueryKey = (options?: Options<ListBlockDaysData>) => createQueryKey('listBlockDays', options);
+
+/**
+ * List Block Days
+ *
+ * Every block on `count` days from `start` (default: today), by day, then start time
+ * (blocks without one first). Days nobody touched follow the live template.
+ */
+export const listBlockDaysOptions = (options?: Options<ListBlockDaysData>) => queryOptions<ListBlockDaysResponse, ListBlockDaysError, ListBlockDaysResponse, ReturnType<typeof listBlockDaysQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listBlockDays({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listBlockDaysQueryKey(options)
+});
+
+const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
+    const params = { ...queryKey[0] };
+    if (page.body) {
+        params.body = {
+            ...queryKey[0].body as any,
+            ...page.body as any
+        };
+    }
+    if (page.headers) {
+        params.headers = {
+            ...queryKey[0].headers,
+            ...page.headers
+        };
+    }
+    if (page.path) {
+        params.path = {
+            ...queryKey[0].path as any,
+            ...page.path as any
+        };
+    }
+    if (page.query) {
+        params.query = {
+            ...queryKey[0].query as any,
+            ...page.query as any
+        };
+    }
+    return params as unknown as typeof page;
+};
+
+export const listBlockDaysInfiniteQueryKey = (options?: Options<ListBlockDaysData>): QueryKey<Options<ListBlockDaysData>> => createQueryKey('listBlockDays', options, true);
+
+/**
+ * List Block Days
+ *
+ * Every block on `count` days from `start` (default: today), by day, then start time
+ * (blocks without one first). Days nobody touched follow the live template.
+ */
+export const listBlockDaysInfiniteOptions = (options?: Options<ListBlockDaysData>) => {
+    const opts = infiniteQueryOptions<ListBlockDaysResponse, ListBlockDaysError, InfiniteData<ListBlockDaysResponse>, QueryKey<Options<ListBlockDaysData>>, string | null | Pick<QueryKey<Options<ListBlockDaysData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ListBlockDaysData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    start: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await listBlockDays({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: listBlockDaysInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const listBlockEligibleQueryKey = (options: Options<ListBlockEligibleData>) => createQueryKey('listBlockEligible', options);
+
+/**
+ * List Block Eligible
+ *
+ * What a block on `day` can take: open tasks unscheduled or on that day, and the
+ * event occurrences covering it, each with the block's day it is already in.
+ */
+export const listBlockEligibleOptions = (options: Options<ListBlockEligibleData>) => queryOptions<ListBlockEligibleResponse, ListBlockEligibleError, ListBlockEligibleResponse, ReturnType<typeof listBlockEligibleQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listBlockEligible({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listBlockEligibleQueryKey(options)
+});
+
+export const getBlockDayQueryKey = (options: Options<GetBlockDayData>) => createQueryKey('getBlockDay', options);
+
+/**
+ * Get Block Day
+ *
+ * One block's day, cancelled or not; 404 when the schedule doesn't put it there.
+ */
+export const getBlockDayOptions = (options: Options<GetBlockDayData>) => queryOptions<GetBlockDayResponse, GetBlockDayError, GetBlockDayResponse, ReturnType<typeof getBlockDayQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getBlockDay({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getBlockDayQueryKey(options)
+});
+
+/**
+ * Update Block Day
+ *
+ * Shift the block's start within its day (its open tasks follow), or cancel and restore
+ * the day. Stores the day if it wasn't yet.
+ */
+export const updateBlockDayMutation = (options?: Partial<Options<UpdateBlockDayData>>): UseMutationOptions<UpdateBlockDayResponse, UpdateBlockDayError, Options<UpdateBlockDayData>> => {
+    const mutationOptions: UseMutationOptions<UpdateBlockDayResponse, UpdateBlockDayError, Options<UpdateBlockDayData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateBlockDay({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Attach To Block Day
+ *
+ * Put a task or an event occurrence in the block's day. It must be on that day (an
+ * unscheduled task lands on it), else 422; in another block's day, 409 unless `move`.
+ */
+export const attachToBlockDayMutation = (options?: Partial<Options<AttachToBlockDayData>>): UseMutationOptions<AttachToBlockDayResponse, AttachToBlockDayError, Options<AttachToBlockDayData>> => {
+    const mutationOptions: UseMutationOptions<AttachToBlockDayResponse, AttachToBlockDayError, Options<AttachToBlockDayData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await attachToBlockDay({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Detach From Block Day
+ *
+ * Take the task or event at `position` out: a slot goes back to empty. A task keeps
+ * its day and drops the block's times.
+ */
+export const detachFromBlockDayMutation = (options?: Partial<Options<DetachFromBlockDayData>>): UseMutationOptions<DetachFromBlockDayResponse, DetachFromBlockDayError, Options<DetachFromBlockDayData>> => {
+    const mutationOptions: UseMutationOptions<DetachFromBlockDayResponse, DetachFromBlockDayError, Options<DetachFromBlockDayData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await detachFromBlockDay({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Update Block Day Item
+ *
+ * Check a step or task off, skip it, or set it back to to-do. A task changes through
+ * the tasks service, so batch_id undoes it.
+ */
+export const updateBlockDayItemMutation = (options?: Partial<Options<UpdateBlockDayItemData>>): UseMutationOptions<UpdateBlockDayItemResponse, UpdateBlockDayItemError, Options<UpdateBlockDayItemData>> => {
+    const mutationOptions: UseMutationOptions<UpdateBlockDayItemResponse, UpdateBlockDayItemError, Options<UpdateBlockDayItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateBlockDayItem({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -2616,35 +2820,6 @@ export const getWeekOptions = (options?: Options<GetWeekData>) => queryOptions<G
     queryKey: getWeekQueryKey(options)
 });
 
-const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>>(queryKey: QueryKey<Options>, page: K) => {
-    const params = { ...queryKey[0] };
-    if (page.body) {
-        params.body = {
-            ...queryKey[0].body as any,
-            ...page.body as any
-        };
-    }
-    if (page.headers) {
-        params.headers = {
-            ...queryKey[0].headers,
-            ...page.headers
-        };
-    }
-    if (page.path) {
-        params.path = {
-            ...queryKey[0].path as any,
-            ...page.path as any
-        };
-    }
-    if (page.query) {
-        params.query = {
-            ...queryKey[0].query as any,
-            ...page.query as any
-        };
-    }
-    return params as unknown as typeof page;
-};
-
 export const getWeekInfiniteQueryKey = (options?: Options<GetWeekData>): QueryKey<Options<GetWeekData>> => createQueryKey('getWeek', options, true);
 
 /**
@@ -2687,7 +2862,8 @@ export const getDaysQueryKey = (options?: Options<GetDaysData>) => createQueryKe
  *
  * `count` days from `start` (default: today), placed as on the week board: Next 7 days.
  * Up to 371 days, so the Calendar's Year view fits; `include_routines=false` leaves out
- * the routine steps, which Quarter and Year don't show.
+ * the routine steps, which Quarter and Year don't show, and `include_blocks=false` the
+ * blocks.
  *
  * Like the week board, it first rolls unfinished tasks over to today and creates the
  * range's missing recurring tasks.
@@ -2712,7 +2888,8 @@ export const getDaysInfiniteQueryKey = (options?: Options<GetDaysData>): QueryKe
  *
  * `count` days from `start` (default: today), placed as on the week board: Next 7 days.
  * Up to 371 days, so the Calendar's Year view fits; `include_routines=false` leaves out
- * the routine steps, which Quarter and Year don't show.
+ * the routine steps, which Quarter and Year don't show, and `include_blocks=false` the
+ * blocks.
  *
  * Like the week board, it first rolls unfinished tasks over to today and creates the
  * range's missing recurring tasks.

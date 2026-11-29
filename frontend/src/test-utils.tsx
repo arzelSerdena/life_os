@@ -175,6 +175,7 @@ export function emptyHome(overrides: Partial<HomeRead> = {}): HomeRead {
     tasks: [],
     completed: [],
     events: [],
+    blocks: [],
     projects_due: [],
     deadlines: [],
     routines: [],

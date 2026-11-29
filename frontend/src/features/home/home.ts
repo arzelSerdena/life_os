@@ -223,6 +223,8 @@ export function todaySubtitle(home: HomeRead): string {
     tasks > 0 && plural(tasks, "task"),
     home.events.length > 0 && plural(home.events.length, "event"),
   ];
+  const blocks = (home.blocks ?? []).filter((block) => !block.is_cancelled).length;
+  if (blocks > 0) parts.unshift(plural(blocks, "block"));
   return parts.filter(Boolean).join(" · ");
 }
 

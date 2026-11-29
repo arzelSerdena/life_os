@@ -1,12 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, Folder, Repeat, X } from "lucide-react";
+import { Blocks, ChevronDown, Folder, Repeat, X } from "lucide-react";
 import { useState } from "react";
 import { completeTaskMutation, reopenTaskMutation } from "../../client/@tanstack/react-query.gen";
-import type { OccurrenceRead, TaskRead } from "../../client/types.gen";
+import type { BlockDayRead, OccurrenceRead, TaskRead } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
+import { blockTarget } from "../blocks/blockDay";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { itemMenuProps } from "../item-menu/target";
 import { shortDate } from "../life-areas/overview/format";
@@ -97,7 +98,56 @@ export function GridEntry({
           onInspect={inspect}
         />
       );
+    case "block":
+      return <BlockEntry block={entry.block} past={entry.start < today} timed={timed} />;
   }
+}
+
+/** A block on a day: its icon, start time, title and steps done. Its tasks and events are
+ * inside it; clicking opens the block's day in the detail panel. */
+function BlockEntry({
+  block,
+  past,
+  timed,
+}: {
+  block: BlockDayRead;
+  past: boolean;
+  timed: boolean;
+}) {
+  const timeFormat = useTimeFormat();
+  const muted = past || block.is_cancelled;
+  return (
+    <div
+      className={`relative flex w-full min-w-0 gap-1.5 rounded-[5px] border border-(--border-default) bg-(--bg-surface) pr-1.5 pl-[9px] text-xs shadow-[inset_3px_0_0_var(--color-brand-600)] hover:bg-(--bg-hover) ${
+        timed ? "h-full items-start py-1" : "h-6 items-center"
+      } ${block.is_cancelled ? "line-through" : ""}`}
+    >
+      <Blocks
+        aria-hidden
+        className={`size-[13px] shrink-0 ${timed ? "mt-px" : ""} ${muted ? "text-(--text-tertiary)" : "text-brand-700"}`}
+        strokeWidth={2}
+      />
+      {block.start_time && !timed && (
+        <span
+          className={`shrink-0 type-tag font-normal ${muted ? "text-(--text-tertiary)" : "text-(--text-secondary)"}`}
+        >
+          {formatTime(block.start_time, timeFormat)}
+        </span>
+      )}
+      <PanelLink
+        stretched
+        target={blockTarget(block)}
+        className={`min-w-0 flex-1 truncate font-medium ${muted ? "text-(--text-tertiary)" : "text-(--text-primary)"}`}
+      >
+        {block.title}
+      </PanelLink>
+      {block.total > 0 && (
+        <span className="shrink-0 type-tag text-(--text-tertiary) tabular-nums">
+          {block.done}/{block.total}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** A timed event (time, title) or a bar (title, then when). Past events take the lighter tint. */

@@ -13,11 +13,16 @@
   - **Tests:** `backend/tests/test_blocks.py` (56), `src/features/blocks/blocks.test.ts` (8), `e2e/blocks.spec.ts` (3).
   - Decisions are in the decision log (`docs/project_details.md`) and the rules in `docs/DOMAIN.md` section 6a.
 
+- Merged PR #80 and Blocks slice 1 (PR #81, rebased onto main after #80's squash).
+- Built **Blocks slice 2** (`feat/blocks-day-views`):
+  - **Backend:** `services/block_instances.py` expands schedules onto days (child blocks flattened, bound recurring tasks and repeating events slotted in on their days), stores a day on its first change, lays out item times from the start around fixed-time events, attaches and detaches tasks and events (same day only, one block at a time, `move`), shifts a day's start (its open tasks follow), cancels a day and checks steps and tasks off. `services/block_membership.py` takes a task out of its block when an edit or rollover moves it to another day (rollover leaves a ghost). Endpoints: `GET /api/blocks/days`, `GET|PATCH /api/blocks/days/{schedule_id}/{day}`, `.../attach`, `.../items/{position}/detach`, `PATCH .../items/{position}`, `GET /api/blocks/eligible`. `blocks` added to `DayRead` (`/api/week`, `/api/days`, with `include_blocks`) and `HomeRead`.
+  - **Frontend:** `BlockContainerCard` and `BlockDayItems` (steps, tasks, events, empty slots with the pick-a-task popover, ghosts), the block day detail panel (`PanelTarget` kind `block`: start time, back to the schedule's time, add task or event, cancel or restore the day, the block's notes, Edit template), and blocks on Home (Blocks group), Tasks › Today (strip above the board), Next 7 days (top of each day) and the Calendar (one entry per block; time grid drag within the day only; the agenda shows the container; SHOW › Blocks). A block's tasks and events are taken out of each view's own lists.
+  - **Tests:** `backend/tests/test_block_days.py` (24), `src/features/blocks/blockDay.test.ts` (4), 4 Calendar tests, and one more in `e2e/blocks.spec.ts`.
+
 **Next**
 
-- Merge PR #80 (`feat/sub-projects-and-board-ux`), then retarget and merge the Blocks slice 1 PR.
-- **Slice 2** (`feat/blocks-day-views`): `services/block_instances.py` (day expansion, lazy materializing, attach/detach with the same-day and single-membership rules, same-day time shift, rollover detaching), blocks in `GET /api/week`, `/api/days` and `/api/home`, `BlockContainerCard`, the block detail panel, and blocks on Home, Today, Next 7 days and the Calendar.
-- Then **Slice 3** (all-views projection) and **Slice 4** (timer, alarms and the Document PiP widget).
+- **Slice 3** (`feat/blocks-all-views`): `block_ref` on `TaskRead`, `groupByBlock`, blocks on Tasks › All, project boards and area/project agendas (filtered boards get blocks then).
+- Then **Slice 4** (timer, alarms and the Document PiP widget).
 - Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
 
 ## 2026-11-27

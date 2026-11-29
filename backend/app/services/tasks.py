@@ -19,6 +19,7 @@ from app.schemas.task import (
     TaskUpdate,
 )
 from app.services import templates
+from app.services.block_membership import release_moved_task
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
 from app.services.task_rules import cancel_open_subtasks, in_inbox, next_position, on_day
@@ -147,8 +148,10 @@ def update_task(session: Session, task_id: int, data: TaskUpdate) -> TaskChange:
         else:
             history.set(task, field, value)
     if task.placement_date != day_before:
-        # A task that lands on another day (or in Unscheduled) goes to the end of it.
+        # A task that lands on another day (or in Unscheduled) goes to the end of it, and
+        # leaves the block it was in on its old day.
         history.set(task, "sort_order", next_position(session, task.placement_date))
+        release_moved_task(session, task, clear_times="scheduled_time" not in changes)
     return TaskChange(_save(session, task), history.batch_id)
 
 
