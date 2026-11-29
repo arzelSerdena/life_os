@@ -23,6 +23,7 @@ beforeEach(() => {
       if (pathname === "/api/life-areas/1/page") return json(emptyAreaPage(career));
       if (pathname === "/api/projects") return json([]);
       if (pathname === "/api/routines") return json([]);
+      if (pathname === "/api/blocks/templates") return json([]);
       return json({});
     }),
   );

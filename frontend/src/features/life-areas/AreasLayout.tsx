@@ -20,6 +20,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
+  Blocks,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -32,15 +33,19 @@ import { NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import {
   getRoutinesHistoryOptions,
   getRoutinesHistoryQueryKey,
+  listBlockTemplatesOptions,
+  listBlockTemplatesQueryKey,
   listLifeAreasOptions,
   listLifeAreasQueryKey,
   listProjectsOptions,
   listProjectsQueryKey,
+  reorderBlockTemplatesMutation,
   reorderLifeAreasMutation,
   reorderProjectsMutation,
   reorderRoutinesMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type {
+  BlockTemplateRead,
   LifeAreaRead,
   ProjectRead,
   RoutineHistoryRead,
@@ -49,6 +54,8 @@ import type {
 import { IconButton } from "../../components/IconButton";
 import { SIDEBAR_ROW, Sidebar, SidebarLink } from "../../components/Sidebar";
 import { useSidebarStore } from "../../stores/sidebarStore";
+import { formatMinutes } from "../blocks/blocks";
+import { NewBlockModal } from "../blocks/NewBlockModal";
 import { NewProjectModal } from "../projects/NewProjectModal";
 import { projectPath } from "../projects/paths";
 import { NewRoutineModal } from "../routines/NewRoutineModal";
@@ -65,6 +72,8 @@ type AreasContext = {
   openNewProject: (lifeAreaId?: number) => void;
   /** Opens New routine, optionally with a quick-start name filled in. */
   openNewRoutine: (title?: string) => void;
+  /** Opens New block. */
+  openNewBlock: () => void;
 };
 
 /** Lets pages inside the Areas group open the New area pop-up. */
@@ -81,6 +90,7 @@ export function AreasLayout() {
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
   const [newProject, setNewProject] = useState<{ lifeAreaId?: number } | null>(null);
   const [newRoutine, setNewRoutine] = useState<{ title?: string } | null>(null);
+  const [newBlock, setNewBlock] = useState(false);
   const history = useQuery(getRoutinesHistoryOptions());
   const lifeAreas = useQuery(listLifeAreasOptions());
   const activeAreas = lifeAreas.data ?? [];
@@ -141,6 +151,7 @@ export function AreasLayout() {
     openCreateForm: (prefill) => setFormTarget({ prefill }),
     openNewProject: (lifeAreaId) => setNewProject({ lifeAreaId }),
     openNewRoutine: (title) => setNewRoutine({ title }),
+    openNewBlock: () => setNewBlock(true),
   };
 
   return (
@@ -283,6 +294,10 @@ export function AreasLayout() {
 
         <RoutinesGroup onNew={() => context.openNewRoutine()} />
 
+        <div className="my-(--sidebar-divider-space) h-px shrink-0 bg-(--sidebar-divider)" />
+
+        <BlocksGroup onNew={() => context.openNewBlock()} />
+
         <div className="flex-1" />
         <div className="my-(--sidebar-divider-space) h-px shrink-0 bg-(--sidebar-divider)" />
         <SidebarLink to="/areas/archived">
@@ -311,6 +326,16 @@ export function AreasLayout() {
           lifeAreaId={newProject.lifeAreaId}
           onClose={() => setNewProject(null)}
           onCreated={(project) => navigate(projectPath(project.id))}
+        />
+      )}
+
+      {newBlock && (
+        <NewBlockModal
+          onClose={() => setNewBlock(false)}
+          onCreated={(template) => {
+            setNewBlock(false);
+            navigate(`/areas/blocks/${template.id}`);
+          }}
         />
       )}
 
@@ -393,6 +418,71 @@ function RoutinesGroup({ onNew }: { onNew: () => void }) {
   );
 }
 
+/** BLOCKS: the heading opens the blocks library and + opens New block; each active block shows
+ * its length, in block order (dragged here). */
+function BlocksGroup({ onNew }: { onNew: () => void }) {
+  const queryClient = useQueryClient();
+  const templates = useQuery(listBlockTemplatesOptions());
+  const reorder = useMutation(reorderBlockTemplatesMutation());
+  const blocks = templates.data ?? [];
+
+  const onReorder = (order: number[]) => {
+    const byId = new Map(blocks.map((block) => [block.id, block]));
+    const key = listBlockTemplatesQueryKey();
+    queryClient.setQueryData<BlockTemplateRead[]>(
+      key,
+      order.flatMap((id) => byId.get(id) ?? []),
+    );
+    reorder.mutate(
+      { body: { ids: order } },
+      { onError: () => queryClient.invalidateQueries({ queryKey: key }) },
+    );
+  };
+
+  return (
+    <>
+      <div className="mb-0.5 flex h-8 items-center gap-2 rounded-(--radius-6) pr-1 has-[a:hover]:bg-(--bg-hover) has-[a[aria-current=page]]:bg-(--bg-hover) has-[a[aria-current=page]]:shadow-[inset_2px_0_0_var(--color-brand-600)]">
+        <NavLink
+          to="/areas/blocks"
+          end
+          className="flex h-full flex-1 items-center pl-2 type-body font-semibold tracking-[0.04em] text-(--text-primary) uppercase outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+        >
+          Blocks
+        </NavLink>
+        <IconButton label="New block" onPress={onNew}>
+          <Plus />
+        </IconButton>
+      </div>
+      <SortableSidebarNav
+        label="Blocks"
+        items={blocks}
+        dropSpotTestId="block-drop-spot"
+        onReorder={onReorder}
+        to={(block) => `/areas/blocks/${block.id}`}
+        renderContent={(block) => (
+          <>
+            <Blocks
+              aria-hidden
+              className="size-4 shrink-0 text-(--text-tertiary)"
+              strokeWidth={2}
+            />
+            <span className="flex-1 truncate">{block.title}</span>
+            {block.total_minutes > 0 && (
+              <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
+                {formatMinutes(block.total_minutes)}
+              </span>
+            )}
+          </>
+        )}
+      >
+        {templates.isSuccess && blocks.length === 0 && (
+          <p className="px-2 py-1 type-meta text-(--text-secondary)">No blocks yet.</p>
+        )}
+      </SortableSidebarNav>
+    </>
+  );
+}
+
 type SidebarMenuItem = ComponentProps<typeof SidebarLink>["item"];
 
 type SortableSidebarNavProps<T extends { id: number }> = {
@@ -401,13 +491,14 @@ type SortableSidebarNavProps<T extends { id: number }> = {
   dropSpotTestId: string;
   onReorder: (order: number[]) => void;
   to: (item: T) => string;
-  menuItem: (item: T) => SidebarMenuItem;
+  /** What right-clicking a row opens the ⋯ menu for; rows without one have no menu. */
+  menuItem?: (item: T) => SidebarMenuItem;
   renderContent: (item: T) => ReactNode;
   renderChildren?: (item: T) => ReactNode;
   children?: ReactNode;
 };
 
-/** Drag-to-reorder sidebar nav shared by Life areas, Projects, and Routines. */
+/** Drag-to-reorder sidebar nav shared by Life areas, Projects, Routines and Blocks. */
 function SortableSidebarNav<T extends { id: number }>({
   label,
   items,
@@ -472,7 +563,7 @@ function SortableSidebarNav<T extends { id: number }>({
               <SortableSidebarRow
                 id={item.id}
                 to={to(item)}
-                menuItem={menuItem(item)}
+                menuItem={menuItem?.(item)}
                 dropSpotTestId={dropSpotTestId}
               >
                 {renderContent(item)}

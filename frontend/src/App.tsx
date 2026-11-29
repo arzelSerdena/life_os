@@ -27,6 +27,16 @@ const RoutinesOverviewPage = lazy(() =>
 const RoutinePage = lazy(() =>
   import("./features/routines/RoutinePage").then((module) => ({ default: module.RoutinePage })),
 );
+const BlocksOverviewPage = lazy(() =>
+  import("./features/blocks/BlocksOverviewPage").then((module) => ({
+    default: module.BlocksOverviewPage,
+  })),
+);
+const BlockTemplatePage = lazy(() =>
+  import("./features/blocks/BlockTemplatePage").then((module) => ({
+    default: module.BlockTemplatePage,
+  })),
+);
 const ProjectsOverviewPage = lazy(() =>
   import("./features/projects/ProjectsOverviewPage").then((module) => ({
     default: module.ProjectsOverviewPage,
@@ -119,6 +129,22 @@ export function App() {
             element={
               <Suspense fallback={null}>
                 <RoutinePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="blocks"
+            element={
+              <Suspense fallback={null}>
+                <BlocksOverviewPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="blocks/:blockId"
+            element={
+              <Suspense fallback={null}>
+                <BlockTemplatePage />
               </Suspense>
             }
           />

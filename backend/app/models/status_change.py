@@ -18,6 +18,10 @@ ENTITY_TYPES = (
     "routine",
     "routine_step",
     "routine_log",
+    "duration_preset",
+    "block_step",
+    "block_template",
+    "block_schedule",
 )
 
 

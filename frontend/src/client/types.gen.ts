@@ -300,6 +300,524 @@ export type BackupsRead = {
 };
 
 /**
+ * BlockScheduleChange
+ */
+export type BlockScheduleChange = {
+    block_schedule: BlockScheduleRead;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * BlockScheduleCreate
+ *
+ * Put a template on days: once on starts_on (default: today) without a rule, or by a
+ * repeat rule from starts_on until ends_on. The alarm needs a start time.
+ */
+export type BlockScheduleCreate = {
+    /**
+     * Block Template Id
+     */
+    block_template_id: number;
+    /**
+     * Starts On
+     */
+    starts_on?: string | null;
+    /**
+     * Ends On
+     */
+    ends_on?: string | null;
+    /**
+     * Rrule
+     */
+    rrule?: string | null;
+    /**
+     * Start Time
+     */
+    start_time?: string | null;
+    /**
+     * Alarm Enabled
+     */
+    alarm_enabled?: boolean;
+};
+
+/**
+ * BlockScheduleRead
+ */
+export type BlockScheduleRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Block Template Id
+     */
+    block_template_id: number;
+    /**
+     * Block Template Title
+     */
+    block_template_title: string;
+    /**
+     * Starts On
+     */
+    starts_on: string;
+    /**
+     * Ends On
+     */
+    ends_on: string | null;
+    /**
+     * Rrule
+     */
+    rrule: string | null;
+    /**
+     * Start Time
+     */
+    start_time: string | null;
+    /**
+     * End Time
+     */
+    end_time: string | null;
+    /**
+     * Alarm Enabled
+     */
+    alarm_enabled: boolean;
+    /**
+     * Is Paused
+     */
+    is_paused: boolean;
+    /**
+     * Paused Since
+     */
+    paused_since: string | null;
+    /**
+     * Next On
+     */
+    next_on: string | null;
+    /**
+     * Archived At
+     */
+    archived_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * BlockScheduleUpdate
+ *
+ * Only the fields sent are changed. Clearing the start time turns the alarm off.
+ */
+export type BlockScheduleUpdate = {
+    /**
+     * Starts On
+     */
+    starts_on?: string | null;
+    /**
+     * Ends On
+     */
+    ends_on?: string | null;
+    /**
+     * Rrule
+     */
+    rrule?: string | null;
+    /**
+     * Start Time
+     */
+    start_time?: string | null;
+    /**
+     * Alarm Enabled
+     */
+    alarm_enabled?: boolean | null;
+};
+
+/**
+ * BlockStepChange
+ */
+export type BlockStepChange = {
+    block_step: BlockStepRead;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * BlockStepCreate
+ *
+ * A reusable step. Its length is a named duration or a number of minutes (or neither).
+ */
+export type BlockStepCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id?: number | null;
+    /**
+     * Default Minutes
+     */
+    default_minutes?: number | null;
+};
+
+/**
+ * BlockStepRead
+ */
+export type BlockStepRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id: number | null;
+    /**
+     * Default Minutes
+     */
+    default_minutes: number | null;
+    /**
+     * Minutes
+     */
+    minutes: number | null;
+    /**
+     * Duration Label
+     */
+    duration_label: string | null;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Template Count
+     */
+    template_count: number;
+    /**
+     * Archived At
+     */
+    archived_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * BlockStepUpdate
+ *
+ * Only the fields sent are changed. Setting a named duration clears the minutes, and
+ * the other way round.
+ */
+export type BlockStepUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id?: number | null;
+    /**
+     * Default Minutes
+     */
+    default_minutes?: number | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
+};
+
+/**
+ * BlockTemplateChange
+ */
+export type BlockTemplateChange = {
+    block_template: BlockTemplateRead;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * BlockTemplateCreate
+ */
+export type BlockTemplateCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * BlockTemplateItemCreate
+ *
+ * One item added at the end of a template. `kind` says which target id it needs:
+ * block_step_id, child_block_template_id, task_template_id (a recurring task) or event_id
+ * (a repeating event); a task or event slot takes none, only an optional label.
+ */
+export type BlockTemplateItemCreate = {
+    /**
+     * Kind
+     */
+    kind: 'block_step' | 'child_block' | 'task_slot' | 'event_slot' | 'task_template' | 'event_series';
+    /**
+     * Block Step Id
+     */
+    block_step_id?: number | null;
+    /**
+     * Child Block Template Id
+     */
+    child_block_template_id?: number | null;
+    /**
+     * Task Template Id
+     */
+    task_template_id?: number | null;
+    /**
+     * Event Id
+     */
+    event_id?: number | null;
+    /**
+     * Slot Label
+     */
+    slot_label?: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id?: number | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+};
+
+/**
+ * BlockTemplateItemRead
+ */
+export type BlockTemplateItemRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Block Template Id
+     */
+    block_template_id: number;
+    /**
+     * Kind
+     */
+    kind: 'block_step' | 'child_block' | 'task_slot' | 'event_slot' | 'task_template' | 'event_series';
+    /**
+     * Block Step Id
+     */
+    block_step_id: number | null;
+    /**
+     * Child Block Template Id
+     */
+    child_block_template_id: number | null;
+    /**
+     * Task Template Id
+     */
+    task_template_id: number | null;
+    /**
+     * Event Id
+     */
+    event_id: number | null;
+    /**
+     * Slot Label
+     */
+    slot_label: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id: number | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes: number | null;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Minutes
+     */
+    minutes: number | null;
+    /**
+     * Duration Label
+     */
+    duration_label: string | null;
+    /**
+     * Fixed Start Time
+     */
+    fixed_start_time?: string | null;
+    /**
+     * Fixed End Time
+     */
+    fixed_end_time?: string | null;
+    /**
+     * Target Archived
+     */
+    target_archived?: boolean;
+    /**
+     * Children
+     */
+    children?: Array<BlockTemplateItemRead>;
+};
+
+/**
+ * BlockTemplateItemReorder
+ */
+export type BlockTemplateItemReorder = {
+    /**
+     * Item Ids
+     */
+    item_ids: Array<number>;
+};
+
+/**
+ * BlockTemplateItemUpdate
+ *
+ * Only the fields sent are changed. Setting a named duration clears the minutes, and
+ * the other way round; sending both as null goes back to the step's own length.
+ */
+export type BlockTemplateItemUpdate = {
+    /**
+     * Slot Label
+     */
+    slot_label?: string | null;
+    /**
+     * Duration Preset Id
+     */
+    duration_preset_id?: number | null;
+    /**
+     * Duration Minutes
+     */
+    duration_minutes?: number | null;
+};
+
+/**
+ * BlockTemplateRead
+ */
+export type BlockTemplateRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Archived At
+     */
+    archived_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Items
+     */
+    items: Array<BlockTemplateItemRead>;
+    /**
+     * Total Minutes
+     */
+    total_minutes: number;
+    /**
+     * Is Parent
+     */
+    is_parent: boolean;
+    /**
+     * Used In
+     */
+    used_in: Array<BlockTemplateRef>;
+    /**
+     * Schedules
+     */
+    schedules: Array<BlockScheduleRead>;
+};
+
+/**
+ * BlockTemplateRef
+ */
+export type BlockTemplateRef = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * BlockTemplateUpdate
+ */
+export type BlockTemplateUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
+};
+
+/**
  * ChartPointRead
  */
 export type ChartPointRead = {
@@ -480,6 +998,85 @@ export type DeadlineRead = {
      * Unit
      */
     unit: string | null;
+};
+
+/**
+ * DurationPresetChange
+ */
+export type DurationPresetChange = {
+    duration_preset: DurationPresetRead;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * DurationPresetCreate
+ */
+export type DurationPresetCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Minutes
+     */
+    minutes: number;
+};
+
+/**
+ * DurationPresetRead
+ */
+export type DurationPresetRead = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Minutes
+     */
+    minutes: number;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Archived At
+     */
+    archived_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * DurationPresetUpdate
+ *
+ * Only the fields sent are changed. Steps and items using it follow the new length.
+ */
+export type DurationPresetUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
 };
 
 /**
@@ -2747,6 +3344,18 @@ export type PushProjectRead = {
 };
 
 /**
+ * Reorder
+ *
+ * The new order. Items not listed keep their order, after these.
+ */
+export type Reorder = {
+    /**
+     * Ids
+     */
+    ids: Array<number>;
+};
+
+/**
  * RestoreRead
  */
 export type RestoreRead = {
@@ -4825,6 +5434,1173 @@ export type GetAboutResponses = {
 };
 
 export type GetAboutResponse = GetAboutResponses[keyof GetAboutResponses];
+
+export type ListDurationPresetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/blocks/durations';
+};
+
+export type ListDurationPresetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDurationPresetsError = ListDurationPresetsErrors[keyof ListDurationPresetsErrors];
+
+export type ListDurationPresetsResponses = {
+    /**
+     * Response List Duration Presets
+     *
+     * Successful Response
+     */
+    200: Array<DurationPresetRead>;
+};
+
+export type ListDurationPresetsResponse = ListDurationPresetsResponses[keyof ListDurationPresetsResponses];
+
+export type CreateDurationPresetData = {
+    body: DurationPresetCreate;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/durations';
+};
+
+export type CreateDurationPresetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateDurationPresetError = CreateDurationPresetErrors[keyof CreateDurationPresetErrors];
+
+export type CreateDurationPresetResponses = {
+    /**
+     * Successful Response
+     */
+    201: DurationPresetRead;
+};
+
+export type CreateDurationPresetResponse = CreateDurationPresetResponses[keyof CreateDurationPresetResponses];
+
+export type ReorderDurationPresetsData = {
+    body: Reorder;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/durations/reorder';
+};
+
+export type ReorderDurationPresetsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderDurationPresetsError = ReorderDurationPresetsErrors[keyof ReorderDurationPresetsErrors];
+
+export type ReorderDurationPresetsResponses = {
+    /**
+     * Response Reorder Duration Presets
+     *
+     * Successful Response
+     */
+    200: Array<DurationPresetRead>;
+};
+
+export type ReorderDurationPresetsResponse = ReorderDurationPresetsResponses[keyof ReorderDurationPresetsResponses];
+
+export type DeleteDurationPresetData = {
+    body?: never;
+    path: {
+        /**
+         * Preset Id
+         */
+        preset_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/durations/{preset_id}';
+};
+
+export type DeleteDurationPresetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteDurationPresetError = DeleteDurationPresetErrors[keyof DeleteDurationPresetErrors];
+
+export type DeleteDurationPresetResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDurationPresetResponse = DeleteDurationPresetResponses[keyof DeleteDurationPresetResponses];
+
+export type UpdateDurationPresetData = {
+    body: DurationPresetUpdate;
+    path: {
+        /**
+         * Preset Id
+         */
+        preset_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/durations/{preset_id}';
+};
+
+export type UpdateDurationPresetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateDurationPresetError = UpdateDurationPresetErrors[keyof UpdateDurationPresetErrors];
+
+export type UpdateDurationPresetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DurationPresetRead;
+};
+
+export type UpdateDurationPresetResponse = UpdateDurationPresetResponses[keyof UpdateDurationPresetResponses];
+
+export type ArchiveDurationPresetData = {
+    body?: never;
+    path: {
+        /**
+         * Preset Id
+         */
+        preset_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/durations/{preset_id}/archive';
+};
+
+export type ArchiveDurationPresetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveDurationPresetError = ArchiveDurationPresetErrors[keyof ArchiveDurationPresetErrors];
+
+export type ArchiveDurationPresetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DurationPresetChange;
+};
+
+export type ArchiveDurationPresetResponse = ArchiveDurationPresetResponses[keyof ArchiveDurationPresetResponses];
+
+export type UnarchiveDurationPresetData = {
+    body?: never;
+    path: {
+        /**
+         * Preset Id
+         */
+        preset_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/durations/{preset_id}/unarchive';
+};
+
+export type UnarchiveDurationPresetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UnarchiveDurationPresetError = UnarchiveDurationPresetErrors[keyof UnarchiveDurationPresetErrors];
+
+export type UnarchiveDurationPresetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DurationPresetChange;
+};
+
+export type UnarchiveDurationPresetResponse = UnarchiveDurationPresetResponses[keyof UnarchiveDurationPresetResponses];
+
+export type ListBlockStepsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/blocks/steps';
+};
+
+export type ListBlockStepsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBlockStepsError = ListBlockStepsErrors[keyof ListBlockStepsErrors];
+
+export type ListBlockStepsResponses = {
+    /**
+     * Response List Block Steps
+     *
+     * Successful Response
+     */
+    200: Array<BlockStepRead>;
+};
+
+export type ListBlockStepsResponse = ListBlockStepsResponses[keyof ListBlockStepsResponses];
+
+export type CreateBlockStepData = {
+    body: BlockStepCreate;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/steps';
+};
+
+export type CreateBlockStepErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type CreateBlockStepError = CreateBlockStepErrors[keyof CreateBlockStepErrors];
+
+export type CreateBlockStepResponses = {
+    /**
+     * Successful Response
+     */
+    201: BlockStepRead;
+};
+
+export type CreateBlockStepResponse = CreateBlockStepResponses[keyof CreateBlockStepResponses];
+
+export type ReorderBlockStepsData = {
+    body: Reorder;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/steps/reorder';
+};
+
+export type ReorderBlockStepsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderBlockStepsError = ReorderBlockStepsErrors[keyof ReorderBlockStepsErrors];
+
+export type ReorderBlockStepsResponses = {
+    /**
+     * Response Reorder Block Steps
+     *
+     * Successful Response
+     */
+    200: Array<BlockStepRead>;
+};
+
+export type ReorderBlockStepsResponse = ReorderBlockStepsResponses[keyof ReorderBlockStepsResponses];
+
+export type DeleteBlockStepData = {
+    body?: never;
+    path: {
+        /**
+         * Step Id
+         */
+        step_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/steps/{step_id}';
+};
+
+export type DeleteBlockStepErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBlockStepError = DeleteBlockStepErrors[keyof DeleteBlockStepErrors];
+
+export type DeleteBlockStepResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBlockStepResponse = DeleteBlockStepResponses[keyof DeleteBlockStepResponses];
+
+export type UpdateBlockStepData = {
+    body: BlockStepUpdate;
+    path: {
+        /**
+         * Step Id
+         */
+        step_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/steps/{step_id}';
+};
+
+export type UpdateBlockStepErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type UpdateBlockStepError = UpdateBlockStepErrors[keyof UpdateBlockStepErrors];
+
+export type UpdateBlockStepResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockStepRead;
+};
+
+export type UpdateBlockStepResponse = UpdateBlockStepResponses[keyof UpdateBlockStepResponses];
+
+export type ArchiveBlockStepData = {
+    body?: never;
+    path: {
+        /**
+         * Step Id
+         */
+        step_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/steps/{step_id}/archive';
+};
+
+export type ArchiveBlockStepErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveBlockStepError = ArchiveBlockStepErrors[keyof ArchiveBlockStepErrors];
+
+export type ArchiveBlockStepResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockStepChange;
+};
+
+export type ArchiveBlockStepResponse = ArchiveBlockStepResponses[keyof ArchiveBlockStepResponses];
+
+export type UnarchiveBlockStepData = {
+    body?: never;
+    path: {
+        /**
+         * Step Id
+         */
+        step_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/steps/{step_id}/unarchive';
+};
+
+export type UnarchiveBlockStepErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UnarchiveBlockStepError = UnarchiveBlockStepErrors[keyof UnarchiveBlockStepErrors];
+
+export type UnarchiveBlockStepResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockStepChange;
+};
+
+export type UnarchiveBlockStepResponse = UnarchiveBlockStepResponses[keyof UnarchiveBlockStepResponses];
+
+export type ListBlockTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/blocks/templates';
+};
+
+export type ListBlockTemplatesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBlockTemplatesError = ListBlockTemplatesErrors[keyof ListBlockTemplatesErrors];
+
+export type ListBlockTemplatesResponses = {
+    /**
+     * Response List Block Templates
+     *
+     * Successful Response
+     */
+    200: Array<BlockTemplateRead>;
+};
+
+export type ListBlockTemplatesResponse = ListBlockTemplatesResponses[keyof ListBlockTemplatesResponses];
+
+export type CreateBlockTemplateData = {
+    body: BlockTemplateCreate;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/templates';
+};
+
+export type CreateBlockTemplateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateBlockTemplateError = CreateBlockTemplateErrors[keyof CreateBlockTemplateErrors];
+
+export type CreateBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    201: BlockTemplateRead;
+};
+
+export type CreateBlockTemplateResponse = CreateBlockTemplateResponses[keyof CreateBlockTemplateResponses];
+
+export type ReorderBlockTemplatesData = {
+    body: Reorder;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/templates/reorder';
+};
+
+export type ReorderBlockTemplatesErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderBlockTemplatesError = ReorderBlockTemplatesErrors[keyof ReorderBlockTemplatesErrors];
+
+export type ReorderBlockTemplatesResponses = {
+    /**
+     * Response Reorder Block Templates
+     *
+     * Successful Response
+     */
+    200: Array<BlockTemplateRead>;
+};
+
+export type ReorderBlockTemplatesResponse = ReorderBlockTemplatesResponses[keyof ReorderBlockTemplatesResponses];
+
+export type DeleteBlockTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}';
+};
+
+export type DeleteBlockTemplateErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBlockTemplateError = DeleteBlockTemplateErrors[keyof DeleteBlockTemplateErrors];
+
+export type DeleteBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBlockTemplateResponse = DeleteBlockTemplateResponses[keyof DeleteBlockTemplateResponses];
+
+export type GetBlockTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}';
+};
+
+export type GetBlockTemplateErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBlockTemplateError = GetBlockTemplateErrors[keyof GetBlockTemplateErrors];
+
+export type GetBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateRead;
+};
+
+export type GetBlockTemplateResponse = GetBlockTemplateResponses[keyof GetBlockTemplateResponses];
+
+export type UpdateBlockTemplateData = {
+    body: BlockTemplateUpdate;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}';
+};
+
+export type UpdateBlockTemplateErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateBlockTemplateError = UpdateBlockTemplateErrors[keyof UpdateBlockTemplateErrors];
+
+export type UpdateBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateRead;
+};
+
+export type UpdateBlockTemplateResponse = UpdateBlockTemplateResponses[keyof UpdateBlockTemplateResponses];
+
+export type ArchiveBlockTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}/archive';
+};
+
+export type ArchiveBlockTemplateErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveBlockTemplateError = ArchiveBlockTemplateErrors[keyof ArchiveBlockTemplateErrors];
+
+export type ArchiveBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateChange;
+};
+
+export type ArchiveBlockTemplateResponse = ArchiveBlockTemplateResponses[keyof ArchiveBlockTemplateResponses];
+
+export type UnarchiveBlockTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}/unarchive';
+};
+
+export type UnarchiveBlockTemplateErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UnarchiveBlockTemplateError = UnarchiveBlockTemplateErrors[keyof UnarchiveBlockTemplateErrors];
+
+export type UnarchiveBlockTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateChange;
+};
+
+export type UnarchiveBlockTemplateResponse = UnarchiveBlockTemplateResponses[keyof UnarchiveBlockTemplateResponses];
+
+export type AddBlockTemplateItemData = {
+    body: BlockTemplateItemCreate;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}/items';
+};
+
+export type AddBlockTemplateItemErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type AddBlockTemplateItemError = AddBlockTemplateItemErrors[keyof AddBlockTemplateItemErrors];
+
+export type AddBlockTemplateItemResponses = {
+    /**
+     * Successful Response
+     */
+    201: BlockTemplateRead;
+};
+
+export type AddBlockTemplateItemResponse = AddBlockTemplateItemResponses[keyof AddBlockTemplateItemResponses];
+
+export type ReorderBlockTemplateItemsData = {
+    body: BlockTemplateItemReorder;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/{template_id}/items/reorder';
+};
+
+export type ReorderBlockTemplateItemsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type ReorderBlockTemplateItemsError = ReorderBlockTemplateItemsErrors[keyof ReorderBlockTemplateItemsErrors];
+
+export type ReorderBlockTemplateItemsResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateRead;
+};
+
+export type ReorderBlockTemplateItemsResponse = ReorderBlockTemplateItemsResponses[keyof ReorderBlockTemplateItemsResponses];
+
+export type DeleteBlockTemplateItemData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/items/{item_id}';
+};
+
+export type DeleteBlockTemplateItemErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBlockTemplateItemError = DeleteBlockTemplateItemErrors[keyof DeleteBlockTemplateItemErrors];
+
+export type DeleteBlockTemplateItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateRead;
+};
+
+export type DeleteBlockTemplateItemResponse = DeleteBlockTemplateItemResponses[keyof DeleteBlockTemplateItemResponses];
+
+export type UpdateBlockTemplateItemData = {
+    body: BlockTemplateItemUpdate;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/templates/items/{item_id}';
+};
+
+export type UpdateBlockTemplateItemErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type UpdateBlockTemplateItemError = UpdateBlockTemplateItemErrors[keyof UpdateBlockTemplateItemErrors];
+
+export type UpdateBlockTemplateItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockTemplateRead;
+};
+
+export type UpdateBlockTemplateItemResponse = UpdateBlockTemplateItemResponses[keyof UpdateBlockTemplateItemResponses];
+
+export type ListBlockSchedulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Block Template Id
+         */
+        block_template_id?: number | null;
+        /**
+         * Include Archived
+         */
+        include_archived?: boolean;
+    };
+    url: '/api/blocks/schedules';
+};
+
+export type ListBlockSchedulesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBlockSchedulesError = ListBlockSchedulesErrors[keyof ListBlockSchedulesErrors];
+
+export type ListBlockSchedulesResponses = {
+    /**
+     * Response List Block Schedules
+     *
+     * Successful Response
+     */
+    200: Array<BlockScheduleRead>;
+};
+
+export type ListBlockSchedulesResponse = ListBlockSchedulesResponses[keyof ListBlockSchedulesResponses];
+
+export type CreateBlockScheduleData = {
+    body: BlockScheduleCreate;
+    path?: never;
+    query?: never;
+    url: '/api/blocks/schedules';
+};
+
+export type CreateBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type CreateBlockScheduleError = CreateBlockScheduleErrors[keyof CreateBlockScheduleErrors];
+
+export type CreateBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    201: BlockScheduleRead;
+};
+
+export type CreateBlockScheduleResponse = CreateBlockScheduleResponses[keyof CreateBlockScheduleResponses];
+
+export type DeleteBlockScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}';
+};
+
+export type DeleteBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBlockScheduleError = DeleteBlockScheduleErrors[keyof DeleteBlockScheduleErrors];
+
+export type DeleteBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBlockScheduleResponse = DeleteBlockScheduleResponses[keyof DeleteBlockScheduleResponses];
+
+export type UpdateBlockScheduleData = {
+    body: BlockScheduleUpdate;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}';
+};
+
+export type UpdateBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type UpdateBlockScheduleError = UpdateBlockScheduleErrors[keyof UpdateBlockScheduleErrors];
+
+export type UpdateBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockScheduleRead;
+};
+
+export type UpdateBlockScheduleResponse = UpdateBlockScheduleResponses[keyof UpdateBlockScheduleResponses];
+
+export type PauseBlockScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}/pause';
+};
+
+export type PauseBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type PauseBlockScheduleError = PauseBlockScheduleErrors[keyof PauseBlockScheduleErrors];
+
+export type PauseBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockScheduleRead;
+};
+
+export type PauseBlockScheduleResponse = PauseBlockScheduleResponses[keyof PauseBlockScheduleResponses];
+
+export type ResumeBlockScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}/resume';
+};
+
+export type ResumeBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResumeBlockScheduleError = ResumeBlockScheduleErrors[keyof ResumeBlockScheduleErrors];
+
+export type ResumeBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockScheduleRead;
+};
+
+export type ResumeBlockScheduleResponse = ResumeBlockScheduleResponses[keyof ResumeBlockScheduleResponses];
+
+export type ArchiveBlockScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}/archive';
+};
+
+export type ArchiveBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ArchiveBlockScheduleError = ArchiveBlockScheduleErrors[keyof ArchiveBlockScheduleErrors];
+
+export type ArchiveBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockScheduleChange;
+};
+
+export type ArchiveBlockScheduleResponse = ArchiveBlockScheduleResponses[keyof ArchiveBlockScheduleResponses];
+
+export type UnarchiveBlockScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+    };
+    query?: never;
+    url: '/api/blocks/schedules/{schedule_id}/unarchive';
+};
+
+export type UnarchiveBlockScheduleErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UnarchiveBlockScheduleError = UnarchiveBlockScheduleErrors[keyof UnarchiveBlockScheduleErrors];
+
+export type UnarchiveBlockScheduleResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockScheduleChange;
+};
+
+export type UnarchiveBlockScheduleResponse = UnarchiveBlockScheduleResponses[keyof UnarchiveBlockScheduleResponses];
 
 export type GetHomeData = {
     body?: never;

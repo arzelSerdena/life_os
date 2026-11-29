@@ -12,6 +12,10 @@ from sqlalchemy.orm import Session
 from app.errors import ConflictError, NotFoundError
 from app.models import (
     Base,
+    BlockSchedule,
+    BlockStep,
+    BlockTemplate,
+    DurationPreset,
     Event,
     EventException,
     LifeArea,
@@ -41,6 +45,10 @@ ENTITY_MODELS: dict[str, type[Base]] = {
     "routine": Routine,
     "routine_step": RoutineStep,
     "routine_log": RoutineLog,
+    "duration_preset": DurationPreset,
+    "block_step": BlockStep,
+    "block_template": BlockTemplate,
+    "block_schedule": BlockSchedule,
 }
 ENTITY_TYPES = {model: name for name, model in ENTITY_MODELS.items()}
 

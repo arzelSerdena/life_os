@@ -2,6 +2,16 @@
 
 from app.models.app_settings import AppSettings
 from app.models.base import Base, BaseMixin
+from app.models.block import (
+    BlockInstance,
+    BlockInstanceItem,
+    BlockPause,
+    BlockSchedule,
+    BlockStep,
+    BlockTemplate,
+    BlockTemplateItem,
+    DurationPreset,
+)
 from app.models.event import Event, EventException
 from app.models.life_area import LifeArea
 from app.models.metric import Metric, MetricEntry, MetricTarget
@@ -21,6 +31,14 @@ __all__ = [
     "AppSettings",
     "Base",
     "BaseMixin",
+    "BlockInstance",
+    "BlockInstanceItem",
+    "BlockPause",
+    "BlockSchedule",
+    "BlockStep",
+    "BlockTemplate",
+    "BlockTemplateItem",
+    "DurationPreset",
     "Event",
     "EventException",
     "LifeArea",

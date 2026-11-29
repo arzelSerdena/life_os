@@ -37,6 +37,12 @@ export const COMMANDS: Command[] = [
   { id: "projects", label: "Go to Projects", action: { kind: "go", to: "/areas/projects" } },
   { id: "routines", label: "Go to Routines", action: { kind: "go", to: "/areas/routines" } },
   {
+    id: "blocks",
+    label: "Go to Blocks",
+    keywords: "focus pomodoro time blocks",
+    action: { kind: "go", to: "/areas/blocks" },
+  },
+  {
     id: "archive",
     label: "Go to Finished & archived",
     keywords: "archived completed done",

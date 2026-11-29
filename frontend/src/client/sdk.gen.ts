@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveEventData, ArchiveEventErrors, ArchiveEventResponses, ArchiveLifeAreaData, ArchiveLifeAreaErrors, ArchiveLifeAreaResponses, ArchiveMetricData, ArchiveMetricErrors, ArchiveMetricResponses, ArchiveProjectData, ArchiveProjectErrors, ArchiveProjectResponses, ArchiveRoutineData, ArchiveRoutineErrors, ArchiveRoutineResponses, ArchiveRoutineStepData, ArchiveRoutineStepErrors, ArchiveRoutineStepResponses, ArchiveTaskData, ArchiveTaskErrors, ArchiveTaskResponses, ArchiveTaskTemplateData, ArchiveTaskTemplateErrors, ArchiveTaskTemplateResponses, BackUpNowData, BackUpNowResponses, CancelEventData, CancelEventErrors, CancelEventOccurrenceData, CancelEventOccurrenceErrors, CancelEventOccurrenceResponses, CancelEventResponses, CancelProjectData, CancelProjectErrors, CancelProjectResponses, CancelTaskData, CancelTaskErrors, CancelTaskResponses, CancelTaskSeriesData, CancelTaskSeriesErrors, CancelTaskSeriesResponses, ChangeRoutineScheduleData, ChangeRoutineScheduleErrors, ChangeRoutineScheduleResponses, ClearRoutineStepDayData, ClearRoutineStepDayErrors, ClearRoutineStepDayResponses, CompleteProjectData, CompleteProjectErrors, CompleteProjectResponses, CompleteTaskData, CompleteTaskErrors, CompleteTaskResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLifeAreaData, CreateLifeAreaErrors, CreateLifeAreaResponses, CreateMetricData, CreateMetricEntryData, CreateMetricEntryErrors, CreateMetricEntryResponses, CreateMetricErrors, CreateMetricResponses, CreateMetricTargetData, CreateMetricTargetErrors, CreateMetricTargetResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, CreateRoutineStepData, CreateRoutineStepErrors, CreateRoutineStepResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateSubtaskData, CreateSubtaskErrors, CreateSubtaskResponses, CreateTaskData, CreateTaskErrors, CreateTaskFromTemplateData, CreateTaskFromTemplateErrors, CreateTaskFromTemplateResponses, CreateTaskResponses, CreateTaskTemplateData, CreateTaskTemplateErrors, CreateTaskTemplateResponses, DeleteEventData, DeleteEventErrors, DeleteEventOccurrenceData, DeleteEventOccurrenceErrors, DeleteEventOccurrenceResponses, DeleteEventResponses, DeleteLifeAreaData, DeleteLifeAreaErrors, DeleteLifeAreaResponses, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryErrors, DeleteMetricEntryResponses, DeleteMetricErrors, DeleteMetricResponses, DeleteMetricTargetData, DeleteMetricTargetErrors, DeleteMetricTargetResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteRoutineStepData, DeleteRoutineStepErrors, DeleteRoutineStepResponses, DeleteSectionData, DeleteSectionErrors, DeleteSectionResponses, DeleteSubtaskData, DeleteSubtaskErrors, DeleteSubtaskResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskResponses, DeleteTaskTemplateData, DeleteTaskTemplateErrors, DeleteTaskTemplateResponses, EditEventOccurrenceData, EditEventOccurrenceErrors, EditEventOccurrenceResponses, EditTaskSeriesData, EditTaskSeriesErrors, EditTaskSeriesResponses, ExportDataData, ExportDataResponses, GetAboutData, GetAboutResponses, GetArchiveData, GetArchiveResponses, GetAreaPageData, GetAreaPageErrors, GetAreaPageResponses, GetDaysData, GetDaysErrors, GetDaysResponses, GetEventData, GetEventErrors, GetEventOccurrenceData, GetEventOccurrenceErrors, GetEventOccurrenceResponses, GetEventResponses, GetHomeData, GetHomeResponses, GetLifeAreaData, GetLifeAreaErrors, GetLifeAreaResponses, GetMetricData, GetMetricErrors, GetMetricResponses, GetOverviewData, GetOverviewErrors, GetOverviewResponses, GetProjectData, GetProjectErrors, GetProjectPageData, GetProjectPageErrors, GetProjectPageResponses, GetProjectResponses, GetProjectsOverviewData, GetProjectsOverviewErrors, GetProjectsOverviewResponses, GetRoutineData, GetRoutineErrors, GetRoutinePageData, GetRoutinePageErrors, GetRoutinePageResponses, GetRoutineResponses, GetRoutinesHistoryData, GetRoutinesHistoryErrors, GetRoutinesHistoryResponses, GetRoutinesOverviewData, GetRoutinesOverviewErrors, GetRoutinesOverviewResponses, GetSettingsData, GetSettingsResponses, GetTaskData, GetTaskErrors, GetTaskResponses, GetTaskTemplateData, GetTaskTemplateErrors, GetTaskTemplateResponses, GetWeekData, GetWeekErrors, GetWeekResponses, HealthData, HealthResponses, ListBackupsData, ListBackupsResponses, ListEventOccurrencesData, ListEventOccurrencesErrors, ListEventOccurrencesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLifeAreasData, ListLifeAreasErrors, ListLifeAreasResponses, ListMetricEntriesData, ListMetricEntriesErrors, ListMetricEntriesResponses, ListMetricsData, ListMetricsErrors, ListMetricsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListRoutinesData, ListRoutinesErrors, ListRoutinesResponses, ListRoutineStepsForDayData, ListRoutineStepsForDayErrors, ListRoutineStepsForDayResponses, ListTasksData, ListTasksErrors, ListTasksResponses, ListTaskTemplatesData, ListTaskTemplatesErrors, ListTaskTemplatesResponses, MoveEventData, MoveEventErrors, MoveEventResponses, MoveMetricData, MoveMetricErrors, MoveMetricResponses, MoveProjectData, MoveProjectErrors, MoveProjectResponses, MoveRoutineStepData, MoveRoutineStepErrors, MoveRoutineStepResponses, MoveTaskData, MoveTaskErrors, MoveTaskResponses, MoveTaskTemplateData, MoveTaskTemplateErrors, MoveTaskTemplateResponses, OpenFolderData, OpenFolderErrors, OpenFolderResponses, PauseRoutineData, PauseRoutineErrors, PauseRoutineResponses, PauseRoutineStepData, PauseRoutineStepErrors, PauseRoutineStepResponses, PauseTaskTemplateData, PauseTaskTemplateErrors, PauseTaskTemplateResponses, PreviewEventDeleteData, PreviewEventDeleteErrors, PreviewEventDeleteResponses, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveErrors, PreviewLifeAreaArchiveResponses, PreviewMetricDeleteData, PreviewMetricDeleteErrors, PreviewMetricDeleteResponses, PreviewProjectChangeData, PreviewProjectChangeErrors, PreviewProjectChangeResponses, PreviewRoutineDeleteData, PreviewRoutineDeleteErrors, PreviewRoutineDeleteResponses, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteErrors, PreviewRoutineStepDeleteResponses, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteErrors, PreviewTaskTemplateDeleteResponses, ReopenProjectData, ReopenProjectErrors, ReopenProjectResponses, ReopenTaskData, ReopenTaskErrors, ReopenTaskResponses, ReorderLifeAreasData, ReorderLifeAreasErrors, ReorderLifeAreasResponses, ReorderProjectsData, ReorderProjectsErrors, ReorderProjectsResponses, ReorderRoutinesData, ReorderRoutinesErrors, ReorderRoutinesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ReorderTasksData, ReorderTasksErrors, ReorderTasksResponses, ReplaceMetricTargetData, ReplaceMetricTargetErrors, ReplaceMetricTargetResponses, RescheduleEventData, RescheduleEventErrors, RescheduleEventResponses, RescheduleProjectData, RescheduleProjectErrors, RescheduleProjectResponses, RestoreBackupData, RestoreBackupErrors, RestoreBackupResponses, RestoreEventOccurrenceData, RestoreEventOccurrenceErrors, RestoreEventOccurrenceResponses, ResumeRoutineData, ResumeRoutineErrors, ResumeRoutineResponses, ResumeRoutineStepData, ResumeRoutineStepErrors, ResumeRoutineStepResponses, ResumeTaskTemplateData, ResumeTaskTemplateErrors, ResumeTaskTemplateResponses, SearchData, SearchErrors, SearchResponses, SetRoutineStepDayData, SetRoutineStepDayErrors, SetRoutineStepDayResponses, SkipRoutineDayData, SkipRoutineDayErrors, SkipRoutineDayResponses, UnarchiveEventData, UnarchiveEventErrors, UnarchiveEventResponses, UnarchiveLifeAreaData, UnarchiveLifeAreaErrors, UnarchiveLifeAreaResponses, UnarchiveMetricData, UnarchiveMetricErrors, UnarchiveMetricResponses, UnarchiveProjectData, UnarchiveProjectErrors, UnarchiveProjectResponses, UnarchiveRoutineData, UnarchiveRoutineErrors, UnarchiveRoutineResponses, UnarchiveRoutineStepData, UnarchiveRoutineStepErrors, UnarchiveRoutineStepResponses, UnarchiveTaskData, UnarchiveTaskErrors, UnarchiveTaskResponses, UnarchiveTaskTemplateData, UnarchiveTaskTemplateErrors, UnarchiveTaskTemplateResponses, UncancelEventData, UncancelEventErrors, UncancelEventResponses, UndoBatchData, UndoBatchErrors, UndoBatchResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLifeAreaData, UpdateLifeAreaErrors, UpdateLifeAreaResponses, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryErrors, UpdateMetricEntryResponses, UpdateMetricErrors, UpdateMetricResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses, UpdateRoutineStepData, UpdateRoutineStepErrors, UpdateRoutineStepResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UpdateSubtaskData, UpdateSubtaskErrors, UpdateSubtaskResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses, UpdateTaskTemplateData, UpdateTaskTemplateErrors, UpdateTaskTemplateResponses } from './types.gen';
+import type { AddBlockTemplateItemData, AddBlockTemplateItemErrors, AddBlockTemplateItemResponses, ArchiveBlockScheduleData, ArchiveBlockScheduleErrors, ArchiveBlockScheduleResponses, ArchiveBlockStepData, ArchiveBlockStepErrors, ArchiveBlockStepResponses, ArchiveBlockTemplateData, ArchiveBlockTemplateErrors, ArchiveBlockTemplateResponses, ArchiveDurationPresetData, ArchiveDurationPresetErrors, ArchiveDurationPresetResponses, ArchiveEventData, ArchiveEventErrors, ArchiveEventResponses, ArchiveLifeAreaData, ArchiveLifeAreaErrors, ArchiveLifeAreaResponses, ArchiveMetricData, ArchiveMetricErrors, ArchiveMetricResponses, ArchiveProjectData, ArchiveProjectErrors, ArchiveProjectResponses, ArchiveRoutineData, ArchiveRoutineErrors, ArchiveRoutineResponses, ArchiveRoutineStepData, ArchiveRoutineStepErrors, ArchiveRoutineStepResponses, ArchiveTaskData, ArchiveTaskErrors, ArchiveTaskResponses, ArchiveTaskTemplateData, ArchiveTaskTemplateErrors, ArchiveTaskTemplateResponses, BackUpNowData, BackUpNowResponses, CancelEventData, CancelEventErrors, CancelEventOccurrenceData, CancelEventOccurrenceErrors, CancelEventOccurrenceResponses, CancelEventResponses, CancelProjectData, CancelProjectErrors, CancelProjectResponses, CancelTaskData, CancelTaskErrors, CancelTaskResponses, CancelTaskSeriesData, CancelTaskSeriesErrors, CancelTaskSeriesResponses, ChangeRoutineScheduleData, ChangeRoutineScheduleErrors, ChangeRoutineScheduleResponses, ClearRoutineStepDayData, ClearRoutineStepDayErrors, ClearRoutineStepDayResponses, CompleteProjectData, CompleteProjectErrors, CompleteProjectResponses, CompleteTaskData, CompleteTaskErrors, CompleteTaskResponses, CreateBlockScheduleData, CreateBlockScheduleErrors, CreateBlockScheduleResponses, CreateBlockStepData, CreateBlockStepErrors, CreateBlockStepResponses, CreateBlockTemplateData, CreateBlockTemplateErrors, CreateBlockTemplateResponses, CreateDurationPresetData, CreateDurationPresetErrors, CreateDurationPresetResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLifeAreaData, CreateLifeAreaErrors, CreateLifeAreaResponses, CreateMetricData, CreateMetricEntryData, CreateMetricEntryErrors, CreateMetricEntryResponses, CreateMetricErrors, CreateMetricResponses, CreateMetricTargetData, CreateMetricTargetErrors, CreateMetricTargetResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, CreateRoutineStepData, CreateRoutineStepErrors, CreateRoutineStepResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateSubtaskData, CreateSubtaskErrors, CreateSubtaskResponses, CreateTaskData, CreateTaskErrors, CreateTaskFromTemplateData, CreateTaskFromTemplateErrors, CreateTaskFromTemplateResponses, CreateTaskResponses, CreateTaskTemplateData, CreateTaskTemplateErrors, CreateTaskTemplateResponses, DeleteBlockScheduleData, DeleteBlockScheduleErrors, DeleteBlockScheduleResponses, DeleteBlockStepData, DeleteBlockStepErrors, DeleteBlockStepResponses, DeleteBlockTemplateData, DeleteBlockTemplateErrors, DeleteBlockTemplateItemData, DeleteBlockTemplateItemErrors, DeleteBlockTemplateItemResponses, DeleteBlockTemplateResponses, DeleteDurationPresetData, DeleteDurationPresetErrors, DeleteDurationPresetResponses, DeleteEventData, DeleteEventErrors, DeleteEventOccurrenceData, DeleteEventOccurrenceErrors, DeleteEventOccurrenceResponses, DeleteEventResponses, DeleteLifeAreaData, DeleteLifeAreaErrors, DeleteLifeAreaResponses, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryErrors, DeleteMetricEntryResponses, DeleteMetricErrors, DeleteMetricResponses, DeleteMetricTargetData, DeleteMetricTargetErrors, DeleteMetricTargetResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, DeleteRoutineStepData, DeleteRoutineStepErrors, DeleteRoutineStepResponses, DeleteSectionData, DeleteSectionErrors, DeleteSectionResponses, DeleteSubtaskData, DeleteSubtaskErrors, DeleteSubtaskResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskResponses, DeleteTaskTemplateData, DeleteTaskTemplateErrors, DeleteTaskTemplateResponses, EditEventOccurrenceData, EditEventOccurrenceErrors, EditEventOccurrenceResponses, EditTaskSeriesData, EditTaskSeriesErrors, EditTaskSeriesResponses, ExportDataData, ExportDataResponses, GetAboutData, GetAboutResponses, GetArchiveData, GetArchiveResponses, GetAreaPageData, GetAreaPageErrors, GetAreaPageResponses, GetBlockTemplateData, GetBlockTemplateErrors, GetBlockTemplateResponses, GetDaysData, GetDaysErrors, GetDaysResponses, GetEventData, GetEventErrors, GetEventOccurrenceData, GetEventOccurrenceErrors, GetEventOccurrenceResponses, GetEventResponses, GetHomeData, GetHomeResponses, GetLifeAreaData, GetLifeAreaErrors, GetLifeAreaResponses, GetMetricData, GetMetricErrors, GetMetricResponses, GetOverviewData, GetOverviewErrors, GetOverviewResponses, GetProjectData, GetProjectErrors, GetProjectPageData, GetProjectPageErrors, GetProjectPageResponses, GetProjectResponses, GetProjectsOverviewData, GetProjectsOverviewErrors, GetProjectsOverviewResponses, GetRoutineData, GetRoutineErrors, GetRoutinePageData, GetRoutinePageErrors, GetRoutinePageResponses, GetRoutineResponses, GetRoutinesHistoryData, GetRoutinesHistoryErrors, GetRoutinesHistoryResponses, GetRoutinesOverviewData, GetRoutinesOverviewErrors, GetRoutinesOverviewResponses, GetSettingsData, GetSettingsResponses, GetTaskData, GetTaskErrors, GetTaskResponses, GetTaskTemplateData, GetTaskTemplateErrors, GetTaskTemplateResponses, GetWeekData, GetWeekErrors, GetWeekResponses, HealthData, HealthResponses, ListBackupsData, ListBackupsResponses, ListBlockSchedulesData, ListBlockSchedulesErrors, ListBlockSchedulesResponses, ListBlockStepsData, ListBlockStepsErrors, ListBlockStepsResponses, ListBlockTemplatesData, ListBlockTemplatesErrors, ListBlockTemplatesResponses, ListDurationPresetsData, ListDurationPresetsErrors, ListDurationPresetsResponses, ListEventOccurrencesData, ListEventOccurrencesErrors, ListEventOccurrencesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLifeAreasData, ListLifeAreasErrors, ListLifeAreasResponses, ListMetricEntriesData, ListMetricEntriesErrors, ListMetricEntriesResponses, ListMetricsData, ListMetricsErrors, ListMetricsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListRoutinesData, ListRoutinesErrors, ListRoutinesResponses, ListRoutineStepsForDayData, ListRoutineStepsForDayErrors, ListRoutineStepsForDayResponses, ListTasksData, ListTasksErrors, ListTasksResponses, ListTaskTemplatesData, ListTaskTemplatesErrors, ListTaskTemplatesResponses, MoveEventData, MoveEventErrors, MoveEventResponses, MoveMetricData, MoveMetricErrors, MoveMetricResponses, MoveProjectData, MoveProjectErrors, MoveProjectResponses, MoveRoutineStepData, MoveRoutineStepErrors, MoveRoutineStepResponses, MoveTaskData, MoveTaskErrors, MoveTaskResponses, MoveTaskTemplateData, MoveTaskTemplateErrors, MoveTaskTemplateResponses, OpenFolderData, OpenFolderErrors, OpenFolderResponses, PauseBlockScheduleData, PauseBlockScheduleErrors, PauseBlockScheduleResponses, PauseRoutineData, PauseRoutineErrors, PauseRoutineResponses, PauseRoutineStepData, PauseRoutineStepErrors, PauseRoutineStepResponses, PauseTaskTemplateData, PauseTaskTemplateErrors, PauseTaskTemplateResponses, PreviewEventDeleteData, PreviewEventDeleteErrors, PreviewEventDeleteResponses, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveErrors, PreviewLifeAreaArchiveResponses, PreviewMetricDeleteData, PreviewMetricDeleteErrors, PreviewMetricDeleteResponses, PreviewProjectChangeData, PreviewProjectChangeErrors, PreviewProjectChangeResponses, PreviewRoutineDeleteData, PreviewRoutineDeleteErrors, PreviewRoutineDeleteResponses, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteErrors, PreviewRoutineStepDeleteResponses, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteErrors, PreviewTaskTemplateDeleteResponses, ReopenProjectData, ReopenProjectErrors, ReopenProjectResponses, ReopenTaskData, ReopenTaskErrors, ReopenTaskResponses, ReorderBlockStepsData, ReorderBlockStepsErrors, ReorderBlockStepsResponses, ReorderBlockTemplateItemsData, ReorderBlockTemplateItemsErrors, ReorderBlockTemplateItemsResponses, ReorderBlockTemplatesData, ReorderBlockTemplatesErrors, ReorderBlockTemplatesResponses, ReorderDurationPresetsData, ReorderDurationPresetsErrors, ReorderDurationPresetsResponses, ReorderLifeAreasData, ReorderLifeAreasErrors, ReorderLifeAreasResponses, ReorderProjectsData, ReorderProjectsErrors, ReorderProjectsResponses, ReorderRoutinesData, ReorderRoutinesErrors, ReorderRoutinesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ReorderTasksData, ReorderTasksErrors, ReorderTasksResponses, ReplaceMetricTargetData, ReplaceMetricTargetErrors, ReplaceMetricTargetResponses, RescheduleEventData, RescheduleEventErrors, RescheduleEventResponses, RescheduleProjectData, RescheduleProjectErrors, RescheduleProjectResponses, RestoreBackupData, RestoreBackupErrors, RestoreBackupResponses, RestoreEventOccurrenceData, RestoreEventOccurrenceErrors, RestoreEventOccurrenceResponses, ResumeBlockScheduleData, ResumeBlockScheduleErrors, ResumeBlockScheduleResponses, ResumeRoutineData, ResumeRoutineErrors, ResumeRoutineResponses, ResumeRoutineStepData, ResumeRoutineStepErrors, ResumeRoutineStepResponses, ResumeTaskTemplateData, ResumeTaskTemplateErrors, ResumeTaskTemplateResponses, SearchData, SearchErrors, SearchResponses, SetRoutineStepDayData, SetRoutineStepDayErrors, SetRoutineStepDayResponses, SkipRoutineDayData, SkipRoutineDayErrors, SkipRoutineDayResponses, UnarchiveBlockScheduleData, UnarchiveBlockScheduleErrors, UnarchiveBlockScheduleResponses, UnarchiveBlockStepData, UnarchiveBlockStepErrors, UnarchiveBlockStepResponses, UnarchiveBlockTemplateData, UnarchiveBlockTemplateErrors, UnarchiveBlockTemplateResponses, UnarchiveDurationPresetData, UnarchiveDurationPresetErrors, UnarchiveDurationPresetResponses, UnarchiveEventData, UnarchiveEventErrors, UnarchiveEventResponses, UnarchiveLifeAreaData, UnarchiveLifeAreaErrors, UnarchiveLifeAreaResponses, UnarchiveMetricData, UnarchiveMetricErrors, UnarchiveMetricResponses, UnarchiveProjectData, UnarchiveProjectErrors, UnarchiveProjectResponses, UnarchiveRoutineData, UnarchiveRoutineErrors, UnarchiveRoutineResponses, UnarchiveRoutineStepData, UnarchiveRoutineStepErrors, UnarchiveRoutineStepResponses, UnarchiveTaskData, UnarchiveTaskErrors, UnarchiveTaskResponses, UnarchiveTaskTemplateData, UnarchiveTaskTemplateErrors, UnarchiveTaskTemplateResponses, UncancelEventData, UncancelEventErrors, UncancelEventResponses, UndoBatchData, UndoBatchErrors, UndoBatchResponses, UpdateBlockScheduleData, UpdateBlockScheduleErrors, UpdateBlockScheduleResponses, UpdateBlockStepData, UpdateBlockStepErrors, UpdateBlockStepResponses, UpdateBlockTemplateData, UpdateBlockTemplateErrors, UpdateBlockTemplateItemData, UpdateBlockTemplateItemErrors, UpdateBlockTemplateItemResponses, UpdateBlockTemplateResponses, UpdateDurationPresetData, UpdateDurationPresetErrors, UpdateDurationPresetResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLifeAreaData, UpdateLifeAreaErrors, UpdateLifeAreaResponses, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryErrors, UpdateMetricEntryResponses, UpdateMetricErrors, UpdateMetricResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses, UpdateRoutineStepData, UpdateRoutineStepErrors, UpdateRoutineStepResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UpdateSubtaskData, UpdateSubtaskErrors, UpdateSubtaskResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses, UpdateTaskTemplateData, UpdateTaskTemplateErrors, UpdateTaskTemplateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -100,6 +100,316 @@ export const exportData = <ThrowOnError extends boolean = false>(options?: Optio
  * Get About
  */
 export const getAbout = <ThrowOnError extends boolean = false>(options?: Options<GetAboutData, ThrowOnError>): RequestResult<GetAboutResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAboutResponses, unknown, ThrowOnError>({ url: '/api/about', ...options });
+
+/**
+ * List Duration Presets
+ *
+ * Named durations in their order, such as "Deep focus · 50m".
+ */
+export const listDurationPresets = <ThrowOnError extends boolean = false>(options?: Options<ListDurationPresetsData, ThrowOnError>): RequestResult<ListDurationPresetsResponses, ListDurationPresetsErrors, ThrowOnError> => (options?.client ?? client).get<ListDurationPresetsResponses, ListDurationPresetsErrors, ThrowOnError>({ url: '/api/blocks/durations', ...options });
+
+/**
+ * Create Duration Preset
+ */
+export const createDurationPreset = <ThrowOnError extends boolean = false>(options: Options<CreateDurationPresetData, ThrowOnError>): RequestResult<CreateDurationPresetResponses, CreateDurationPresetErrors, ThrowOnError> => (options.client ?? client).post<CreateDurationPresetResponses, CreateDurationPresetErrors, ThrowOnError>({
+    url: '/api/blocks/durations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reorder Duration Presets
+ */
+export const reorderDurationPresets = <ThrowOnError extends boolean = false>(options: Options<ReorderDurationPresetsData, ThrowOnError>): RequestResult<ReorderDurationPresetsResponses, ReorderDurationPresetsErrors, ThrowOnError> => (options.client ?? client).post<ReorderDurationPresetsResponses, ReorderDurationPresetsErrors, ThrowOnError>({
+    url: '/api/blocks/durations/reorder',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Duration Preset
+ *
+ * Steps and items that used it lose that length; archive it to keep it.
+ */
+export const deleteDurationPreset = <ThrowOnError extends boolean = false>(options: Options<DeleteDurationPresetData, ThrowOnError>): RequestResult<DeleteDurationPresetResponses, DeleteDurationPresetErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDurationPresetResponses, DeleteDurationPresetErrors, ThrowOnError>({ url: '/api/blocks/durations/{preset_id}', ...options });
+
+/**
+ * Update Duration Preset
+ *
+ * Steps and items that use it follow the new length.
+ */
+export const updateDurationPreset = <ThrowOnError extends boolean = false>(options: Options<UpdateDurationPresetData, ThrowOnError>): RequestResult<UpdateDurationPresetResponses, UpdateDurationPresetErrors, ThrowOnError> => (options.client ?? client).patch<UpdateDurationPresetResponses, UpdateDurationPresetErrors, ThrowOnError>({
+    url: '/api/blocks/durations/{preset_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archive Duration Preset
+ *
+ * Hidden from pickers; steps and items using it keep its length. Recorded for undo.
+ */
+export const archiveDurationPreset = <ThrowOnError extends boolean = false>(options: Options<ArchiveDurationPresetData, ThrowOnError>): RequestResult<ArchiveDurationPresetResponses, ArchiveDurationPresetErrors, ThrowOnError> => (options.client ?? client).post<ArchiveDurationPresetResponses, ArchiveDurationPresetErrors, ThrowOnError>({ url: '/api/blocks/durations/{preset_id}/archive', ...options });
+
+/**
+ * Unarchive Duration Preset
+ */
+export const unarchiveDurationPreset = <ThrowOnError extends boolean = false>(options: Options<UnarchiveDurationPresetData, ThrowOnError>): RequestResult<UnarchiveDurationPresetResponses, UnarchiveDurationPresetErrors, ThrowOnError> => (options.client ?? client).post<UnarchiveDurationPresetResponses, UnarchiveDurationPresetErrors, ThrowOnError>({ url: '/api/blocks/durations/{preset_id}/unarchive', ...options });
+
+/**
+ * List Block Steps
+ *
+ * Reusable block steps in their order, with the length each brings to a block.
+ */
+export const listBlockSteps = <ThrowOnError extends boolean = false>(options?: Options<ListBlockStepsData, ThrowOnError>): RequestResult<ListBlockStepsResponses, ListBlockStepsErrors, ThrowOnError> => (options?.client ?? client).get<ListBlockStepsResponses, ListBlockStepsErrors, ThrowOnError>({ url: '/api/blocks/steps', ...options });
+
+/**
+ * Create Block Step
+ */
+export const createBlockStep = <ThrowOnError extends boolean = false>(options: Options<CreateBlockStepData, ThrowOnError>): RequestResult<CreateBlockStepResponses, CreateBlockStepErrors, ThrowOnError> => (options.client ?? client).post<CreateBlockStepResponses, CreateBlockStepErrors, ThrowOnError>({
+    url: '/api/blocks/steps',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reorder Block Steps
+ */
+export const reorderBlockSteps = <ThrowOnError extends boolean = false>(options: Options<ReorderBlockStepsData, ThrowOnError>): RequestResult<ReorderBlockStepsResponses, ReorderBlockStepsErrors, ThrowOnError> => (options.client ?? client).post<ReorderBlockStepsResponses, ReorderBlockStepsErrors, ThrowOnError>({
+    url: '/api/blocks/steps/reorder',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Block Step
+ *
+ * Refused (409) while a block uses the step; the message names them.
+ */
+export const deleteBlockStep = <ThrowOnError extends boolean = false>(options: Options<DeleteBlockStepData, ThrowOnError>): RequestResult<DeleteBlockStepResponses, DeleteBlockStepErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBlockStepResponses, DeleteBlockStepErrors, ThrowOnError>({ url: '/api/blocks/steps/{step_id}', ...options });
+
+/**
+ * Update Block Step
+ *
+ * Every block using the step shows the change.
+ */
+export const updateBlockStep = <ThrowOnError extends boolean = false>(options: Options<UpdateBlockStepData, ThrowOnError>): RequestResult<UpdateBlockStepResponses, UpdateBlockStepErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBlockStepResponses, UpdateBlockStepErrors, ThrowOnError>({
+    url: '/api/blocks/steps/{step_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archive Block Step
+ *
+ * Hidden from pickers; blocks that use it keep it. Recorded for undo.
+ */
+export const archiveBlockStep = <ThrowOnError extends boolean = false>(options: Options<ArchiveBlockStepData, ThrowOnError>): RequestResult<ArchiveBlockStepResponses, ArchiveBlockStepErrors, ThrowOnError> => (options.client ?? client).post<ArchiveBlockStepResponses, ArchiveBlockStepErrors, ThrowOnError>({ url: '/api/blocks/steps/{step_id}/archive', ...options });
+
+/**
+ * Unarchive Block Step
+ */
+export const unarchiveBlockStep = <ThrowOnError extends boolean = false>(options: Options<UnarchiveBlockStepData, ThrowOnError>): RequestResult<UnarchiveBlockStepResponses, UnarchiveBlockStepErrors, ThrowOnError> => (options.client ?? client).post<UnarchiveBlockStepResponses, UnarchiveBlockStepErrors, ThrowOnError>({ url: '/api/blocks/steps/{step_id}/unarchive', ...options });
+
+/**
+ * List Block Templates
+ *
+ * Block templates in their order, with items (child blocks shown inline, one level),
+ * total length and schedules.
+ */
+export const listBlockTemplates = <ThrowOnError extends boolean = false>(options?: Options<ListBlockTemplatesData, ThrowOnError>): RequestResult<ListBlockTemplatesResponses, ListBlockTemplatesErrors, ThrowOnError> => (options?.client ?? client).get<ListBlockTemplatesResponses, ListBlockTemplatesErrors, ThrowOnError>({ url: '/api/blocks/templates', ...options });
+
+/**
+ * Create Block Template
+ */
+export const createBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<CreateBlockTemplateData, ThrowOnError>): RequestResult<CreateBlockTemplateResponses, CreateBlockTemplateErrors, ThrowOnError> => (options.client ?? client).post<CreateBlockTemplateResponses, CreateBlockTemplateErrors, ThrowOnError>({
+    url: '/api/blocks/templates',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reorder Block Templates
+ *
+ * Set the blocks' order (the Plan sidebar's); returns the active blocks in order.
+ */
+export const reorderBlockTemplates = <ThrowOnError extends boolean = false>(options: Options<ReorderBlockTemplatesData, ThrowOnError>): RequestResult<ReorderBlockTemplatesResponses, ReorderBlockTemplatesErrors, ThrowOnError> => (options.client ?? client).post<ReorderBlockTemplatesResponses, ReorderBlockTemplatesErrors, ThrowOnError>({
+    url: '/api/blocks/templates/reorder',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Block Template
+ *
+ * Deletes it with its items, schedules and stored days. Refused (409) while another
+ * block contains it as a child block.
+ */
+export const deleteBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<DeleteBlockTemplateData, ThrowOnError>): RequestResult<DeleteBlockTemplateResponses, DeleteBlockTemplateErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBlockTemplateResponses, DeleteBlockTemplateErrors, ThrowOnError>({ url: '/api/blocks/templates/{template_id}', ...options });
+
+/**
+ * Get Block Template
+ */
+export const getBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<GetBlockTemplateData, ThrowOnError>): RequestResult<GetBlockTemplateResponses, GetBlockTemplateErrors, ThrowOnError> => (options.client ?? client).get<GetBlockTemplateResponses, GetBlockTemplateErrors, ThrowOnError>({ url: '/api/blocks/templates/{template_id}', ...options });
+
+/**
+ * Update Block Template
+ */
+export const updateBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<UpdateBlockTemplateData, ThrowOnError>): RequestResult<UpdateBlockTemplateResponses, UpdateBlockTemplateErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBlockTemplateResponses, UpdateBlockTemplateErrors, ThrowOnError>({
+    url: '/api/blocks/templates/{template_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archive Block Template
+ *
+ * Hidden, and its schedules put nothing on days until it is restored. Recorded for
+ * undo.
+ */
+export const archiveBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<ArchiveBlockTemplateData, ThrowOnError>): RequestResult<ArchiveBlockTemplateResponses, ArchiveBlockTemplateErrors, ThrowOnError> => (options.client ?? client).post<ArchiveBlockTemplateResponses, ArchiveBlockTemplateErrors, ThrowOnError>({ url: '/api/blocks/templates/{template_id}/archive', ...options });
+
+/**
+ * Unarchive Block Template
+ */
+export const unarchiveBlockTemplate = <ThrowOnError extends boolean = false>(options: Options<UnarchiveBlockTemplateData, ThrowOnError>): RequestResult<UnarchiveBlockTemplateResponses, UnarchiveBlockTemplateErrors, ThrowOnError> => (options.client ?? client).post<UnarchiveBlockTemplateResponses, UnarchiveBlockTemplateErrors, ThrowOnError>({ url: '/api/blocks/templates/{template_id}/unarchive', ...options });
+
+/**
+ * Add Block Template Item
+ *
+ * Add an item at the end; returns the whole template. Blocks nest one level: a child
+ * block can't contain child blocks, and a block used as a child can't add one (422).
+ */
+export const addBlockTemplateItem = <ThrowOnError extends boolean = false>(options: Options<AddBlockTemplateItemData, ThrowOnError>): RequestResult<AddBlockTemplateItemResponses, AddBlockTemplateItemErrors, ThrowOnError> => (options.client ?? client).post<AddBlockTemplateItemResponses, AddBlockTemplateItemErrors, ThrowOnError>({
+    url: '/api/blocks/templates/{template_id}/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reorder Block Template Items
+ */
+export const reorderBlockTemplateItems = <ThrowOnError extends boolean = false>(options: Options<ReorderBlockTemplateItemsData, ThrowOnError>): RequestResult<ReorderBlockTemplateItemsResponses, ReorderBlockTemplateItemsErrors, ThrowOnError> => (options.client ?? client).post<ReorderBlockTemplateItemsResponses, ReorderBlockTemplateItemsErrors, ThrowOnError>({
+    url: '/api/blocks/templates/{template_id}/items/reorder',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Block Template Item
+ *
+ * Remove the item; returns the whole template.
+ */
+export const deleteBlockTemplateItem = <ThrowOnError extends boolean = false>(options: Options<DeleteBlockTemplateItemData, ThrowOnError>): RequestResult<DeleteBlockTemplateItemResponses, DeleteBlockTemplateItemErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBlockTemplateItemResponses, DeleteBlockTemplateItemErrors, ThrowOnError>({ url: '/api/blocks/templates/items/{item_id}', ...options });
+
+/**
+ * Update Block Template Item
+ *
+ * Change a slot's label or an item's length; returns the whole template.
+ */
+export const updateBlockTemplateItem = <ThrowOnError extends boolean = false>(options: Options<UpdateBlockTemplateItemData, ThrowOnError>): RequestResult<UpdateBlockTemplateItemResponses, UpdateBlockTemplateItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBlockTemplateItemResponses, UpdateBlockTemplateItemErrors, ThrowOnError>({
+    url: '/api/blocks/templates/items/{item_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Block Schedules
+ *
+ * Schedules of active blocks (one block's with block_template_id), soonest start first.
+ */
+export const listBlockSchedules = <ThrowOnError extends boolean = false>(options?: Options<ListBlockSchedulesData, ThrowOnError>): RequestResult<ListBlockSchedulesResponses, ListBlockSchedulesErrors, ThrowOnError> => (options?.client ?? client).get<ListBlockSchedulesResponses, ListBlockSchedulesErrors, ThrowOnError>({ url: '/api/blocks/schedules', ...options });
+
+/**
+ * Create Block Schedule
+ *
+ * Put a block on one day (no rule) or on repeating days, optionally at a start time.
+ */
+export const createBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<CreateBlockScheduleData, ThrowOnError>): RequestResult<CreateBlockScheduleResponses, CreateBlockScheduleErrors, ThrowOnError> => (options.client ?? client).post<CreateBlockScheduleResponses, CreateBlockScheduleErrors, ThrowOnError>({
+    url: '/api/blocks/schedules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Block Schedule
+ *
+ * Deletes the schedule with its pauses and stored days.
+ */
+export const deleteBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<DeleteBlockScheduleData, ThrowOnError>): RequestResult<DeleteBlockScheduleResponses, DeleteBlockScheduleErrors, ThrowOnError> => (options.client ?? client).delete<DeleteBlockScheduleResponses, DeleteBlockScheduleErrors, ThrowOnError>({ url: '/api/blocks/schedules/{schedule_id}', ...options });
+
+/**
+ * Update Block Schedule
+ */
+export const updateBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<UpdateBlockScheduleData, ThrowOnError>): RequestResult<UpdateBlockScheduleResponses, UpdateBlockScheduleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBlockScheduleResponses, UpdateBlockScheduleErrors, ThrowOnError>({
+    url: '/api/blocks/schedules/{schedule_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Pause Block Schedule
+ *
+ * Pause a repeating schedule from today; a one-off can't be paused (422).
+ */
+export const pauseBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<PauseBlockScheduleData, ThrowOnError>): RequestResult<PauseBlockScheduleResponses, PauseBlockScheduleErrors, ThrowOnError> => (options.client ?? client).post<PauseBlockScheduleResponses, PauseBlockScheduleErrors, ThrowOnError>({ url: '/api/blocks/schedules/{schedule_id}/pause', ...options });
+
+/**
+ * Resume Block Schedule
+ */
+export const resumeBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<ResumeBlockScheduleData, ThrowOnError>): RequestResult<ResumeBlockScheduleResponses, ResumeBlockScheduleErrors, ThrowOnError> => (options.client ?? client).post<ResumeBlockScheduleResponses, ResumeBlockScheduleErrors, ThrowOnError>({ url: '/api/blocks/schedules/{schedule_id}/resume', ...options });
+
+/**
+ * Archive Block Schedule
+ */
+export const archiveBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<ArchiveBlockScheduleData, ThrowOnError>): RequestResult<ArchiveBlockScheduleResponses, ArchiveBlockScheduleErrors, ThrowOnError> => (options.client ?? client).post<ArchiveBlockScheduleResponses, ArchiveBlockScheduleErrors, ThrowOnError>({ url: '/api/blocks/schedules/{schedule_id}/archive', ...options });
+
+/**
+ * Unarchive Block Schedule
+ */
+export const unarchiveBlockSchedule = <ThrowOnError extends boolean = false>(options: Options<UnarchiveBlockScheduleData, ThrowOnError>): RequestResult<UnarchiveBlockScheduleResponses, UnarchiveBlockScheduleErrors, ThrowOnError> => (options.client ?? client).post<UnarchiveBlockScheduleResponses, UnarchiveBlockScheduleErrors, ThrowOnError>({ url: '/api/blocks/schedules/{schedule_id}/unarchive', ...options });
 
 /**
  * Get Home

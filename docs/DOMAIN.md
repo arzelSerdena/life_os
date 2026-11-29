@@ -28,6 +28,10 @@ The business rules of Life OS: what each thing is, who owns it, how its status c
 | **Full day**       | A day on which every due step of a routine was done (section 6).                                          |
 | **Run**            | A routine's full days in a row: current run, best run, longest run.                                       |
 | **Streak**         | One routine step's done days in a row. Never used for a whole routine.                                    |
+| **Block**          | A reusable, time-boxed container of steps, child blocks and task or event slots. No owner, no metrics.   |
+| **Block step**     | A reusable step with a length, such as Recall · 5m, linked live into blocks.                             |
+| **Named duration** | A reusable length with a name, such as Deep focus · 50m.                                                  |
+| **Child block**    | A block placed inside another. One level only: a parent's children have no children.                     |
 | **Inbox**          | What still needs sorting: tasks and task templates with no life area, plus one-off tasks with no scheduled date or no priority (Nov 19). The Inbox screen lists the open tasks among them. |
 | **Unscheduled**    | The Tasks view of open tasks that have a life area and neither a scheduled nor a due date.                |
 | **Overdue**        | An open task whose due date is before today. Listed in Today.                                             |
@@ -53,6 +57,7 @@ Life area
 
 Inbox: Tasks and Task templates with no life area, plus one-off tasks with no scheduled date or no priority
 Routine (no owner) ──< Schedule, Pause, Routine step ──< Routine log, Pause
+Block (no owner) ──< Item (step, child block, slot, recurring task, repeating event), Schedule ──< Pause, Day
 ```
 
 ### One rule for every owned item
@@ -239,6 +244,21 @@ A **task template** holds reusable task content, as in Notion: title, notes, pri
 
 ---
 
+## 6a. Blocks
+
+Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Slice 1 covers the library and scheduling; days, slot filling and timers follow.
+
+- A block has **no owner and no metrics**. It lives in Plan › Blocks (`/areas/blocks`), ordered by dragging in the sidebar.
+- **Items**, in order: a reusable block step, a child block, a task slot, an event slot, a recurring task (a task template with a repeat rule) or a repeating event. A slot may have a label.
+- **Nesting** is one level: a block can hold several child blocks, the same one more than once, but a block that holds children can't be a child, and a child can't hold children (422). A block can't hold itself (CHECK).
+- **Lengths** resolve live: the item's minutes, else its named duration, else the step's minutes, else the step's named duration. A child block's length is the total of its items. A step or item takes a named duration or minutes, not both. A block's total, and a schedule's end time (start + total, same day only), are derived, never stored.
+- **Schedules** put a block on one day (no rule) or on repeating days from `starts_on` to `ends_on`, with an optional start time and an alarm (which needs the start time). A block can have several schedules. Only repeating schedules pause; pausing starts today and resuming ends it today, as for routines.
+- **Archiving** a named duration, step, block or schedule hides it and is recorded for undo. Archived steps and child blocks stay in the blocks that use them, marked. Nothing can be added to an archived block, and an archived block can't be scheduled (409).
+- **Deleting**: a step in use, or a block used as a child, can't be deleted (409); deleting a named duration clears it where it was used; deleting a block deletes its items, schedules and stored days; deleting the recurring task or event a block points at removes that item.
+- Still to come (later slices): a block's day is stored once touched (`block_instances`); a task or an event occurrence belongs to at most one block's day; blocks shift time within their own day only; blocks never roll over.
+
+---
+
 ## 7. Metrics
 
 - A metric belongs to a life area or a project. Its **aggregation** says how a period's entries combine: `sum` (distance), `average` (sleep) or `latest` (body weight). Its **direction** says whether higher or lower is better.
@@ -383,6 +403,10 @@ The service validates rules the database also enforces, so the API returns a cle
 | A step feeding a metric isn't deleted                 | foreign key from `metrics.routine_step_id`                     | refuses first, naming the metric         |
 | One open pause per routine or step                    | partial unique index                                           | validates first                          |
 | One routine log per step per date                     | unique index                                                   | —                                        |
+| Blocks nest one level, never inside themselves        | CHECK (`no_self_child`)                                        | refuses grandchildren (422)              |
+| A block item's target matches its kind                | CHECK                                                          | validates first                          |
+| One open pause per block schedule                     | partial unique index                                           | pausing twice changes nothing            |
+| A task or event occurrence is in at most one block    | partial unique indexes                                         | slice 2                                  |
 | Ids are never reused                                  | `AUTOINCREMENT` on every table                                 | —                                        |
 | One settings row                                      | CHECK (`id = 1`)                                               | creates it with defaults on first read   |
 | No new items under an inactive parent                 | —                                                              | enforced here only                       |
