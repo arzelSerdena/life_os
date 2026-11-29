@@ -1,7 +1,7 @@
 """Blocks: named durations, reusable block steps, block templates and their schedules."""
 
 from datetime import date, time
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -14,6 +14,11 @@ from pydantic import (
 
 from app import rrules
 from app.schemas.common import Notes, Title, UtcDatetime
+from app.schemas.event import OccurrenceRead
+from app.schemas.task import TaskRead
+
+if TYPE_CHECKING:
+    from app.services.block_instances import BlockDay
 
 TemplateItemKind = Literal[
     "block_step", "child_block", "task_slot", "event_slot", "task_template", "event_series"
@@ -364,3 +369,180 @@ def check_schedule(
         raise ValueError("The end date can't be before the start date.")
     if alarm_enabled and start_time is None:
         raise ValueError("The alarm needs a start time.")
+
+
+# ---------- A block's days ----------
+
+DayItemKind = Literal["block_step", "task", "event", "task_slot", "event_slot"]
+ItemStatus = Literal["todo", "done", "skipped"]
+
+
+class BlockDayItemRead(BaseModel):
+    """One entry of a block's day. `position` addresses it in the day's endpoints."""
+
+    position: int
+    # The stored row, once the day is stored; none while it still follows the template.
+    id: int | None
+    template_item_id: int | None
+    # The child block it came from, for a group header.
+    group: str | None
+    # A slot filled with a task or event keeps its slot kind; `task` or `event` is set.
+    kind: DayItemKind
+    title: str
+    minutes: int | None
+    duration_label: str | None
+    # One after another from the block's start; an event keeps its own times (fixed_time).
+    start_time: time | None
+    end_time: time | None
+    fixed_time: bool
+    # A task's status follows the task: done, skipped (cancelled) or to-do.
+    status: ItemStatus
+    task: TaskRead | None
+    event: OccurrenceRead | None
+    # Rollover moved its task to a later day; shown dimmed.
+    rolled_out: bool
+
+
+class BlockDayRead(BaseModel):
+    """A block on one day, expanded from its schedule. Its start is the day's shifted
+    time, else the schedule's; its span covers any fixed-time events in it."""
+
+    schedule_id: int
+    block_template_id: int
+    title: str
+    day: date
+    # Stored once something about the day changed.
+    instance_id: int | None
+    start_time: time | None
+    end_time: time | None
+    # The schedule's own start, and this day's shifted one (none when not shifted).
+    schedule_start_time: time | None
+    start_time_override: time | None
+    total_minutes: int
+    is_cancelled: bool
+    is_repeating: bool
+    alarm_enabled: bool
+    # Steps and tasks checked off, of those that can be.
+    done: int
+    total: int
+    items: list[BlockDayItemRead]
+
+    @classmethod
+    def from_block_day(cls, block_day: BlockDay) -> Self:
+        items = [
+            BlockDayItemRead(
+                position=item.position,
+                id=item.id,
+                template_item_id=item.template_item_id,
+                group=item.group,
+                kind=item.kind,  # type: ignore[arg-type]
+                title=item.title,
+                minutes=item.minutes,
+                duration_label=item.duration_label,
+                start_time=item.start_time,
+                end_time=item.end_time,
+                fixed_time=item.fixed_time,
+                status=item.status,  # type: ignore[arg-type]
+                task=TaskRead.model_validate(item.task) if item.task is not None else None,
+                event=OccurrenceRead.from_occurrence(item.event) if item.event else None,
+                rolled_out=item.rolled_out,
+            )
+            for item in block_day.items
+        ]
+        checkable = [
+            item
+            for item in block_day.items
+            if not item.rolled_out and (item.kind == "block_step" or item.task is not None)
+        ]
+        return cls(
+            schedule_id=block_day.schedule.id,
+            block_template_id=block_day.template.id,
+            title=block_day.template.title,
+            day=block_day.day,
+            instance_id=block_day.instance.id if block_day.instance else None,
+            start_time=block_day.start_time,
+            end_time=block_day.end_time,
+            schedule_start_time=block_day.schedule.start_time,
+            start_time_override=(
+                block_day.instance.start_time_override if block_day.instance else None
+            ),
+            total_minutes=block_day.total_minutes,
+            is_cancelled=block_day.is_cancelled,
+            is_repeating=block_day.schedule.rrule is not None,
+            alarm_enabled=block_day.schedule.alarm_enabled,
+            done=sum(1 for item in checkable if item.status == "done"),
+            total=len(checkable),
+            items=items,
+        )
+
+
+class BlockDayChange(BaseModel):
+    block_day: BlockDayRead
+    batch_id: str | None
+
+
+class BlockDayUpdate(BaseModel):
+    """Shift the block within its day (null goes back to the schedule's time), or cancel
+    and restore this day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_time: time | None = None
+    is_cancelled: bool | None = None
+
+    _no_nulls = field_validator("is_cancelled", mode="before")(_reject_null)
+
+
+class BlockAttach(BaseModel):
+    """Put a task, or an event occurrence, in the block's day: in the empty slot at
+    `position`, or at the end. Already in another block's day: 409, unless `move`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: int | None = None
+    event_id: int | None = None
+    # The occurrence's original date (default: the block's day).
+    event_occurrence_date: date | None = None
+    position: Annotated[int, Field(ge=0)] | None = None
+    move: bool = False
+
+    @model_validator(mode="after")
+    def _one_target(self) -> Self:
+        if (self.task_id is None) == (self.event_id is None):
+            raise ValueError("Give a task or an event.")
+        if self.event_occurrence_date is not None and self.event_id is None:
+            raise ValueError("Only an event has an occurrence date.")
+        return self
+
+
+class BlockDayItemUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: ItemStatus
+
+
+class BlockHomeRef(BaseModel):
+    """The block's day an item is already in."""
+
+    schedule_id: int
+    day: date
+    title: str
+
+
+class EligibleTaskRead(BaseModel):
+    task: TaskRead
+    current_block: BlockHomeRef | None
+
+
+class EligibleEventRead(BaseModel):
+    event: OccurrenceRead
+    current_block: BlockHomeRef | None
+
+
+class EligibleRead(BaseModel):
+    """What a block on `day` can take: open tasks that are unscheduled or on that day
+    (the day's first), and the event occurrences covering it."""
+
+    day: date
+    tasks: list[EligibleTaskRead]
+    events: list[EligibleEventRead]

@@ -246,7 +246,7 @@ A **task template** holds reusable task content, as in Notion: title, notes, pri
 
 ## 6a. Blocks
 
-Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Slice 1 covers the library and scheduling; days, slot filling and timers follow.
+Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Slices 1 and 2 cover the library, scheduling and a block's days; all-views projection and timers follow.
 
 - A block has **no owner and no metrics**. It lives in Plan › Blocks (`/areas/blocks`), ordered by dragging in the sidebar.
 - **Items**, in order: a reusable block step, a child block, a task slot, an event slot, a recurring task (a task template with a repeat rule) or a repeating event. A slot may have a label.
@@ -255,7 +255,12 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`). Sl
 - **Schedules** put a block on one day (no rule) or on repeating days from `starts_on` to `ends_on`, with an optional start time and an alarm (which needs the start time). A block can have several schedules. Only repeating schedules pause; pausing starts today and resuming ends it today, as for routines.
 - **Archiving** a named duration, step, block or schedule hides it and is recorded for undo. Archived steps and child blocks stay in the blocks that use them, marked. Nothing can be added to an archived block, and an archived block can't be scheduled (409).
 - **Deleting**: a step in use, or a block used as a child, can't be deleted (409); deleting a named duration clears it where it was used; deleting a block deletes its items, schedules and stored days; deleting the recurring task or event a block points at removes that item.
-- Still to come (later slices): a block's day is stored once touched (`block_instances`); a task or an event occurrence belongs to at most one block's day; blocks shift time within their own day only; blocks never roll over.
+- **A block's day** follows the live template until something about it changes (a slot filled, the start shifted, a step checked off, the day cancelled); then it is stored (`block_instances`) and later template edits leave it alone. Child blocks are flattened under their title. A recurring task or repeating event in the template is slotted in on the days it occurs.
+- **What goes in:** open tasks that are unscheduled or placed on the block's day (an unscheduled one is scheduled on it), and event occurrences covering that day; anything else is 422. A task, or an event occurrence, belongs to at most one block's day (409 unless moved).
+- **Time:** items run one after another from the block's start; an event with its own times keeps them and the block runs on after it, spanning it. A block shifts within its own day only, and its open tasks follow (for a recurring task, only that occurrence). Without a start time the block is untimed and leaves its tasks' times alone.
+- **Leaving:** a task moved to another day leaves its block and drops the block's times. Blocks never roll over: when rollover moves an unfinished task off a past block, the block keeps a dimmed ghost of it.
+- **Checking off:** steps are checked off on the day; a task in a block is completed, cancelled or reopened as a task (and can be undone).
+- **Views:** a block's tasks and events show inside it and nowhere else on Home, Tasks › Today, Next 7 days and the Calendar. Boards filtered to an area or project don't show blocks yet (slice 3).
 
 ---
 

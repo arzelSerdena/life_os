@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Task
-from app.services import events, rollover, routines, tasks, templates
+from app.services import block_instances, events, rollover, routines, tasks, templates
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class WeekFilters:
     project_id: int | None = None
     include_cancelled: bool = False
     include_routines: bool = True
+    include_blocks: bool = True
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class Day:
     tasks: list[Task]
     events: list[events.Occurrence]
     routine_steps: list[routines.StepDay]
+    blocks: list[block_instances.BlockDay]
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,14 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
         if filters.include_routines
         else {day: [] for day in week_days}
     )
+    # Blocks have no owner, so a board filtered to an area or project leaves them out.
+    day_blocks = (
+        block_instances.blocks_for_days(
+            session, week_days, include_cancelled=filters.include_cancelled
+        )
+        if filters.include_blocks and filters.life_area_id is None and filters.project_id is None
+        else {day: [] for day in week_days}
+    )
 
     days = []
     for day in week_days:
@@ -106,6 +116,7 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
                 # A multi-day event appears on every day it covers.
                 events=[o for o in occurrences if o.start_date <= day <= o.end_date],
                 routine_steps=due_steps[day],
+                blocks=day_blocks[day],
             )
         )
     return Week(start=start, end=end, today=clock.today(), unscheduled=unscheduled, days=days)

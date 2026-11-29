@@ -1,14 +1,22 @@
 """Blocks: named durations, reusable block steps, block templates and their schedules."""
 
 from collections.abc import Sequence
-from typing import Any
+from datetime import date, timedelta
+from typing import Annotated, Any
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.db import SessionDep
 from app.models import BlockSchedule, BlockStep, BlockTemplate, BlockTemplateItem
 from app.schemas.block import (
+    BlockAttach,
+    BlockDayChange,
+    BlockDayItemUpdate,
+    BlockDayRead,
+    BlockDayUpdate,
+    BlockHomeRef,
     BlockScheduleChange,
     BlockScheduleCreate,
     BlockScheduleRead,
@@ -30,9 +38,15 @@ from app.schemas.block import (
     DurationPresetCreate,
     DurationPresetRead,
     DurationPresetUpdate,
+    EligibleEventRead,
+    EligibleRead,
+    EligibleTaskRead,
     Reorder,
 )
 from app.schemas.common import ErrorResponse
+from app.schemas.event import OccurrenceRead
+from app.schemas.task import TaskRead
+from app.services import block_instances as days_service
 from app.services import blocks as service
 
 router = APIRouter(prefix="/api/blocks", tags=["blocks"])
@@ -431,3 +445,108 @@ def unarchive_block_schedule(session: SessionDep, schedule_id: int) -> BlockSche
 def delete_block_schedule(session: SessionDep, schedule_id: int) -> None:
     """Deletes the schedule with its pauses and stored days."""
     service.delete_schedule(session, schedule_id)
+
+
+# ---------- A block's days ----------
+
+
+@router.get("/days")
+def list_block_days(
+    session: SessionDep,
+    start: date | None = None,
+    count: Annotated[int, Query(ge=1, le=62)] = 1,
+    include_cancelled: bool = False,
+) -> list[BlockDayRead]:
+    """Every block on `count` days from `start` (default: today), by day, then start time
+    (blocks without one first). Days nobody touched follow the live template."""
+    first = start or clock.today()
+    days = [first + timedelta(days=offset) for offset in range(count)]
+    found = days_service.blocks_for_days(session, days, include_cancelled=include_cancelled)
+    return [BlockDayRead.from_block_day(block) for day in days for block in found[day]]
+
+
+@router.get("/eligible")
+def list_block_eligible(session: SessionDep, day: date) -> EligibleRead:
+    """What a block on `day` can take: open tasks unscheduled or on that day, and the
+    event occurrences covering it, each with the block's day it is already in."""
+    found = days_service.eligible(session, day)
+    return EligibleRead(
+        day=day,
+        tasks=[
+            EligibleTaskRead(task=TaskRead.model_validate(task), current_block=_home(home))
+            for task, home in found.tasks
+        ],
+        events=[
+            EligibleEventRead(event=OccurrenceRead.from_occurrence(o), current_block=_home(home))
+            for o, home in found.events
+        ],
+    )
+
+
+@router.get("/days/{schedule_id}/{day}", responses=NOT_FOUND)
+def get_block_day(session: SessionDep, schedule_id: int, day: date) -> BlockDayRead:
+    """One block's day, cancelled or not; 404 when the schedule doesn't put it there."""
+    return BlockDayRead.from_block_day(days_service.get_block_day(session, schedule_id, day))
+
+
+@router.patch("/days/{schedule_id}/{day}", responses=ALL_ERRORS)
+def update_block_day(
+    session: SessionDep, schedule_id: int, day: date, data: BlockDayUpdate
+) -> BlockDayRead:
+    """Shift the block's start within its day (its open tasks follow), or cancel and restore
+    the day. Stores the day if it wasn't yet."""
+    block_day = days_service.update_day(
+        session,
+        schedule_id,
+        day,
+        start_time=data.start_time,
+        change_start="start_time" in data.model_fields_set,
+        is_cancelled=data.is_cancelled,
+    )
+    return BlockDayRead.from_block_day(block_day)
+
+
+@router.post("/days/{schedule_id}/{day}/attach", responses=ALL_ERRORS)
+def attach_to_block_day(
+    session: SessionDep, schedule_id: int, day: date, data: BlockAttach
+) -> BlockDayRead:
+    """Put a task or an event occurrence in the block's day. It must be on that day (an
+    unscheduled task lands on it), else 422; in another block's day, 409 unless `move`."""
+    block_day = days_service.attach(
+        session,
+        schedule_id,
+        day,
+        task_id=data.task_id,
+        event_id=data.event_id,
+        event_occurrence_date=data.event_occurrence_date,
+        position=data.position,
+        move=data.move,
+    )
+    return BlockDayRead.from_block_day(block_day)
+
+
+@router.post("/days/{schedule_id}/{day}/items/{position}/detach", responses=ALL_ERRORS)
+def detach_from_block_day(
+    session: SessionDep, schedule_id: int, day: date, position: int
+) -> BlockDayRead:
+    """Take the task or event at `position` out: a slot goes back to empty. A task keeps
+    its day and drops the block's times."""
+    return BlockDayRead.from_block_day(days_service.detach(session, schedule_id, day, position))
+
+
+@router.patch("/days/{schedule_id}/{day}/items/{position}", responses=ALL_ERRORS)
+def update_block_day_item(
+    session: SessionDep, schedule_id: int, day: date, position: int, data: BlockDayItemUpdate
+) -> BlockDayChange:
+    """Check a step or task off, skip it, or set it back to to-do. A task changes through
+    the tasks service, so batch_id undoes it."""
+    block_day, batch_id = days_service.set_item_status(
+        session, schedule_id, day, position, data.status
+    )
+    return BlockDayChange(block_day=BlockDayRead.from_block_day(block_day), batch_id=batch_id)
+
+
+def _home(home: days_service.BlockDay | None) -> BlockHomeRef | None:
+    if home is None:
+        return None
+    return BlockHomeRef(schedule_id=home.schedule.id, day=home.day, title=home.template.title)

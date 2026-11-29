@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 
 from app import clock
 from app.db import SessionDep
+from app.schemas.block import BlockDayRead
 from app.schemas.event import OccurrenceRead
 from app.schemas.routine import RoutineStepDay
 from app.schemas.task import TaskRead
@@ -48,10 +49,12 @@ def get_days(
     project_id: int | None = None,
     include_cancelled: bool = False,
     include_routines: bool = True,
+    include_blocks: bool = True,
 ) -> DaysRead:
     """`count` days from `start` (default: today), placed as on the week board: Next 7 days.
     Up to 371 days, so the Calendar's Year view fits; `include_routines=false` leaves out
-    the routine steps, which Quarter and Year don't show.
+    the routine steps, which Quarter and Year don't show, and `include_blocks=false` the
+    blocks.
 
     Like the week board, it first rolls unfinished tasks over to today and creates the
     range's missing recurring tasks."""
@@ -60,6 +63,7 @@ def get_days(
         project_id=project_id,
         include_cancelled=include_cancelled,
         include_routines=include_routines,
+        include_blocks=include_blocks,
     )
     found = service.get_days(session, start or clock.today(), count, filters)
     return DaysRead(
@@ -78,6 +82,7 @@ def _days(week: service.Week) -> list[DayRead]:
             tasks=[TaskRead.model_validate(task) for task in day.tasks],
             events=[OccurrenceRead.from_occurrence(o) for o in day.events],
             routine_steps=[RoutineStepDay.from_step_day(s) for s in day.routine_steps],
+            blocks=[BlockDayRead.from_block_day(block) for block in day.blocks],
         )
         for day in week.days
     ]

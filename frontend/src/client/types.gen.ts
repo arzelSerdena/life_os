@@ -300,6 +300,228 @@ export type BackupsRead = {
 };
 
 /**
+ * BlockAttach
+ *
+ * Put a task, or an event occurrence, in the block's day: in the empty slot at
+ * `position`, or at the end. Already in another block's day: 409, unless `move`.
+ */
+export type BlockAttach = {
+    /**
+     * Task Id
+     */
+    task_id?: number | null;
+    /**
+     * Event Id
+     */
+    event_id?: number | null;
+    /**
+     * Event Occurrence Date
+     */
+    event_occurrence_date?: string | null;
+    /**
+     * Position
+     */
+    position?: number | null;
+    /**
+     * Move
+     */
+    move?: boolean;
+};
+
+/**
+ * BlockDayChange
+ */
+export type BlockDayChange = {
+    block_day: BlockDayRead;
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * BlockDayItemRead
+ *
+ * One entry of a block's day. `position` addresses it in the day's endpoints.
+ */
+export type BlockDayItemRead = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Id
+     */
+    id: number | null;
+    /**
+     * Template Item Id
+     */
+    template_item_id: number | null;
+    /**
+     * Group
+     */
+    group: string | null;
+    /**
+     * Kind
+     */
+    kind: 'block_step' | 'task' | 'event' | 'task_slot' | 'event_slot';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Minutes
+     */
+    minutes: number | null;
+    /**
+     * Duration Label
+     */
+    duration_label: string | null;
+    /**
+     * Start Time
+     */
+    start_time: string | null;
+    /**
+     * End Time
+     */
+    end_time: string | null;
+    /**
+     * Fixed Time
+     */
+    fixed_time: boolean;
+    /**
+     * Status
+     */
+    status: 'todo' | 'done' | 'skipped';
+    task: TaskRead | null;
+    event: OccurrenceRead | null;
+    /**
+     * Rolled Out
+     */
+    rolled_out: boolean;
+};
+
+/**
+ * BlockDayItemUpdate
+ */
+export type BlockDayItemUpdate = {
+    /**
+     * Status
+     */
+    status: 'todo' | 'done' | 'skipped';
+};
+
+/**
+ * BlockDayRead
+ *
+ * A block on one day, expanded from its schedule. Its start is the day's shifted
+ * time, else the schedule's; its span covers any fixed-time events in it.
+ */
+export type BlockDayRead = {
+    /**
+     * Schedule Id
+     */
+    schedule_id: number;
+    /**
+     * Block Template Id
+     */
+    block_template_id: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Instance Id
+     */
+    instance_id: number | null;
+    /**
+     * Start Time
+     */
+    start_time: string | null;
+    /**
+     * End Time
+     */
+    end_time: string | null;
+    /**
+     * Schedule Start Time
+     */
+    schedule_start_time: string | null;
+    /**
+     * Start Time Override
+     */
+    start_time_override: string | null;
+    /**
+     * Total Minutes
+     */
+    total_minutes: number;
+    /**
+     * Is Cancelled
+     */
+    is_cancelled: boolean;
+    /**
+     * Is Repeating
+     */
+    is_repeating: boolean;
+    /**
+     * Alarm Enabled
+     */
+    alarm_enabled: boolean;
+    /**
+     * Done
+     */
+    done: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Items
+     */
+    items: Array<BlockDayItemRead>;
+};
+
+/**
+ * BlockDayUpdate
+ *
+ * Shift the block within its day (null goes back to the schedule's time), or cancel
+ * and restore this day.
+ */
+export type BlockDayUpdate = {
+    /**
+     * Start Time
+     */
+    start_time?: string | null;
+    /**
+     * Is Cancelled
+     */
+    is_cancelled?: boolean | null;
+};
+
+/**
+ * BlockHomeRef
+ *
+ * The block's day an item is already in.
+ */
+export type BlockHomeRef = {
+    /**
+     * Schedule Id
+     */
+    schedule_id: number;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * BlockScheduleChange
  */
 export type BlockScheduleChange = {
@@ -939,6 +1161,10 @@ export type DayRead = {
      * Routine Steps
      */
     routine_steps: Array<RoutineStepDay>;
+    /**
+     * Blocks
+     */
+    blocks?: Array<BlockDayRead>;
 };
 
 /**
@@ -1097,6 +1323,43 @@ export type EffortAreaRead = {
      * Previous Done
      */
     previous_done: number;
+};
+
+/**
+ * EligibleEventRead
+ */
+export type EligibleEventRead = {
+    event: OccurrenceRead;
+    current_block: BlockHomeRef | null;
+};
+
+/**
+ * EligibleRead
+ *
+ * What a block on `day` can take: open tasks that are unscheduled or on that day
+ * (the day's first), and the event occurrences covering it.
+ */
+export type EligibleRead = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Tasks
+     */
+    tasks: Array<EligibleTaskRead>;
+    /**
+     * Events
+     */
+    events: Array<EligibleEventRead>;
+};
+
+/**
+ * EligibleTaskRead
+ */
+export type EligibleTaskRead = {
+    task: TaskRead;
+    current_block: BlockHomeRef | null;
 };
 
 /**
@@ -1622,6 +1885,10 @@ export type HomeRead = {
      * Events
      */
     events: Array<OccurrenceRead>;
+    /**
+     * Blocks
+     */
+    blocks: Array<BlockDayRead>;
     /**
      * Projects Due
      */
@@ -6602,6 +6869,290 @@ export type UnarchiveBlockScheduleResponses = {
 
 export type UnarchiveBlockScheduleResponse = UnarchiveBlockScheduleResponses[keyof UnarchiveBlockScheduleResponses];
 
+export type ListBlockDaysData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Start
+         */
+        start?: string | null;
+        /**
+         * Count
+         */
+        count?: number;
+        /**
+         * Include Cancelled
+         */
+        include_cancelled?: boolean;
+    };
+    url: '/api/blocks/days';
+};
+
+export type ListBlockDaysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBlockDaysError = ListBlockDaysErrors[keyof ListBlockDaysErrors];
+
+export type ListBlockDaysResponses = {
+    /**
+     * Response List Block Days
+     *
+     * Successful Response
+     */
+    200: Array<BlockDayRead>;
+};
+
+export type ListBlockDaysResponse = ListBlockDaysResponses[keyof ListBlockDaysResponses];
+
+export type ListBlockEligibleData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Day
+         */
+        day: string;
+    };
+    url: '/api/blocks/eligible';
+};
+
+export type ListBlockEligibleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListBlockEligibleError = ListBlockEligibleErrors[keyof ListBlockEligibleErrors];
+
+export type ListBlockEligibleResponses = {
+    /**
+     * Successful Response
+     */
+    200: EligibleRead;
+};
+
+export type ListBlockEligibleResponse = ListBlockEligibleResponses[keyof ListBlockEligibleResponses];
+
+export type GetBlockDayData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+        /**
+         * Day
+         */
+        day: string;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}';
+};
+
+export type GetBlockDayErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBlockDayError = GetBlockDayErrors[keyof GetBlockDayErrors];
+
+export type GetBlockDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayRead;
+};
+
+export type GetBlockDayResponse = GetBlockDayResponses[keyof GetBlockDayResponses];
+
+export type UpdateBlockDayData = {
+    body: BlockDayUpdate;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+        /**
+         * Day
+         */
+        day: string;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}';
+};
+
+export type UpdateBlockDayErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type UpdateBlockDayError = UpdateBlockDayErrors[keyof UpdateBlockDayErrors];
+
+export type UpdateBlockDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayRead;
+};
+
+export type UpdateBlockDayResponse = UpdateBlockDayResponses[keyof UpdateBlockDayResponses];
+
+export type AttachToBlockDayData = {
+    body: BlockAttach;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+        /**
+         * Day
+         */
+        day: string;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}/attach';
+};
+
+export type AttachToBlockDayErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type AttachToBlockDayError = AttachToBlockDayErrors[keyof AttachToBlockDayErrors];
+
+export type AttachToBlockDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayRead;
+};
+
+export type AttachToBlockDayResponse = AttachToBlockDayResponses[keyof AttachToBlockDayResponses];
+
+export type DetachFromBlockDayData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+        /**
+         * Day
+         */
+        day: string;
+        /**
+         * Position
+         */
+        position: number;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}/items/{position}/detach';
+};
+
+export type DetachFromBlockDayErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type DetachFromBlockDayError = DetachFromBlockDayErrors[keyof DetachFromBlockDayErrors];
+
+export type DetachFromBlockDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayRead;
+};
+
+export type DetachFromBlockDayResponse = DetachFromBlockDayResponses[keyof DetachFromBlockDayResponses];
+
+export type UpdateBlockDayItemData = {
+    body: BlockDayItemUpdate;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: number;
+        /**
+         * Day
+         */
+        day: string;
+        /**
+         * Position
+         */
+        position: number;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}/items/{position}';
+};
+
+export type UpdateBlockDayItemErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type UpdateBlockDayItemError = UpdateBlockDayItemErrors[keyof UpdateBlockDayItemErrors];
+
+export type UpdateBlockDayItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayChange;
+};
+
+export type UpdateBlockDayItemResponse = UpdateBlockDayItemResponses[keyof UpdateBlockDayItemResponses];
+
 export type GetHomeData = {
     body?: never;
     path?: never;
@@ -10112,6 +10663,10 @@ export type GetDaysData = {
          * Include Routines
          */
         include_routines?: boolean;
+        /**
+         * Include Blocks
+         */
+        include_blocks?: boolean;
     };
     url: '/api/days';
 };

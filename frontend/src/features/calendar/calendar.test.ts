@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import type { DayRead, OccurrenceRead, ProjectRead, RoutineStepDay } from "../../client/types.gen";
+import type {
+  BlockDayRead,
+  DayRead,
+  OccurrenceRead,
+  ProjectRead,
+  RoutineStepDay,
+} from "../../client/types.gen";
 import { taskRead as task } from "../../test-utils";
 import {
   agendaDays,
@@ -16,6 +22,7 @@ import {
   rangeLabel,
   routineTotals,
   shiftEvent,
+  shiftTime,
   showsToday,
   spanLabel,
   stepAnchor,
@@ -415,4 +422,80 @@ test("a span in the toast: one day, a run inside a month, or across months", () 
   expect(spanLabel("2026-11-26", "2026-11-26")).toBe("Nov 26");
   expect(spanLabel("2026-11-26", "2026-11-29")).toBe("Nov 26 – 29");
   expect(spanLabel("2026-11-30", "2026-12-02")).toBe("Nov 30 – Dec 2");
+});
+
+function blockDay(overrides: Partial<BlockDayRead> = {}): BlockDayRead {
+  return {
+    schedule_id: 3,
+    block_template_id: 2,
+    title: "Deep work",
+    day: TODAY,
+    instance_id: null,
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    schedule_start_time: "09:00:00",
+    start_time_override: null,
+    total_minutes: 60,
+    is_cancelled: false,
+    is_repeating: true,
+    alarm_enabled: false,
+    done: 0,
+    total: 1,
+    items: [],
+    ...overrides,
+  };
+}
+
+test("a block is one entry, and its tasks show inside it rather than on their own", () => {
+  const inside = task({ id: 5, scheduled_date: TODAY });
+  const outside = task({ id: 6, scheduled_date: TODAY });
+  const block = blockDay({
+    items: [
+      {
+        position: 0,
+        id: 1,
+        template_item_id: null,
+        group: null,
+        kind: "task_slot",
+        title: inside.title,
+        minutes: 25,
+        duration_label: null,
+        start_time: "09:00:00",
+        end_time: "09:25:00",
+        fixed_time: false,
+        status: "todo",
+        task: inside,
+        event: null,
+        rolled_out: false,
+      },
+    ],
+  });
+  const entries = buildEntries(
+    [day(TODAY, { tasks: [inside, outside], blocks: [block] })],
+    [],
+    DEFAULT_FILTERS,
+  );
+
+  expect(entries.map((entry) => entry.key)).toEqual([`block:3:${TODAY}`, "task:6"]);
+});
+
+test("hiding blocks shows their tasks on their own again", () => {
+  const filters = { ...DEFAULT_FILTERS, show: { ...DEFAULT_FILTERS.show, blocks: false } };
+  const entries = buildEntries([day(TODAY, { blocks: [blockDay()] })], [], filters);
+  expect(entries).toEqual([]);
+});
+
+test("cancelled block days show only with Cancelled on", () => {
+  const days = [day(TODAY, { blocks: [blockDay({ is_cancelled: true })] })];
+  expect(buildEntries(days, [], DEFAULT_FILTERS)).toEqual([]);
+  const withCancelled = { ...DEFAULT_FILTERS, show: { ...DEFAULT_FILTERS.show, cancelled: true } };
+  expect(buildEntries(days, [], withCancelled)).toHaveLength(1);
+});
+
+test("a dragged block moves its own start by as much as its span moved", () => {
+  expect(shiftTime("09:00:00", "09:00:00", "10:30:00")).toBe("10:30:00");
+  // The span starts at 08:30 because a fixed-time event comes first.
+  expect(shiftTime("09:00:00", "08:30:00", "09:00:00")).toBe("09:30:00");
+  expect(shiftTime("23:00:00", "23:00:00", "23:30:00")).toBe("23:30:00");
+  expect(shiftTime("01:00:00", "02:00:00", "00:30:00")).toBeNull();
 });

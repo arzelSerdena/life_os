@@ -26,6 +26,7 @@ export function MiniCalendarCard({ today }: { today: string }) {
         count: days.length,
         include_cancelled: false,
         include_routines: false,
+        include_blocks: false,
       },
     }),
   );

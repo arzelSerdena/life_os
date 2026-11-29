@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Task
+from app.services.block_membership import release_moved_task
 from app.services.task_rules import next_position
 
 
@@ -13,7 +14,8 @@ def roll_over(session: Session) -> int:
 
     It lands at the end of today's list, keeping its order with other moved tasks, and
     rollover_count goes up by 1 however many days it missed. Recurring occurrences don't
-    roll over, due dates don't change, and nothing is recorded for undo. Running it again
+    roll over, due dates don't change, and nothing is recorded for undo. Blocks never roll
+    over: a task leaves its past block, which keeps a dimmed ghost of it. Running it again
     the same day changes nothing. Returns how many tasks moved.
     """
     today = clock.today()
@@ -36,5 +38,6 @@ def roll_over(session: Session) -> int:
         task.sort_order = position
         task.rollover_count += 1
         position += 1
+        release_moved_task(session, task, rolled_out=True)
     session.commit()
     return len(overdue)

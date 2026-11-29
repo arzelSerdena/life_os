@@ -1,10 +1,12 @@
 import type {
+  BlockDayRead,
   DayRead,
   OccurrenceRead,
   ProjectRead,
   RoutineStepDay,
   TaskRead,
 } from "../../client/types.gen";
+import { daysOutsideBlocks } from "../blocks/blockDay";
 import { shortDate } from "../life-areas/overview/format";
 import {
   addDays,
@@ -35,6 +37,7 @@ export type ShowKey =
   | "events"
   | "tasks"
   | "routines"
+  | "blocks"
   | "projects"
   | "completed"
   | "cancelled"
@@ -55,6 +58,7 @@ export const DEFAULT_FILTERS: CalendarFilters = {
     events: true,
     tasks: true,
     routines: true,
+    blocks: true,
     projects: true,
     completed: true,
     cancelled: false,
@@ -74,6 +78,7 @@ export function isFiltered(filters: CalendarFilters, view: CalendarView = "week"
     !show.events ||
     !show.tasks ||
     (!show.routines && !isLinear(view)) ||
+    (!show.blocks && !isLinear(view)) ||
     !show.projects ||
     !show.completed
   );
@@ -184,7 +189,8 @@ export type Entry =
       order: number;
       project: ProjectRead;
     }
-  | { kind: "task"; key: string; start: string; end: string; order: number; task: TaskRead };
+  | { kind: "task"; key: string; start: string; end: string; order: number; task: TaskRead }
+  | { kind: "block"; key: string; start: string; end: string; order: number; block: BlockDayRead };
 
 export type EntryKind = Entry["kind"];
 
@@ -224,9 +230,9 @@ export function taskShown(filters: CalendarFilters, task: TaskRead): boolean {
   return areaShown(filters, task.life_area_id) && !filters.hiddenPriorities.includes(task.priority);
 }
 
-// Within a day: timed events by start time, then routines, project due dates, open tasks in
-// the day's order, then done and cancelled tasks.
-const RANK = { event: 0, routine: 1, project: 2, open: 3, done: 4, cancelled: 5 };
+// Within a day: timed events by start time, then blocks by start time, routines, project due
+// dates, open tasks in the day's order, then done and cancelled tasks.
+const RANK = { event: 0, block: 0.5, routine: 1, project: 2, open: 3, done: 4, cancelled: 5 };
 
 function minutes(time: string | null): number {
   if (!time) return 0;
@@ -237,13 +243,16 @@ function minutes(time: string | null): number {
 /**
  * What the grid shows for the loaded days, after the sidebar's filters. Routines are one
  * entry per routine and day (Week); Month shows them as a ring beside the date instead.
+ * A block is one entry, and its tasks and events show inside it, not on their own.
  */
 export function buildEntries(
-  days: readonly DayRead[],
+  loaded: readonly DayRead[],
   projects: readonly ProjectRead[],
   filters: CalendarFilters,
 ): Entry[] {
   const { show } = filters;
+  const showBlocks = show.blocks !== false;
+  const days = showBlocks ? daysOutsideBlocks(loaded) : loaded;
   const entries: Entry[] = [];
   const seen = new Set<string>();
   const weekend = (day: string) => !show.weekends && weekdayIndex(day) >= 5;
@@ -270,6 +279,19 @@ export function buildEntries(
       }
     }
     if (weekend(day.day)) continue;
+    if (showBlocks) {
+      for (const block of day.blocks ?? []) {
+        if (block.is_cancelled && !show.cancelled) continue;
+        entries.push({
+          kind: "block",
+          key: `block:${block.schedule_id}:${block.day}`,
+          start: day.day,
+          end: day.day,
+          order: RANK.block * 1e6 + minutes(block.start_time),
+          block,
+        });
+      }
+    }
     if (show.routines) {
       const steps = day.routine_steps.filter((step) => areaShown(filters, step.life_area_id));
       routineDays(steps, day.day).forEach((routine, index) => {
@@ -311,6 +333,17 @@ export function buildEntries(
     }
   }
   return entries;
+}
+
+/**
+ * A block dragged on the time grid: its own start moves by as much as its drawn span did
+ * (the span starts earlier when a fixed-time event comes first). Null when it would leave
+ * the day.
+ */
+export function shiftTime(own: string, spanStart: string, newSpanStart: string): string | null {
+  const total = minutes(own) + minutes(newSpanStart) - minutes(spanStart);
+  if (total < 0 || total >= 24 * 60) return null;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}:00`;
 }
 
 /** Month shows a day's routines as one ring beside the date: every step due that day. */

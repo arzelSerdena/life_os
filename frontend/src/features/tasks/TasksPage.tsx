@@ -1,10 +1,12 @@
 import { Button } from "@heroui/react";
 import { Navigate, useParams } from "react-router";
-import type { OccurrenceRead } from "../../client/types.gen";
+import type { BlockDayRead, OccurrenceRead } from "../../client/types.gen";
 import { QueryError } from "../../components/QueryError";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
 import { useNewTask } from "../../stores/newTaskStore";
 import { type GroupedView, useTaskBoard } from "../../stores/taskBoardStore";
+import { BlockContainerCard } from "../blocks/BlockContainerCard";
+import { blockMembers, daysOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { type BoardGroup, buildColumns, isTaskView, type TaskView, tasksForView } from "./board";
 import { FilterMenu, useClearFilters, useViewFilters } from "./FilterMenu";
 import { areaShown, openFirst, sortTasks, taskShown } from "./filters";
@@ -12,7 +14,7 @@ import { NewTaskButton } from "./NewTaskModal";
 import { spotFor, type TaskSpot } from "./newTask";
 import { usePageSpot } from "./newTaskShortcut";
 import { Board } from "./TaskBoard";
-import { useTasksContext } from "./TasksLayout";
+import { type TasksData, useTasksContext } from "./TasksLayout";
 
 const TITLES: Record<TaskView, string> = {
   all: "All",
@@ -32,7 +34,18 @@ const EMPTY: Record<TaskView, string> = {
 /** One Tasks view: All, Today, Completed or Cancelled. */
 export function TasksPage() {
   const { view } = useParams();
-  const { data, error } = useTasksContext();
+  const { data: loaded, error } = useTasksContext();
+  // Today's blocks sit above the board, and their tasks and events only inside them.
+  const todayBlocks =
+    view === "today" ? (loaded?.days[0]?.blocks ?? []).filter((b) => !b.is_cancelled) : [];
+  const data =
+    loaded && todayBlocks.length > 0
+      ? {
+          ...loaded,
+          tasks: outsideBlocks(loaded.tasks, blockMembers(todayBlocks)),
+          days: daysOutsideBlocks(loaded.days),
+        }
+      : loaded;
   const groups = useTaskBoard((state) => state.groups);
   const setGroup = useTaskBoard((state) => state.setGroup);
   const valid = isTaskView(view);
@@ -140,6 +153,7 @@ export function TasksPage() {
         <p className="p-(--page-gutter) type-meta text-(--text-tertiary)">Loading…</p>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">
+          {todayBlocks.length > 0 && <BlocksStrip blocks={todayBlocks} data={data} />}
           <Board
             view={view}
             group={group}
@@ -151,6 +165,7 @@ export function TasksPage() {
             onAdd={grouped ? onAdd : undefined}
           />
           {tasks.length === 0 &&
+            todayBlocks.length === 0 &&
             (unfiltered.length === 0 ? (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
                 <p className="type-body text-(--text-secondary)">{EMPTY[view]}</p>
@@ -161,6 +176,27 @@ export function TasksPage() {
         </div>
       )}
     </>
+  );
+}
+
+/** Today's blocks, side by side above the board, each with its own tasks and events. */
+function BlocksStrip({ blocks, data }: { blocks: BlockDayRead[]; data: TasksData }) {
+  const colorOf = (lifeAreaId: number | null) =>
+    data.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
+  return (
+    <ul
+      aria-label="Blocks"
+      className="flex shrink-0 items-start gap-3 overflow-x-auto px-(--page-gutter) pt-4"
+    >
+      {blocks.map((block) => (
+        <BlockContainerCard
+          key={block.schedule_id}
+          block={block}
+          colorOf={colorOf}
+          className="w-[320px] shrink-0"
+        />
+      ))}
+    </ul>
   );
 }
 

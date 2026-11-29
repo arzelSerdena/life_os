@@ -6,6 +6,7 @@ import type { OccurrenceRead, ProjectRead, TaskRead } from "../../client/types.g
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
+import { BlockContainerCard } from "../blocks/BlockContainerCard";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { itemMenuProps } from "../item-menu/target";
 import { shortDate } from "../life-areas/overview/format";
@@ -88,6 +89,10 @@ export function EntryRow({
             onPointerDown,
           }}
         />
+      );
+    case "block":
+      return (
+        <BlockContainerCard block={entry.block} colorOf={context.colorOf} className="mb-1.5" />
       );
   }
 }

@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { unique } from "./api.ts";
+import { createArea, unique } from "./api.ts";
 
 // Plan › Blocks against a real API (slice 1): the library of named durations and reusable
 // steps, a parent block built from two child blocks (one level only), and scheduling.
@@ -111,4 +111,57 @@ test("a block is scheduled to repeat at a start time, and paused", async ({ page
   const row = page.getByRole("listitem").filter({ hasText: block.title });
   await expect(row.getByText("Every day")).toBeVisible();
   await expect(row.getByText("Paused")).toBeVisible();
+});
+
+// Slice 2: a block's day. Its slot is filled from the day's tasks, its step is checked off,
+// and shifting its start in the detail panel moves the task in it.
+test("a block on today takes a task, checks a step off and shifts its time", async ({
+  page,
+  request,
+}) => {
+  const stepTitle = unique("Recall");
+  const step = await post<{ id: number }>(request, "/api/blocks/steps", {
+    title: stepTitle,
+    default_minutes: 5,
+  });
+  const template = await post<Template>(request, "/api/blocks/templates", {
+    title: unique("Study"),
+  });
+  const items = `/api/blocks/templates/${template.id}/items`;
+  await post(request, items, { kind: "task_slot", slot_label: "Focus", duration_minutes: 25 });
+  await post(request, items, { kind: "block_step", block_step_id: step.id });
+  await post(request, "/api/blocks/schedules", {
+    block_template_id: template.id,
+    start_time: "09:00",
+  });
+  // Home shows its first-run card until there is a life area.
+  await createArea(request, unique("Learning"));
+  const task = await post<{ id: number; title: string }>(request, "/api/tasks", {
+    title: unique("Read chapter"),
+  });
+
+  await page.goto("/home");
+  const card = page.getByRole("listitem", { name: template.title });
+  await card.getByRole("button", { name: "Pick task for Focus" }).click();
+  await page.getByRole("button", { name: task.title }).click();
+  await expect(card.getByRole("button", { name: task.title, exact: true })).toBeVisible();
+
+  // The box follows the saved state, so it turns checked once the block reloads.
+  await card.getByRole("checkbox", { name: `Mark ${stepTitle} done` }).click();
+  await expect(card.getByRole("checkbox", { name: `Mark ${stepTitle} not done` })).toBeChecked();
+  await expect(card.getByText("1/2")).toBeVisible();
+
+  await card.getByRole("button", { name: template.title, exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Details" });
+  await panel.getByRole("button", { name: "Start time" }).click();
+  await page.getByLabel("Starts at").fill("10:00");
+  await page.keyboard.press("Escape");
+
+  await expect
+    .poll(async () => {
+      const response = await request.get(`/api/tasks/${task.id}`);
+      return ((await response.json()) as { scheduled_time: string | null }).scheduled_time;
+    })
+    .toBe("10:00:00");
+  await expect(panel.getByRole("button", { name: /^Back to/ })).toBeVisible();
 });

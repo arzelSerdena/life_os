@@ -283,6 +283,8 @@ export function EntryPreviewPopover({
   const completeTask = useMutation(completeTaskMutation());
   const reopenTask = useMutation(reopenTaskMutation());
   const updateSubtask = useMutation(updateSubtaskMutation());
+  // A block opens its day in the detail panel instead.
+  if (entry.kind === "block") return null;
 
   const title =
     entry.kind === "event"
