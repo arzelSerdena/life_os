@@ -233,7 +233,7 @@ function Group({ group }: { group: PreviewGroup }) {
         >
           {label}
         </h3>
-        <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-neutral-100 px-1.5 type-tag font-medium text-(--text-secondary)">
+        <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--counter-bg) px-1.5 type-tag font-medium text-(--text-secondary)">
           {rows.length}
         </span>
       </div>
@@ -276,7 +276,7 @@ const COLOURED = new Set<PreviewRow["kind"]>(["project", "event", "task_template
 function RowMark({ row }: { row: PreviewRow }) {
   if (row.kind === "task") {
     return row.finished ? (
-      <span className="mx-px grid size-3.5 shrink-0 place-items-center rounded-[4px] bg-neutral-300 text-white">
+      <span className="mx-px grid size-3.5 shrink-0 place-items-center rounded-[4px] bg-(--checkbox-neutral-done) text-(--icon-white)">
         <Check aria-hidden className="size-2.5" strokeWidth={3} />
       </span>
     ) : (
@@ -285,7 +285,7 @@ function RowMark({ row }: { row: PreviewRow }) {
   }
   if (row.kind === "subtask") {
     return (
-      <span className="mx-0.5 size-3 shrink-0 rounded-[3px] border-[1.5px] border-neutral-400" />
+      <span className="mx-0.5 size-3 shrink-0 rounded-[3px] border-[1.5px] border-(--border-strong)" />
     );
   }
   if (row.kind === "routine_step") {
@@ -308,7 +308,7 @@ function Row({ row }: { row: PreviewRow }) {
   return (
     <li
       data-area={areaDataAttribute(row.color)}
-      className="-mx-2 flex h-7 items-center gap-2 rounded-(--radius-6) px-2 hover:bg-neutral-50"
+      className="-mx-2 flex h-7 items-center gap-2 rounded-(--radius-6) px-2 hover:bg-(--bg-hover)"
     >
       <RowMark row={row} />
       <span

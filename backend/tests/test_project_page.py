@@ -83,7 +83,6 @@ def test_lists_hold_only_the_projects_own_items(client: TestClient, session: Ses
             rrule="FREQ=WEEKLY",
             starts_on=date(2026, 11, 1),
         ),
-        Metric(life_area_id=area.id, project_id=project.id, title="Pieces", aggregation="sum"),
         Metric(life_area_id=area.id, title="Applications", aggregation="sum"),
         Event(
             life_area_id=area.id,
@@ -103,7 +102,7 @@ def test_lists_hold_only_the_projects_own_items(client: TestClient, session: Ses
     assert [task["title"] for task in data["overdue_tasks"]] == ["Late"]
     assert [task["title"] for task in data["unscheduled_tasks"]] == ["Someday"]
     assert [template["title"] for template in data["recurring"]] == ["Weekly update"]
-    assert [metric["title"] for metric in data["metrics"]] == ["Pieces"]
+    assert [metric["title"] for metric in data["metrics"]] == []
     assert [event["title"] for event in data["events"]] == ["Mock interview"]
     assert data["contents"]["open_tasks"] == 2
     assert data["contents"]["has_items"] is True

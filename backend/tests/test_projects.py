@@ -287,6 +287,44 @@ def test_sections_are_created_in_order_and_renamed(client: TestClient, session: 
     assert [s["title"] for s in sections] == ["Base", "Peak"]
 
 
+def test_reordering_sections(client: TestClient, session: Session) -> None:
+    area_id = make_life_area(session).id
+    project = _project(client, area_id)
+    other = _project(client, area_id, title="Other")
+    first = _section(client, project, "Base")
+    second = _section(client, project, "Build")
+    third = _section(client, project, "Peak")
+    foreign = _section(client, other, "Foreign")
+
+    response = client.post(
+        f"{URL}/{project['id']}/sections/reorder",
+        json={"section_ids": [third["id"], first["id"]]},
+    )
+    assert response.status_code == 200, response.text
+    assert [s["id"] for s in response.json()] == [third["id"], first["id"], second["id"]]
+    assert [s["sort_order"] for s in response.json()] == [0, 1, 2]
+
+    dup = client.post(
+        f"{URL}/{project['id']}/sections/reorder",
+        json={"section_ids": [first["id"], first["id"]]},
+    )
+    assert dup.status_code == 422
+    assert (
+        client.post(
+            f"{URL}/{project['id']}/sections/reorder",
+            json={"section_ids": [foreign["id"]]},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            f"{URL}/{project['id']}/sections/reorder",
+            json={"section_ids": [999999]},
+        ).status_code
+        == 404
+    )
+
+
 def test_deleting_a_section_keeps_its_tasks_in_the_project(
     client: TestClient, session: Session
 ) -> None:

@@ -27,6 +27,7 @@ from app.schemas.project import (
     ProjectReschedule,
     ProjectUpdate,
     SectionCreate,
+    SectionReorder,
     SectionUpdate,
 )
 from app.services.history import ChangeRecorder
@@ -91,6 +92,11 @@ def progress_of(session: Session, project: Project) -> Progress:
 def has_items(session: Session, project: Project) -> bool:
     """Whether anything belongs to the project, archived items included. Its sections
     don't count: they are deleted with it."""
+    if (
+        session.scalar(select(Project.id).where(Project.parent_project_id == project.id).limit(1))
+        is not None
+    ):
+        return True
     return any(
         session.scalar(select(model.id).where(model.project_id == project.id).limit(1)) is not None
         for model in (Task, TaskTemplate, Event, Metric, RoutineStep)
@@ -99,6 +105,17 @@ def has_items(session: Session, project: Project) -> bool:
 
 def create_project(session: Session, data: ProjectCreate) -> Project:
     _open_life_area(session, data.life_area_id)
+    if data.parent_project_id is not None:
+        parent = session.get(Project, data.parent_project_id)
+        if parent is None:
+            raise UnprocessableError(f"Parent project {data.parent_project_id} not found")
+        if parent.parent_project_id is not None:
+            raise UnprocessableError("Sub-projects can't be nested more than one level.")
+        if data.life_area_id != parent.life_area_id:
+            raise UnprocessableError("A sub-project must belong to its parent project's life area.")
+        if data.metrics_enabled:
+            raise UnprocessableError("Sub-projects cannot enable metrics.")
+        ensure_owner_open(session, parent.life_area_id, parent.id)
     _check_dates(data.start_date, data.due_date)
     last_position = session.scalar(
         select(func.max(Project.sort_order)).where(Project.life_area_id == data.life_area_id)
@@ -113,6 +130,16 @@ def create_project(session: Session, data: ProjectCreate) -> Project:
 def update_project(session: Session, project_id: int, data: ProjectUpdate) -> Project:
     project = get_project(session, project_id)
     changes = data.model_dump(exclude_unset=True)
+    if changes.get("metrics_enabled") is True and project.parent_project_id is not None:
+        raise UnprocessableError("Sub-projects cannot enable metrics.")
+    if (
+        changes.get("metrics_enabled") is False
+        and session.scalar(select(Metric.id).where(Metric.project_id == project.id).limit(1))
+        is not None
+    ):
+        raise ConflictError(
+            "This project has metrics. Delete or move them before turning metrics off."
+        )
     _check_dates(
         changes.get("start_date", project.start_date), changes.get("due_date", project.due_date)
     )
@@ -165,6 +192,8 @@ def move_project(
     """Move the project to another life area. The database moves every item in it too,
     through the (project_id, life_area_id) keys. Undo moves them all back."""
     project = get_project(session, project_id)
+    if project.parent_project_id is not None:
+        raise UnprocessableError("A sub-project belongs to its parent project's life area.")
     _open_life_area(session, data.life_area_id)
     history = ChangeRecorder(session)
     history.set(project, "life_area_id", data.life_area_id)
@@ -217,6 +246,30 @@ def update_section(session: Session, section_id: int, data: SectionUpdate) -> Pr
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(section, field, value)
     return _save_section(session, section)
+
+
+def reorder_sections(
+    session: Session, project_id: int, data: SectionReorder
+) -> Sequence[ProjectSection]:
+    """Set the display order of a project's sections, in one step."""
+    if len(set(data.section_ids)) != len(data.section_ids):
+        raise UnprocessableError("A section can only appear once in the new order.")
+    project = get_project(session, project_id)
+    listed = [get_section(session, section_id) for section_id in data.section_ids]
+    if any(section.project_id != project.id for section in listed):
+        raise UnprocessableError("Every section must belong to this project.")
+    others = session.scalars(
+        select(ProjectSection)
+        .where(
+            ProjectSection.project_id == project.id,
+            ProjectSection.id.not_in(data.section_ids),
+        )
+        .order_by(ProjectSection.sort_order, ProjectSection.id)
+    ).all()
+    for position, section in enumerate([*listed, *others]):
+        section.sort_order = position
+    session.commit()
+    return sections_of(session, project)
 
 
 def delete_section(session: Session, section_id: int) -> None:

@@ -1,5 +1,6 @@
 import {
   type CollisionDetection,
+  closestCorners,
   DndContext,
   type DragEndEvent,
   type DragOverEvent,
@@ -7,19 +8,33 @@ import {
   type DragStartEvent,
   PointerSensor,
   pointerWithin,
-  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Button } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { type ReactNode, useState } from "react";
 import {
+  arrayMove,
+  horizontalListSortingStrategy,
+  SortableContext,
+  type SortingStrategy,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  createSectionMutation,
+  deleteSectionMutation,
+  getDaysOptions,
+  listProjectsQueryKey,
   listTasksOptions,
   listTasksQueryKey,
   moveTaskMutation,
+  reorderSectionsMutation,
+  reorderTasksMutation,
+  updateSectionMutation,
   updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
@@ -30,10 +45,12 @@ import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { useTaskBoard } from "../../stores/taskBoardStore";
+import { ConfirmDialog } from "../confirming/ConfirmDialog";
 import type { Column, Subgroup } from "../tasks/board";
 import { tasksForView } from "../tasks/board";
 import { useClearFilters, useViewFilters } from "../tasks/FilterMenu";
 import { openFirst, sectionShown, sortTasks, taskShown } from "../tasks/filters";
+import { Next7Board } from "../tasks/Next7Page";
 import { spotFor, type TaskSpot } from "../tasks/newTask";
 import { AddButton, Counter, MarkerSquare, SubgroupBlock } from "../tasks/TaskBoard";
 import { TaskCard } from "../tasks/TaskCard";
@@ -53,9 +70,15 @@ type Drag = { task: TaskRead; from: Spot; over: Spot | null };
 const spotId = ({ columnKey, subgroupKey }: Spot) =>
   subgroupKey ? `sub|${columnKey}|${subgroupKey}` : `col|${columnKey}`;
 
-/** The subgroup under the pointer if any, else its column. */
+/** Cards keep their places while a task is dragged over them (any sort but Manual). */
+const noShift: SortingStrategy = () => null;
+
+/** The task or subgroup under the pointer if any, else its column. */
 const subgroupFirst: CollisionDetection = (args) => {
   const within = pointerWithin(args);
+  if (within.length === 0) return closestCorners(args);
+  const tasks = within.filter((collision) => String(collision.id).startsWith("task:"));
+  if (tasks.length > 0) return tasks;
   const subgroups = within.filter((collision) => String(collision.id).startsWith("sub|"));
   return subgroups.length > 0 ? subgroups : within;
 };
@@ -81,15 +104,51 @@ export function ProjectBoard({
   const tasksQuery = useQuery(listTasksOptions({ query }));
   const queryClient = useQueryClient();
   const group = useTaskBoard((state) => state.projectGroup);
-  const filters = useViewFilters("project", group);
+  const daysQuery = useQuery({
+    ...getDaysOptions({ query: { start: today, count: 7, project_id: project.id } }),
+    enabled: group === "next7",
+  });
+  const filters = useViewFilters("project", group === "next7" ? "days" : group);
   const clearFilters = useClearFilters("project");
   const pending = usePendingDeletes((state) => state.pending);
   const openNewTask = useNewTask((state) => state.open);
   const showToast = useChangeToast((state) => state.show);
   const move = useMutation(moveTaskMutation());
   const update = useMutation(updateTaskMutation());
+  const reorder = useMutation(reorderTasksMutation());
+  const createSection = useMutation(createSectionMutation());
+  const renameSection = useMutation(updateSectionMutation());
+  const removeSection = useMutation(deleteSectionMutation());
+  const reorderSections = useMutation(reorderSectionsMutation());
   const [drag, setDrag] = useState<Drag | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
+  const [deletingSection, setDeletingSection] = useState<{
+    id: number;
+    title: string;
+    count: number;
+  } | null>(null);
+  const [sectionMenu, setSectionMenu] = useState<{
+    id: number;
+    title: string;
+    count: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [renamingSectionId, setRenamingSectionId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sectionMenu) return;
+    const close = () => setSectionMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [sectionMenu]);
   const panelOpen = useDetailPanel((state) => state.target !== null);
   // A short move starts a drag, so a click still opens the card.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -104,21 +163,52 @@ export function ProjectBoard({
   if (!tasksQuery.data) return null;
 
   const all = tasksQuery.data.filter((task) => !isPendingDelete(pending, "task", task.id));
+  const base: TaskSpot = { lifeAreaId: area.id, projectId: project.id };
+  if (group === "next7") {
+    if (daysQuery.isError) {
+      return (
+        <div className="p-(--page-gutter)">
+          <QueryError error={daysQuery.error} onRetry={daysQuery.refetch} />
+        </div>
+      );
+    }
+    if (!daysQuery.data) return null;
+    return (
+      <Next7Board
+        view="project"
+        data={{
+          tasks: all.filter((task) => sectionShown(filters, task)),
+          days: daysQuery.data.days,
+          projects: [],
+          today,
+          lifeAreas: [area],
+        }}
+        tasksQueryKey={listTasksQueryKey({ query })}
+        sections={project.sections}
+        baseSpot={base}
+        canAdd={canAdd}
+        showProject={false}
+        collapsePrefix={`project/${project.id}/next7`}
+      />
+    );
+  }
   const unfiltered = tasksForView("all", all, today);
   const listed = tasksForView("all", all, today, filters.show).filter(
     (task) => taskShown(filters, task) && sectionShown(filters, task),
   );
   const tasks = openFirst(sortTasks(listed, filters.sort));
+  const reorderable = filters.sort === "manual";
   const sections = project.sections;
-  const columns = buildProjectColumns(tasks, sections, group, filters.subgroup).filter((column) =>
-    column.marker.kind === "priority"
-      ? !filters.hiddenPriorities.includes(column.marker.priority)
-      : !filters.hiddenSections.includes(
-          column.key === "no-section" ? "none" : Number(column.key.slice("section-".length)),
-        ),
+  const columns = buildProjectColumns(tasks, sections, group, filters.subgroup).filter(
+    (column) =>
+      (column.marker.kind === "priority"
+        ? !filters.hiddenPriorities.includes(column.marker.priority)
+        : !filters.hiddenSections.includes(
+            column.key === "no-section" ? "none" : Number(column.key.slice("section-".length)),
+          )) &&
+      (filters.show.emptyColumns || column.subgroups.some((s) => s.tasks.length > 0)),
   );
   const showFlag = group !== "priority" && filters.subgroup !== "priority";
-  const base: TaskSpot = { lifeAreaId: area.id, projectId: project.id };
   const onAdd = canAdd
     ? (columnKey: string, subgroupKey: string | null) =>
         openNewTask(spotFor(columnKey, subgroupKey, [], base), today)
@@ -131,21 +221,83 @@ export function ProjectBoard({
   const target = pendingChange ? drag?.over : null;
 
   const onDragStart = ({ active }: DragStartEvent) => {
+    if (String(active.id).startsWith("section-")) return;
     const data = active.data.current as { task: TaskRead; from: Spot } | undefined;
     if (data) setDrag({ task: data.task, from: data.from, over: null });
   };
   const onDragOver = ({ over }: DragOverEvent) => {
-    if (!drag) return;
-    const spot = (over?.data.current as Spot | undefined) ?? null;
+    if (!drag || !over) return;
+    const overData = over.data.current as
+      | { from?: Spot; columnKey?: string; subgroupKey?: string | null }
+      | undefined;
+    const spot: Spot | null = overData?.from
+      ? overData.from
+      : overData?.columnKey
+        ? { columnKey: overData.columnKey, subgroupKey: overData.subgroupKey ?? null }
+        : null;
     const id = (value: Spot | null) => (value ? spotId(value) : "");
     if (id(spot) !== id(drag.over)) setDrag({ ...drag, over: spot });
   };
-  const onDragEnd = ({ over }: DragEndEvent) => {
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (String(active.id).startsWith("section-") && over && active.id !== over.id) {
+      const sectionCols = columns.filter((c) => c.key.startsWith("section-"));
+      const keys = sectionCols.map((c) => c.key);
+      const oldIndex = keys.indexOf(String(active.id));
+      const newIndex = keys.indexOf(String(over.id));
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reorderedIds = arrayMove(sectionCols, oldIndex, newIndex).map((c) =>
+          Number(c.key.slice("section-".length)),
+        );
+        void reorderSections
+          .mutateAsync({ path: { project_id: project.id }, body: { section_ids: reorderedIds } })
+          .then(() => queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() }));
+      }
+      return;
+    }
     const ended = drag;
     setDrag(null);
-    const spot = over?.data.current as Spot | undefined;
-    if (!ended || !spot) return;
-    const change = dropChange(ended.task, spot.columnKey, spot.subgroupKey);
+    if (!ended || !over) return;
+    const overId = String(over.id);
+    const overData = over.data.current as
+      | { from?: Spot; columnKey?: string; subgroupKey?: string | null }
+      | undefined;
+    const to: Spot | null = overData?.from
+      ? overData.from
+      : overData?.columnKey
+        ? { columnKey: overData.columnKey, subgroupKey: overData.subgroupKey ?? null }
+        : null;
+    if (!to) return;
+
+    const sameSpot =
+      ended.from.columnKey === to.columnKey && ended.from.subgroupKey === to.subgroupKey;
+    if (sameSpot) {
+      if (!reorderable || !overId.startsWith("task:")) return;
+      const col = columns.find((c) => c.key === to.columnKey);
+      const sub = to.subgroupKey
+        ? col?.subgroups.find((s) => s.key === to.subgroupKey)
+        : col?.subgroups.find((s) => !s.label);
+      const openTasks = (sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? []).filter(
+        (t) => t.status === "todo",
+      );
+      const ids = openTasks.map((t) => t.id);
+      const oldIndex = ids.indexOf(ended.task.id);
+      const newIndex = ids.indexOf(Number(overId.slice("task:".length)));
+      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
+      const reordered = arrayMove(openTasks, oldIndex, newIndex).map((t) => t.id);
+      const key = listTasksQueryKey({ query });
+      void queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<TaskRead[]>(key, (old) => {
+        if (!old) return old;
+        const orderMap = new Map(reordered.map((id, idx) => [id, idx]));
+        return old.map((t) =>
+          orderMap.has(t.id) ? { ...t, sort_order: orderMap.get(t.id) ?? t.sort_order } : t,
+        );
+      });
+      reorder.mutate({ body: { project_id: project.id, task_ids: reordered } });
+      return;
+    }
+
+    const change = dropChange(ended.task, to.columnKey, to.subgroupKey);
     if (change) void save(ended.task, change);
   };
 
@@ -228,41 +380,88 @@ export function ProjectBoard({
           className="@container min-h-0 flex-1 px-(--page-gutter) pt-4"
         >
           <div className="flex h-full min-w-min gap-4">
-            {columns.map((column) => {
-              // The target column's counter shows the dragged card (+1), the source's drops it.
-              const shift =
-                drag && target && target.columnKey !== drag.from.columnKey
-                  ? Number(column.key === target.columnKey) -
-                    Number(column.key === drag.from.columnKey)
-                  : 0;
-              return (
-                <BoardColumn
-                  key={column.key}
-                  group={group}
-                  column={column}
-                  count={column.count + shift}
-                  target={target ?? null}
-                  onAdd={onAdd}
-                  renderItem={item}
-                />
-              );
-            })}
+            <SortableContext
+              items={
+                group === "section" && canAdd
+                  ? columns.filter((c) => c.key.startsWith("section-")).map((c) => c.key)
+                  : []
+              }
+              strategy={horizontalListSortingStrategy}
+            >
+              {columns.map((column) => {
+                // The target column's counter shows the dragged card (+1), the source's drops it.
+                const shift =
+                  drag && target && target.columnKey !== drag.from.columnKey
+                    ? Number(column.key === target.columnKey) -
+                      Number(column.key === drag.from.columnKey)
+                    : 0;
+                const isEditableSection =
+                  group === "section" && canAdd && column.key.startsWith("section-");
+                const sectionId = isEditableSection
+                  ? Number(column.key.slice("section-".length))
+                  : null;
+                return (
+                  <BoardColumn
+                    key={column.key}
+                    group={group}
+                    column={column}
+                    count={column.count + shift}
+                    reorderable={reorderable}
+                    sectionSortable={isEditableSection}
+                    forceRename={sectionId !== null && renamingSectionId === sectionId}
+                    onClearForceRename={() => setRenamingSectionId(null)}
+                    target={target ?? null}
+                    onAdd={onAdd}
+                    onContextMenuSection={
+                      sectionId !== null
+                        ? (e) => {
+                            e.preventDefault();
+                            setSectionMenu({
+                              id: sectionId,
+                              title: column.title,
+                              count: column.count,
+                              x: e.clientX,
+                              y: e.clientY,
+                            });
+                          }
+                        : undefined
+                    }
+                    onRenameSection={
+                      sectionId !== null
+                        ? (title: string) => {
+                            void renameSection
+                              .mutateAsync({
+                                path: { section_id: sectionId },
+                                body: { title },
+                              })
+                              .then(() =>
+                                queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() }),
+                              );
+                          }
+                        : undefined
+                    }
+                    renderItem={item}
+                  />
+                );
+              })}
+            </SortableContext>
+            {group === "section" && canAdd && (
+              <AddSectionColumn
+                onCreate={async (title) => {
+                  await createSection.mutateAsync({
+                    path: { project_id: project.id },
+                    body: { title },
+                  });
+                  await queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
+                }}
+              />
+            )}
           </div>
         </Scroll>
         {tasks.length === 0 &&
           (unfiltered.length === 0 ? (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
               <p className="type-body text-(--text-secondary)">No tasks yet.</p>
-              {canAdd && (
-                <Button
-                  size="sm"
-                  onPress={() => openNewTask(base, today)}
-                  className="button--area pointer-events-auto"
-                >
-                  <Plus aria-hidden />
-                  Add task
-                </Button>
-              )}
             </div>
           ) : (
             <NoMatch onClear={clearFilters} />
@@ -275,6 +474,64 @@ export function ProjectBoard({
           </ul>
         )}
       </DragOverlay>
+      {sectionMenu && (
+        <div
+          role="menu"
+          aria-label={`Section actions for ${sectionMenu.title}`}
+          style={{ left: sectionMenu.x, top: sectionMenu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="fixed z-50 min-w-[168px] rounded-(--radius-10) border border-(--border-default) bg-(--bg-surface) p-1 shadow-(--effect-overlay)"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setRenamingSectionId(sectionMenu.id);
+              setSectionMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-(--radius-6) px-2.5 py-1.5 text-left type-body text-(--text-primary) hover:bg-(--bg-hover)"
+          >
+            <Pencil aria-hidden className="size-3.5 text-(--text-tertiary)" />
+            <span>Rename section</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setDeletingSection({
+                id: sectionMenu.id,
+                title: sectionMenu.title,
+                count: sectionMenu.count,
+              });
+              setSectionMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-(--radius-6) px-2.5 py-1.5 text-left type-body text-(--text-danger) hover:bg-(--bg-hover)"
+          >
+            <Trash2 aria-hidden className="size-3.5" />
+            <span>Delete section</span>
+          </button>
+        </div>
+      )}
+      {deletingSection && (
+        <ConfirmDialog
+          title={`Delete “${deletingSection.title}”?`}
+          action="Delete section"
+          tone="delete"
+          groups={[]}
+          choice={
+            deletingSection.count > 0 ? (
+              <p className="type-body text-(--text-secondary)">
+                Its tasks stay in the project under No section.
+              </p>
+            ) : undefined
+          }
+          onConfirm={async () => {
+            await removeSection.mutateAsync({ path: { section_id: deletingSection.id } });
+            await queryClient.invalidateQueries();
+          }}
+          onClose={() => setDeletingSection(null)}
+        />
+      )}
     </DndContext>
   );
 }
@@ -283,40 +540,123 @@ function BoardColumn({
   group,
   column,
   count,
+  reorderable,
+  sectionSortable,
+  forceRename,
+  onClearForceRename,
   target,
   onAdd,
+  onContextMenuSection,
+  onRenameSection,
   renderItem,
 }: {
   group: string;
   column: Column;
   count: number;
+  reorderable: boolean;
+  sectionSortable: boolean;
+  forceRename: boolean;
+  onClearForceRename: () => void;
   target: Spot | null;
   onAdd?: (columnKey: string, subgroupKey: string | null) => void;
+  onContextMenuSection?: (e: React.MouseEvent<HTMLElement>) => void;
+  onRenameSection?: (title: string) => void;
   renderItem: (task: TaskRead, from: Spot) => ReactNode;
 }) {
   const spot: Spot = { columnKey: column.key, subgroupKey: null };
   const { setNodeRef } = useDroppable({ id: spotId(spot), data: spot });
+  const {
+    attributes,
+    listeners,
+    setNodeRef: setSortableRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: column.key,
+    disabled: !sectionSortable,
+  });
   const headingId = `project-column-${column.key}`;
   const isTarget = target?.columnKey === column.key;
+  const [editingTitle, setEditingTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (forceRename) {
+      setEditingTitle(column.title);
+      onClearForceRename();
+    }
+  }, [forceRename, column.title, onClearForceRename]);
+
+  const commitTitle = () => {
+    if (editingTitle === null) return;
+    const next = editingTitle.trim();
+    setEditingTitle(null);
+    if (next && next !== column.title && onRenameSection) {
+      onRenameSection(next);
+    }
+  };
+
   return (
     <section
+      ref={setSortableRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-labelledby={headingId}
-      className="flex min-h-0 min-w-[260px] flex-[0_0_calc((100cqw_-_64px)/5)] flex-col"
+      className={`flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col ${
+        isDragging ? "z-10 opacity-60" : ""
+      }`}
     >
-      <header className="flex h-7 shrink-0 items-center gap-2">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: right-click opens section actions menu */}
+      <header
+        onContextMenu={onContextMenuSection}
+        {...(sectionSortable && editingTitle === null ? attributes : {})}
+        {...(sectionSortable && editingTitle === null ? listeners : {})}
+        className={`flex h-7 shrink-0 items-center gap-2 ${
+          sectionSortable && editingTitle === null ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
+      >
         <MarkerSquare marker={column.marker} size="column" />
-        <h2
-          id={headingId}
-          className="truncate text-base leading-6 font-semibold text-(--text-primary)"
-        >
-          {column.title}
-        </h2>
+        {editingTitle !== null ? (
+          <input
+            ref={(el) => el?.focus()}
+            aria-label={`Rename section ${column.title}`}
+            value={editingTitle}
+            onChange={(e) => setEditingTitle(e.target.value)}
+            onBlur={commitTitle}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitTitle();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                setEditingTitle(null);
+              }
+            }}
+            className="min-w-0 flex-1 rounded-(--radius-6) border border-(--color-brand-500) bg-(--bg-surface) px-1.5 py-0.5 text-base leading-6 font-semibold text-(--text-primary) outline-none"
+          />
+        ) : (
+          <h2
+            id={headingId}
+            onDoubleClick={onRenameSection ? () => setEditingTitle(column.title) : undefined}
+            title={
+              onRenameSection
+                ? "Drag to reorder · Double-click to rename · Right-click for actions"
+                : undefined
+            }
+            className={`truncate text-base leading-6 font-semibold text-(--text-primary) ${
+              onRenameSection ? "cursor-text" : ""
+            }`}
+          >
+            {column.title}
+          </h2>
+        )}
         <Counter count={count} />
         {onAdd && (
-          <AddButton
-            label={`New task in ${column.title}`}
-            onPress={() => onAdd(column.key, null)}
-          />
+          <div className="ml-auto flex items-center gap-0.5">
+            <AddButton
+              label={`New task in ${column.title}`}
+              onPress={() => onAdd(column.key, null)}
+            />
+          </div>
         )}
       </header>
       <Scroll
@@ -331,14 +671,21 @@ function BoardColumn({
               group={group}
               column={column}
               subgroup={subgroup}
+              reorderable={reorderable}
               isTarget={isTarget && target?.subgroupKey === subgroup.key}
               onAdd={onAdd && (() => onAdd(column.key, subgroup.key))}
               renderItem={renderItem}
             />
           ) : (
-            <ul key={subgroup.key} className="flex flex-col gap-1.5">
-              {subgroup.tasks.map((task) => renderItem(task, spot))}
-            </ul>
+            <SortableContext
+              key={subgroup.key}
+              items={subgroup.tasks.filter((t) => t.status === "todo").map((t) => `task:${t.id}`)}
+              strategy={reorderable ? verticalListSortingStrategy : noShift}
+            >
+              <ul className="flex flex-col gap-1.5">
+                {subgroup.tasks.map((task) => renderItem(task, spot))}
+              </ul>
+            </SortableContext>
           ),
         )}
         {isTarget && target?.subgroupKey === null && <DropSlot />}
@@ -347,11 +694,57 @@ function BoardColumn({
   );
 }
 
+function AddSectionColumn({ onCreate }: { onCreate: (title: string) => Promise<void> }) {
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const submit = async () => {
+    const trimmed = title.trim();
+    setAdding(false);
+    setTitle("");
+    if (trimmed) await onCreate(trimmed);
+  };
+  return (
+    <div className="flex min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col">
+      {adding ? (
+        <input
+          ref={(el) => el?.focus()}
+          aria-label="New section title"
+          placeholder="Section name…"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => void submit()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void submit();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              setAdding(false);
+              setTitle("");
+            }
+          }}
+          className="h-7 rounded-(--radius-6) border border-(--color-brand-500) bg-(--bg-surface) px-2 text-base leading-6 font-semibold text-(--text-primary) outline-none"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="flex h-7 items-center gap-1.5 rounded-(--radius-6) px-2 type-body font-medium text-(--text-tertiary) hover:bg-(--bg-hover) hover:text-(--text-primary)"
+        >
+          <Plus aria-hidden className="size-4" />
+          <span>Add section</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** A subgroup that takes drops: they set its property as well as the column's. */
 function SubgroupDrop({
   group,
   column,
   subgroup,
+  reorderable,
   isTarget,
   onAdd,
   renderItem,
@@ -359,6 +752,7 @@ function SubgroupDrop({
   group: string;
   column: Column;
   subgroup: Subgroup;
+  reorderable: boolean;
   isTarget: boolean;
   onAdd?: () => void;
   renderItem: (task: TaskRead, from: Spot) => ReactNode;
@@ -372,10 +766,15 @@ function SubgroupDrop({
         subgroup={subgroup}
         onAdd={onAdd}
       >
-        <ul className="flex flex-col gap-1.5">
-          {subgroup.tasks.map((task) => renderItem(task, spot))}
-          {isTarget && <DropSlot />}
-        </ul>
+        <SortableContext
+          items={subgroup.tasks.filter((t) => t.status === "todo").map((t) => `task:${t.id}`)}
+          strategy={reorderable ? verticalListSortingStrategy : noShift}
+        >
+          <ul className="flex flex-col gap-1.5">
+            {subgroup.tasks.map((task) => renderItem(task, spot))}
+            {isTarget && <DropSlot />}
+          </ul>
+        </SortableContext>
       </SubgroupBlock>
     </div>
   );
@@ -391,7 +790,7 @@ function DropSlot() {
   );
 }
 
-/** An open task's card that can be dragged; while it is, its own spot shows as a dashed slot. */
+/** An open task's card that can be dragged or sorted; while it is, its own spot shows as a dashed slot. */
 function DraggableTask({
   task,
   from,
@@ -401,18 +800,21 @@ function DraggableTask({
   from: Spot;
   renderCard: (containerProps: React.ComponentPropsWithRef<"li">) => ReactNode;
 }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `task:${task.id}`,
     data: { task, from },
   });
+  const { role: _role, tabIndex: _tabIndex, ...handle } = attributes;
+  const style = { transform: CSS.Translate.toString(transform), transition };
   if (isDragging) {
     return (
       <li
         ref={setNodeRef}
+        style={style}
         aria-hidden
         className="h-14 shrink-0 rounded-(--radius-8) border-[1.5px] border-dashed border-(--color-neutral-300) bg-(--bg-surface)"
       />
     );
   }
-  return renderCard({ ref: setNodeRef, ...listeners });
+  return renderCard({ ref: setNodeRef, style, ...handle, ...listeners });
 }

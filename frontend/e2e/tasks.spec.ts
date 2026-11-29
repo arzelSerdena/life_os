@@ -76,30 +76,22 @@ test("All by area splits a column by project, and subgroups collapse", async ({
   await expect(column.getByRole("button", { name: inProject.title })).toBeVisible();
 });
 
-test("Unscheduled lists undated tasks with an area, and Completed lists done ones", async ({
-  page,
-  request,
-}) => {
-  const today = await serverToday(request);
+test("Completed lists the tasks checked off", async ({ page, request }) => {
   const area = await createArea(request, unique("Home"), "ochre");
   const undated = await postTask(request, {
     life_area_id: area.id,
     title: unique("Fix the faucet"),
   });
-  const dated = await postTask(request, {
-    life_area_id: area.id,
-    title: unique("Clean the oven"),
-    due_date: addDays(today, 3),
-  });
-  const inbox = await postTask(request, { title: unique("Call the bank") });
 
-  await page.goto("/tasks/unscheduled");
-  await expect(page.getByRole("button", { name: undated.title })).toBeVisible();
-  await expect(page.getByRole("button", { name: dated.title })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: inbox.title })).toHaveCount(0);
-
+  await page.goto("/tasks/all");
+  const completed = page.waitForResponse(
+    (response) =>
+      response.request().method() !== "GET" &&
+      response.url().includes(`/api/tasks/${undated.id}`) &&
+      response.ok(),
+  );
   await page.getByRole("checkbox", { name: `Mark ${undated.title} done` }).click();
-  await expect(page.getByRole("button", { name: undated.title })).toHaveCount(0);
+  await completed;
 
   await page
     .getByRole("navigation", { name: "Finished tasks" })

@@ -1,9 +1,8 @@
 import { Folder } from "lucide-react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { QueryError } from "../../components/QueryError";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
 import { useTaskBoard } from "../../stores/taskBoardStore";
-import { PanelLink } from "../detail-panel/PanelLink";
 import { areaDataAttribute } from "../life-areas/palette";
 import { ProjectBoard } from "../projects/ProjectBoard";
 import { FilterMenu } from "./FilterMenu";
@@ -54,13 +53,12 @@ export function TasksProjectPage() {
           strokeWidth={2}
         />
         <h1 className="min-w-0 truncate type-page-title text-(--page-title)">
-          <PanelLink
-            openInPanel
-            target={{ kind: "project", id: project.id }}
-            className="type-page-title text-(--page-title)"
+          <Link
+            to={`/areas/projects/${project.id}`}
+            className="type-page-title text-(--page-title) hover:underline"
           >
             {project.title}
-          </PanelLink>
+          </Link>
         </h1>
         <span aria-hidden className="h-5 w-px shrink-0 bg-(--border-default)" />
         <SegmentSwitch
@@ -69,11 +67,17 @@ export function TasksProjectPage() {
           options={[
             { key: "priority", label: "Priority" },
             { key: "section", label: "Section" },
+            { key: "next7", label: "Next 7 days" },
           ]}
           onChange={setGroup}
         />
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <FilterMenu view="project" layout={group} lifeAreas={[]} sections={project.sections} />
+          <FilterMenu
+            view="project"
+            layout={group === "next7" ? "days" : group}
+            lifeAreas={[]}
+            sections={project.sections}
+          />
           {canAdd && <NewTaskButton spot={base} today={data.today} />}
         </div>
       </header>

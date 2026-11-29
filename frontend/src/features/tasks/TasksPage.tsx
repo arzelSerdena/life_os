@@ -17,7 +17,6 @@ import { useTasksContext } from "./TasksLayout";
 const TITLES: Record<TaskView, string> = {
   all: "All",
   today: "Today",
-  unscheduled: "Unscheduled",
   completed: "Completed",
   cancelled: "Cancelled",
 };
@@ -26,19 +25,18 @@ const TITLES: Record<TaskView, string> = {
 const EMPTY: Record<TaskView, string> = {
   all: "No tasks yet.",
   today: "All done for today.",
-  unscheduled: "No unscheduled tasks.",
   completed: "No completed tasks.",
   cancelled: "No cancelled tasks.",
 };
 
-/** One Tasks view: All, Today, Unscheduled, Completed or Cancelled. */
+/** One Tasks view: All, Today, Completed or Cancelled. */
 export function TasksPage() {
   const { view } = useParams();
   const { data, error } = useTasksContext();
   const groups = useTaskBoard((state) => state.groups);
   const setGroup = useTaskBoard((state) => state.setGroup);
   const valid = isTaskView(view);
-  const grouped = view === "all" || view === "today" || view === "unscheduled";
+  const grouped = view === "all" || view === "today";
   const group: BoardGroup = grouped ? groups[view as GroupedView] : "area";
   const filterView = valid ? view : "all";
   const filters = useViewFilters(filterView, group);
@@ -74,7 +72,7 @@ export function TasksPage() {
     : [];
 
   // Show events in non-priority views (Today and All).
-  const columns = (() => {
+  const columnsWithEvents = (() => {
     if (!data || group === "priority" || (view !== "today" && view !== "all")) return baseColumns;
     const rawEvents: OccurrenceRead[] =
       view === "today"
@@ -100,6 +98,12 @@ export function TasksPage() {
         : col;
     });
   })();
+  const columns = filters.show.emptyColumns
+    ? columnsWithEvents
+    : columnsWithEvents.filter(
+        (col) =>
+          col.subgroups.some((s) => s.tasks.length > 0) || (col.events && col.events.length > 0),
+      );
   const showFlag = finished || (group !== "priority" && filters.subgroup !== "priority");
   const onAdd = (columnKey: string, subgroupKey: string | null) =>
     data && openNewTask(spotFor(columnKey, subgroupKey, data.projects, base), data.today);
@@ -150,11 +154,6 @@ export function TasksPage() {
             (unfiltered.length === 0 ? (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
                 <p className="type-body text-(--text-secondary)">{EMPTY[view]}</p>
-                {view === "all" && (
-                  <span className="pointer-events-auto">
-                    <NewTaskButton today={data.today} />
-                  </span>
-                )}
               </div>
             ) : (
               <NoMatch onClear={clearFilters} />

@@ -171,10 +171,10 @@ export function NewRoutineModal({
                   />
                 </div>
 
-                <div className="flex flex-col border-t border-(--color-neutral-100) pt-3">
+                <div className="flex flex-col border-t border-(--border-default) pt-3">
                   <div
                     aria-hidden
-                    className="flex h-7 w-60 items-center gap-2 rounded-(--radius-6) bg-(--color-neutral-100) px-2 type-sidebar-item text-(--text-primary)"
+                    className="flex h-7 w-60 items-center gap-2 rounded-(--radius-6) bg-(--bg-hover) px-2 type-sidebar-item text-(--text-primary)"
                   >
                     <ProgressRing done={0} total={0} className="size-4" />
                     <span className={`truncate ${title.trim() ? "" : "text-(--text-disabled)"}`}>
@@ -290,13 +290,13 @@ function StepDrafts({
         <button
           type="button"
           onClick={() => setDraft("")}
-          className="flex h-8 w-full items-center gap-2 rounded-(--radius-6) px-1 type-body text-(--text-tertiary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+          className="flex h-8 w-full items-center gap-2 rounded-(--radius-6) px-1 type-body text-(--text-tertiary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
         >
           <Plus aria-hidden className="size-3.5" strokeWidth={2} />
           Add step
         </button>
       ) : (
-        <label className="flex h-8 items-center gap-2 rounded-(--radius-6) bg-(--color-neutral-100) px-1">
+        <label className="flex h-8 items-center gap-2 rounded-(--radius-6) bg-(--bg-hover) px-1">
           <Plus aria-hidden className="size-3.5 shrink-0 text-(--text-tertiary)" strokeWidth={2} />
           <input
             ref={input}
@@ -354,7 +354,7 @@ function SortableStep({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`group flex h-8 items-center gap-2 rounded-(--radius-6) px-1 hover:bg-(--color-neutral-50) ${
+      className={`group flex h-8 items-center gap-2 rounded-(--radius-6) px-1 hover:bg-(--bg-hover) ${
         isDragging ? "relative z-10 bg-(--bg-surface) shadow-(--effect-overlay)" : ""
       }`}
     >
@@ -384,7 +384,7 @@ function SortableStep({
         type="button"
         aria-label={`Remove ${step.title}`}
         onClick={onRemove}
-        className="grid size-6 shrink-0 place-items-center rounded-(--radius-6) text-(--text-tertiary) opacity-0 outline-none group-hover:opacity-100 hover:bg-(--color-neutral-200) hover:text-(--text-primary) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+        className="grid size-6 shrink-0 place-items-center rounded-(--radius-6) text-(--text-tertiary) opacity-0 outline-none group-hover:opacity-100 hover:bg-(--bg-pressed) hover:text-(--text-primary) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
       >
         <X aria-hidden className="size-3.5" />
       </button>

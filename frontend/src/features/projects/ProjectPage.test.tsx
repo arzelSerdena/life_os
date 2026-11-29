@@ -10,6 +10,7 @@ const career = lifeArea({ id: 1, title: "Career", color: "blue" });
 const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
   id: 7,
   life_area_id: 1,
+  parent_project_id: null,
   title: "Resume & portfolio",
   notes: null,
   start_date: "2026-10-20",
@@ -19,6 +20,7 @@ const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
   cancelled_at: null,
   archived_at: null,
   sort_order: 0,
+  metrics_enabled: false,
   created_at: "2026-10-20T00:00:00Z",
   updated_at: "2026-10-20T00:00:00Z",
   sections: [{ id: 3, project_id: 7, title: "Resume", sort_order: 0 }],
@@ -29,6 +31,7 @@ const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
 
 let page: ProjectPageRead;
 let posts: string[];
+let deletes: string[];
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -39,6 +42,7 @@ function json(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   posts = [];
+  deletes = [];
   page = emptyProjectPage(career, project(), { pace: 26 / 41, pace_status: "on_pace" });
   vi.stubGlobal(
     "fetch",
@@ -47,6 +51,10 @@ beforeEach(() => {
       if (request.method === "POST") {
         posts.push(url.pathname);
         return json({ title: "Portfolio", id: 4, project_id: 7, sort_order: 1 }, 201);
+      }
+      if (request.method === "DELETE") {
+        deletes.push(url.pathname);
+        return new Response(null, { status: 204 });
       }
       switch (url.pathname) {
         case "/api/life-areas":
@@ -57,6 +65,14 @@ beforeEach(() => {
           return json(page.project);
         case "/api/projects/7/page":
           return json(page);
+        case "/api/days":
+          return json({
+            start: "2026-11-14",
+            days: [
+              { day: "2026-11-14", events: [], routine_steps: [] },
+              { day: "2026-11-15", events: [], routine_steps: [] },
+            ],
+          });
         default:
           return json([]);
       }
@@ -86,7 +102,7 @@ test("a project with no due date says when it started", async () => {
   renderApp("/areas/projects/7");
 
   expect(await screen.findByText("Started Nov 14 · no due date")).toBeInTheDocument();
-  expect(screen.getByText("No metrics yet.")).toBeInTheDocument();
+  expect(screen.getByText("No sub-projects yet.")).toBeInTheDocument();
   expect(screen.getByText("No tasks yet.")).toBeInTheDocument();
   // The Routines card shows only while the project owns steps.
   expect(screen.queryByRole("heading", { name: "Routines" })).not.toBeInTheDocument();
@@ -144,4 +160,33 @@ test("Add › Section creates a section in the project", async () => {
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: "New section" })).not.toBeInTheDocument(),
   );
+});
+
+test("Board section menu deletes a section after confirmation", async () => {
+  const user = userEvent.setup();
+  renderApp("/areas/projects/7");
+
+  await user.click(await screen.findByRole("radio", { name: "Board" }));
+  await user.click(await screen.findByRole("radio", { name: "Section" }));
+  await user.pointer({
+    keys: "[MouseRight]",
+    target: await screen.findByRole("heading", { name: "Resume" }),
+  });
+  await user.click(await screen.findByRole("menuitem", { name: "Delete section" }));
+
+  const dialog = await screen.findByRole("alertdialog", { name: /Delete “Resume”/ });
+  await user.click(within(dialog).getByRole("button", { name: "Delete section" }));
+
+  await waitFor(() => expect(deletes).toEqual(["/api/sections/3"]));
+});
+
+test("Board Next 7 days view shows No date and day columns", async () => {
+  const user = userEvent.setup();
+  renderApp("/areas/projects/7?view=board");
+
+  await user.click(await screen.findByRole("radio", { name: "Next 7 days" }));
+
+  expect(await screen.findByRole("heading", { name: "No date" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Tomorrow" })).toBeInTheDocument();
 });

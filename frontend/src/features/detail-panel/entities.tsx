@@ -105,6 +105,7 @@ import { OwnerCrumb, SectionCrumb } from "../pickers/OwnerPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { projectPath } from "../projects/paths";
 import { formatTime, useTimeFormat } from "../tasks/format";
+import { parseSubtaskLines } from "../tasks/newTask";
 import {
   Chip,
   chipClass,
@@ -676,6 +677,11 @@ function Subtasks({ task }: { task: TaskRead }) {
       { onSuccess: () => setDraft("") },
     );
   };
+  const addLines = async (lines: string[]) => {
+    for (const title of lines) {
+      await create.mutateAsync({ path: { task_id: task.id }, body: { title } });
+    }
+  };
   return (
     <section aria-label="Subtasks" className="mt-1">
       <div className="mb-0.5 flex h-6 items-center gap-1.5">
@@ -731,6 +737,16 @@ function Subtasks({ task }: { task: TaskRead }) {
         maxLength={200}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData("text/plain");
+          if (!/\r?\n/.test(text)) return;
+          const lines = parseSubtaskLines(text);
+          if (lines.length === 0) return;
+          event.preventDefault();
+          const current = draft.trim();
+          setDraft("");
+          void addLines(current ? [current, ...lines] : lines);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") add();
           if (event.key === "Escape" && draft) {
@@ -989,7 +1005,7 @@ const DIRECTIONS = [
 function MetricPanel({ id }: { id: number }) {
   const query = useQuery(getMetricOptions({ path: { metric_id: id } }));
   const metric = query.data;
-  const owner = useOwnerCrumbs("metric", metric);
+  const owner = useOwnerCrumbs("metric", metric ? { ...metric, project_id: null } : undefined);
   const area = owner.area;
   const update = useMutation(updateMetricMutation());
   const saveNotes = useNotesSave();

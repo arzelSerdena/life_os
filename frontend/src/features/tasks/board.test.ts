@@ -36,16 +36,14 @@ test("Today holds open tasks placed today and overdue ones, nothing else", () =>
   );
 });
 
-test("Unscheduled needs a life area and neither date; tasks with no area stay out", () => {
+test("sidebarCounts counts open tasks for all, inbox, and today", () => {
   const undated = task({ life_area_id: 1 });
   const dueOnly = task({ life_area_id: 1, due_date: "2026-11-20" });
   const inbox = task({});
-  expect(tasksForView("unscheduled", [undated, dueOnly, inbox], TODAY)).toEqual([undated]);
   expect(sidebarCounts([undated, dueOnly, inbox], TODAY)).toEqual({
     all: 3,
     inbox: 3, // undated and dueOnly have no scheduled date, so they still need sorting
     today: 0,
-    unscheduled: 1,
   });
 });
 
@@ -94,11 +92,7 @@ test("Today puts overdue tasks in a red Overdue subgroup at the top of their col
   ]);
 });
 
-test("Unscheduled by area has no No area column; Completed has no subgroups", () => {
-  expect(buildColumns("unscheduled", "area", [], context).map((c) => c.title)).toEqual([
-    "Career",
-    "Finance",
-  ]);
+test("Completed has no subgroups", () => {
   const done = task({ status: "done", life_area_id: 2, completed_at: "2026-11-12T09:00:00Z" });
   const columns = buildColumns("completed", "priority", [done], context);
   expect(columns.map((c) => c.title)).toEqual(["No area", "Career", "Finance"]);

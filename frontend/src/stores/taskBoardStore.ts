@@ -5,7 +5,7 @@ import type { BoardGroup } from "../features/tasks/board";
 import type { FilterView, StoredFilters } from "../features/tasks/filters";
 
 /** The views with a Priority | Area switch. */
-export type GroupedView = "all" | "today" | "unscheduled";
+export type GroupedView = "all" | "today";
 
 export type InboxPanel = "areas" | "calendar" | "priority";
 
@@ -30,7 +30,7 @@ type TaskBoardState = {
 export const useTaskBoard = create<TaskBoardState>()(
   persist(
     (set) => ({
-      groups: { all: "priority", today: "priority", unscheduled: "priority" },
+      groups: { all: "priority", today: "priority" },
       projectGroup: "priority",
       collapsed: [],
       inboxPanel: "areas",

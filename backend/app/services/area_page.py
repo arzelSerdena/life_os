@@ -130,6 +130,8 @@ class ProjectPage(AreaPage):
     project item is the project itself, for the timeline."""
 
     project: Project | None = None
+    parent_project: Project | None = None
+    sub_projects: list[ProjectItem] = field(default_factory=list)
     pace: float | None = None  # share of the project's time that has passed, 0 to 1
     pace_status: str | None = None  # ahead, behind or on_pace
 
@@ -166,6 +168,17 @@ def get_project_page(session: Session, project_id: int, period: str, day: date) 
     _fill(session, page, owner, metrics)
     item = _project_item(session, project)
     page.projects = [item]
+    page.parent_project = (
+        get_project(session, project.parent_project_id)
+        if project.parent_project_id is not None
+        else None
+    )
+    sub_rows = session.scalars(
+        select(Project)
+        .where(Project.parent_project_id == project.id, Project.archived_at.is_(None))
+        .order_by(Project.sort_order, Project.id)
+    ).all()
+    page.sub_projects = [_project_item(session, sub) for sub in sub_rows]
     page.pace = project_pace(project, item.start, today)
     page.pace_status = pace_status(item.done, item.total, page.pace)
     return page

@@ -1,5 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
-import { CalendarDays, ChartLine, Flag, Folder, Repeat } from "lucide-react";
+import {
+  CalendarDays,
+  ChartLine,
+  ChevronDown,
+  ChevronRight,
+  Flag,
+  Folder,
+  Repeat,
+} from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { completeTaskMutation } from "../../../client/@tanstack/react-query.gen";
 import type { AreaPageRead, OccurrenceRead, TaskRead } from "../../../client/types.gen";
@@ -173,7 +181,7 @@ export function TasksCard({ page, place }: { page: AreaPageRead; place?: TaskPla
             onClick={() => setSelected(tab.id)}
             className={`-mb-px flex h-11 items-center gap-1.5 border-b-2 px-2 type-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
               tab.id === selected
-                ? "border-(--color-neutral-900) text-(--text-primary)"
+                ? "border-(--text-primary) text-(--text-primary)"
                 : "border-transparent text-(--text-secondary) hover:text-(--text-primary)"
             }`}
           >
@@ -202,7 +210,7 @@ export function TasksCard({ page, place }: { page: AreaPageRead; place?: TaskPla
                 {row.icon ?? (
                   <span
                     aria-hidden
-                    className="size-4 shrink-0 rounded-[4px] border-2 border-(--color-neutral-300)"
+                    className="size-4 shrink-0 rounded-[4px] border-2 border-(--border-strong)"
                   />
                 )}
                 <PanelLink
@@ -374,11 +382,49 @@ export function AgendaCard({ page, place }: { page: AreaPageRead; place?: TaskPl
             })}
           </DayGroup>
         ))}
-        {!range && <p className="px-2 type-meta text-(--text-tertiary)">This period is over.</p>}
-        {range && days.length === 0 && page.overdue_tasks.length === 0 && (
-          <p className="px-2 type-meta text-(--text-tertiary)">Nothing scheduled.</p>
+        {page.unscheduled_tasks.length > 0 && (
+          <CollapsibleNoDateGroup count={page.unscheduled_tasks.length}>
+            {page.unscheduled_tasks.map((task) => (
+              <TaskItem
+                key={`u${task.id}`}
+                task={task}
+                note={taskNote(task)}
+                onDone={() => complete.mutate({ path: { task_id: task.id } })}
+              />
+            ))}
+          </CollapsibleNoDateGroup>
         )}
+        {!range && <p className="px-2 type-meta text-(--text-tertiary)">This period is over.</p>}
+        {range &&
+          days.length === 0 &&
+          page.overdue_tasks.length === 0 &&
+          page.unscheduled_tasks.length === 0 && (
+            <p className="px-2 type-meta text-(--text-tertiary)">Nothing scheduled.</p>
+          )}
       </div>
+    </section>
+  );
+}
+
+function CollapsibleNoDateGroup({ count, children }: { count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-7 items-center gap-1.5 rounded-(--radius-6) px-2 text-left type-label text-(--text-tertiary) hover:bg-(--bg-hover) hover:text-(--text-primary)"
+      >
+        {open ? (
+          <ChevronDown aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+        ) : (
+          <ChevronRight aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+        )}
+        <span>No date</span>
+        <Counter count={count} />
+      </button>
+      {open && <ul className="flex flex-col pt-1">{children}</ul>}
     </section>
   );
 }

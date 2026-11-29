@@ -143,7 +143,7 @@ def test_effort_counts_done_tasks_by_area_in_both_periods(
 
 def test_only_active_area_owned_metrics_are_outcomes(client: TestClient, session: Session) -> None:
     career = make_life_area(session, "Career")
-    project = make_project(session, career)
+    project = make_project(session, career, metrics_enabled=True)
     metric(session, career, "Applications")
     metric(session, career, "Portfolio pieces", project_id=project.id)
     metric(session, career, "Old", archived_at=noon(TODAY))

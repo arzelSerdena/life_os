@@ -9,6 +9,16 @@ default:
 # Build the frontend, apply migrations and run the app at http://127.0.0.1:8000
 app port="8000": build migrate (serve port)
 
+# Build the frontend, apply migrations and open in a standalone Chrome/Edge app window
+launch port="8000": build migrate (open-window port) (serve port)
+
+# Run the app from the last build and open in a standalone Chrome/Edge app window
+serve-window port="8000": (open-window port) (serve port)
+
+[private]
+open-window port="8000":
+    -Start-Process powershell.exe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Start-Sleep -Milliseconds 1200; $b = if (Test-Path \"C:\Program Files\Google\Chrome\Application\chrome.exe\") { \"C:\Program Files\Google\Chrome\Application\chrome.exe\" } elseif (Test-Path \"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\") { \"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\" } else { \"msedge.exe\" }; Start-Process $b -ArgumentList \"--app=http://127.0.0.1:{{port}}\"' -WindowStyle Hidden
+
 # Seed an isolated demo database at backend/data/demo.db
 [working-directory: 'backend']
 seed-demo:

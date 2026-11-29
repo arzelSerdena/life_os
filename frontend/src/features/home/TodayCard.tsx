@@ -273,7 +273,7 @@ export function Group({
 export { Counter };
 
 const ROW_BUTTON =
-  "inline-flex h-6 items-center gap-1 rounded-[5px] border border-(--border-default) bg-(--bg-surface) px-1.5 text-xs font-medium text-(--text-secondary) outline-none hover:border-(--color-neutral-300) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)";
+  "inline-flex h-6 items-center gap-1 rounded-[5px] border border-(--border-default) bg-(--bg-surface) px-1.5 text-xs font-medium text-(--text-secondary) outline-none hover:border-(--border-strong) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)";
 
 /** Tomorrow and Pick date on an open task. They move the date that puts it on today: the
  * scheduled date, or, for an overdue task, the due date (and its scheduled date with it). */

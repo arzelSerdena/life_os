@@ -109,7 +109,7 @@ export function TaskCard({
         <PanelLink
           stretched
           target={{ kind: "task", id: task.id }}
-          className={`line-clamp-2 flex-1 type-card-title ${
+          className={`flex-1 type-card-title ${
             done || cancelled ? "text-(--text-tertiary) line-through" : "text-(--text-primary)"
           }`}
         >

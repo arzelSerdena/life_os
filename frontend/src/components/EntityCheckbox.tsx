@@ -50,12 +50,12 @@ export function EntityCheckbox({
   const colors = checked
     ? tone === "area"
       ? "border-(--checkbox-area-done) bg-(--checkbox-area-done)"
-      : "border-(--color-neutral-300) bg-(--color-neutral-300)"
+      : "border-(--checkbox-neutral-done) bg-(--checkbox-neutral-done)"
     : cancelled
-      ? "border-(--color-neutral-300)"
+      ? "border-(--border-strong)"
       : tone === "area"
         ? "border-(--checkbox-area-todo)"
-        : "border-(--color-neutral-400)";
+        : "border-(--checkbox-neutral-todo)";
 
   return (
     <label

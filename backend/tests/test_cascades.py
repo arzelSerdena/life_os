@@ -56,9 +56,10 @@ def fill(session: Session, area: LifeArea, project: Project | None = None) -> di
         "future_series": Event(
             title="Retro", start_date=TODAY + timedelta(days=7), rrule="FREQ=WEEKLY", **owner
         ),
-        "metric": Metric(title="Hours", aggregation="sum", **owner),
         "step": RoutineStep(routine_id=routine.id, title="Stretch", starts_on=TODAY, **owner),
     }
+    if project is None:
+        items["metric"] = Metric(title="Hours", aggregation="sum", life_area_id=area.id)
     add(session, RoutineSchedule(routine_id=routine.id, starts_on=TODAY), *items.values())
     items["subtask"] = Subtask(task_id=items["open_task"].id, title="Outline")
     add(session, items["subtask"])
@@ -110,7 +111,6 @@ def test_an_area_archive_lists_each_project_once_with_its_contents(
     assert [(count["of"], count["count"]) for count in row["counts"]] == [
         ("tasks", 2),
         ("events", 4),
-        ("metrics", 1),
         ("templates", 1),
         ("routine_steps", 1),
     ]
@@ -172,7 +172,6 @@ def test_completing_a_project_previews_and_applies_its_cascade(
         "archived": [
             ("task_template", "Weekly review"),
             ("routine_step", "Stretch"),
-            ("metric", "Hours"),
         ],
     }
     rows = {row["title"]: row for group in preview.json()["groups"] for row in group["rows"]}
@@ -194,7 +193,7 @@ def test_completing_a_project_previews_and_applies_its_cascade(
     assert fresh(session, items["past_event"]).cancelled_at is None
     assert fresh(session, items["running_series"]).repeat_ends_on == TODAY - timedelta(days=1)
     assert fresh(session, items["future_series"]).cancelled_at is not None
-    for key in ("template", "metric", "step"):
+    for key in ("template", "step"):
         assert fresh(session, items[key]).archived_at is not None
 
     assert client.post(f"/api/undo/{body['batch_id']}").status_code == 200
@@ -203,7 +202,7 @@ def test_completing_a_project_previews_and_applies_its_cascade(
     assert (restored.status, restored.completed_at) == ("active", None)
     assert fresh(session, items["open_task"]).status == "todo"
     assert fresh(session, items["running_series"]).repeat_ends_on is None
-    assert fresh(session, items["metric"]).archived_at is None
+    assert fresh(session, items["template"]).archived_at is None
 
 
 def test_cancelling_a_project_sets_its_cancelled_time(client: TestClient, session: Session) -> None:
@@ -234,12 +233,12 @@ def test_archiving_and_restoring_a_project(client: TestClient, session: Session)
     preview = client.get(f"/api/projects/{project.id}/preview", params={"action": "archive"})
     assert [group["effect"] for group in preview.json()["groups"]] == ["archived"]
     client.post(f"/api/projects/{project.id}/archive")
-    assert fresh(session, items["metric"]).archived_at is not None
+    assert fresh(session, items["template"]).archived_at is not None
 
     body = client.post(f"/api/projects/{project.id}/unarchive").json()
 
     assert body["project"]["archived_at"] is None
-    assert fresh(session, items["metric"]).archived_at is None
+    assert fresh(session, items["template"]).archived_at is None
     assert fresh(session, items["open_task"]).archived_at is None
 
 

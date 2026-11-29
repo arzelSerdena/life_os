@@ -18,8 +18,16 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Folder, GripVertical, Pause, Plus } from "lucide-react";
-import { type ComponentProps, type ReactNode, useRef, useState } from "react";
+import {
+  Archive,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  GripVertical,
+  Pause,
+  Plus,
+} from "lucide-react";
+import { type ComponentProps, Fragment, type ReactNode, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import {
   getRoutinesHistoryOptions,
@@ -40,6 +48,7 @@ import type {
 } from "../../client/types.gen";
 import { IconButton } from "../../components/IconButton";
 import { SIDEBAR_ROW, Sidebar, SidebarLink } from "../../components/Sidebar";
+import { useSidebarStore } from "../../stores/sidebarStore";
 import { NewProjectModal } from "../projects/NewProjectModal";
 import { projectPath } from "../projects/paths";
 import { NewRoutineModal } from "../routines/NewRoutineModal";
@@ -90,6 +99,15 @@ export function AreasLayout() {
         a.id - b.id,
     );
   const colorOf = (lifeAreaId: number) => activeAreas.find((area) => area.id === lifeAreaId)?.color;
+  const topProjects = activeProjects.filter(
+    (p) =>
+      p.parent_project_id === null ||
+      !activeProjects.some((parent) => parent.id === p.parent_project_id),
+  );
+  const childrenOf = (parentId: number) =>
+    activeProjects.filter((p) => p.parent_project_id === parentId);
+  const collapsedProjects = useSidebarStore((state) => state.collapsedProjects);
+  const toggleProjectCollapsed = useSidebarStore((state) => state.toggleProjectCollapsed);
 
   const onReorderAreas = (order: number[]) => {
     const byId = new Map(activeAreas.map((area) => [area.id, area]));
@@ -187,22 +205,74 @@ export function AreasLayout() {
         </div>
         <SortableSidebarNav
           label="Projects"
-          items={activeProjects}
+          items={topProjects}
           dropSpotTestId="project-drop-spot"
-          onReorder={onReorderProjects}
+          onReorder={(ids) => {
+            const childIds = activeProjects.filter((p) => !ids.includes(p.id)).map((p) => p.id);
+            onReorderProjects([...ids, ...childIds]);
+          }}
           to={(project) => projectPath(project.id)}
           menuItem={(project) => ({ kind: "project", id: project.id })}
-          renderContent={(project) => (
-            <>
-              <Folder
-                aria-hidden
-                data-area={areaDataAttribute(colorOf(project.life_area_id))}
-                className="size-4 shrink-0 text-(--area-solid)"
-                strokeWidth={2}
-              />
-              <span className="truncate">{project.title}</span>
-            </>
-          )}
+          renderContent={(project) => {
+            const children = childrenOf(project.id);
+            const isCollapsed = collapsedProjects.includes(project.id);
+            return (
+              <>
+                <Folder
+                  aria-hidden
+                  data-area={areaDataAttribute(colorOf(project.life_area_id))}
+                  className="size-4 shrink-0 text-(--area-solid)"
+                  strokeWidth={2}
+                />
+                <span className="flex-1 truncate">{project.title}</span>
+                {children.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={
+                      isCollapsed ? `Expand ${project.title}` : `Collapse ${project.title}`
+                    }
+                    aria-expanded={!isCollapsed}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleProjectCollapsed(project.id);
+                    }}
+                    className="-mr-1 grid size-5 shrink-0 place-items-center rounded-(--radius-4) text-(--text-tertiary) hover:bg-(--bg-pressed) hover:text-(--text-primary)"
+                  >
+                    {isCollapsed ? (
+                      <ChevronRight aria-hidden className="size-3.5" strokeWidth={2} />
+                    ) : (
+                      <ChevronDown aria-hidden className="size-3.5" strokeWidth={2} />
+                    )}
+                  </button>
+                )}
+              </>
+            );
+          }}
+          renderChildren={(project) => {
+            const children = childrenOf(project.id);
+            const isCollapsed = collapsedProjects.includes(project.id);
+            if (children.length === 0 || isCollapsed) return null;
+            return (
+              <div className="ml-4 flex flex-col gap-(--sidebar-item-gap)">
+                {children.map((child) => (
+                  <SidebarLink
+                    key={child.id}
+                    to={projectPath(child.id)}
+                    item={{ kind: "project", id: child.id }}
+                  >
+                    <Folder
+                      aria-hidden
+                      data-area={areaDataAttribute(colorOf(child.life_area_id))}
+                      className="size-4 shrink-0 text-(--area-solid)"
+                      strokeWidth={2}
+                    />
+                    <span className="truncate">{child.title}</span>
+                  </SidebarLink>
+                ))}
+              </div>
+            );
+          }}
         >
           {projects.isSuccess && activeProjects.length === 0 && (
             <p className="px-2 py-1 type-meta text-(--text-secondary)">No projects yet.</p>
@@ -333,6 +403,7 @@ type SortableSidebarNavProps<T extends { id: number }> = {
   to: (item: T) => string;
   menuItem: (item: T) => SidebarMenuItem;
   renderContent: (item: T) => ReactNode;
+  renderChildren?: (item: T) => ReactNode;
   children?: ReactNode;
 };
 
@@ -345,6 +416,7 @@ function SortableSidebarNav<T extends { id: number }>({
   to,
   menuItem,
   renderContent,
+  renderChildren,
   children,
 }: SortableSidebarNavProps<T>) {
   const [dragging, setDragging] = useState<number | null>(null);
@@ -396,15 +468,17 @@ function SortableSidebarNav<T extends { id: number }>({
           strategy={verticalListSortingStrategy}
         >
           {items.map((item) => (
-            <SortableSidebarRow
-              key={item.id}
-              id={item.id}
-              to={to(item)}
-              menuItem={menuItem(item)}
-              dropSpotTestId={dropSpotTestId}
-            >
-              {renderContent(item)}
-            </SortableSidebarRow>
+            <Fragment key={item.id}>
+              <SortableSidebarRow
+                id={item.id}
+                to={to(item)}
+                menuItem={menuItem(item)}
+                dropSpotTestId={dropSpotTestId}
+              >
+                {renderContent(item)}
+              </SortableSidebarRow>
+              {renderChildren?.(item)}
+            </Fragment>
           ))}
         </SortableContext>
         <DragOverlay dropAnimation={null}>

@@ -1,8 +1,72 @@
 # Life OS — Log
 
+## 2026-11-29
+
+**Done**
+
+- Shipped the Nov 26–27 sub-projects, project-metrics toggle and board UX work (`feat/sub-projects-and-board-ux`), after fixing what kept it from passing CI: `ProjectPage` now declares `parent_project` and `sub_projects`; `ProjectUpdate` no longer declares `metrics_enabled` twice and `SectionUpdate` drops a stray one; the area page and overview tests again prove a project's metric isn't listed as the area's own; `NewProject.test.tsx` expects `parent_project_id`; the metric e2e enables metrics on its project; and the Unscheduled e2e (that view is gone) now covers only Completed.
+- Designed and documented the 4-slice implementation plan for **Blocks** in `docs/BLOCKS_PLAN.md` (reusable Block Templates with 1-level multi-child nesting, Reusable Block Steps & Named Duration Presets, recurring schedules/pauses, same-day time shifting, fixed-time event anchoring, all-views container projection, and Pomodoro Timer + Document PiP always-on-top widget).
+
+**Next**
+
+- Implement **Slice 1** (`feat/blocks-core`): SQLite schema/models/migration, CRUD/nesting/schedule services & API, and Plan → Blocks library UI (`/areas/blocks`, `/areas/blocks/:blockId`).
+- Continue with **Slice 2** (Block Instances, slot filling, Day/Calendar views), **Slice 3** (All-views container projection), and **Slice 4** (Timer, Alarms & Document PiP widget).
+- Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
+
+## 2026-11-27
+
+**Done**
+
+- Implemented all 9 **Frictions** (`#71`, `#75`) and **UI** (`#66`, `#70`, `#72`, `#73`, `#74`, `#76`, `#78`) feedback items from the Life OS App board:
+  - **Backend Section Reorder (`backend/app/schemas/project.py`, `backend/app/services/projects.py`, `backend/app/routers/projects.py`, `#71`):** Added `SectionReorder` and `POST /projects/{project_id}/sections/reorder`, plus unit tests in `backend/tests/test_projects.py`, and regenerated the frontend OpenAPI client (`just api`).
+  - **Tasks Sidebar & Navigation (`TasksLayout.tsx`, `TasksProjectsBoardPage.tsx`, `TasksProjectPage.tsx`, `Sidebar.tsx`, `App.tsx`, `#70`, `#72`, `#73`, `#76`):** Added open-task counts to project rows in the Tasks sidebar (switching to a collapse/expand chevron on hover for parent projects), made `PROJECTS` clickable to open `/tasks/projects` (top-level projects board with subproject tasks rolled in, no tab options), removed the `Unscheduled` board view (`board.ts`, `filters.ts`, `taskBoardStore.ts`, `sidebarStore.ts`, `commands.ts`, `CommandPalette.tsx`, `TasksPage.tsx`), and linked the project header in `/tasks/projects/:projectId` to `/areas/projects/:projectId`.
+  - **Board & Column UX (`ProjectBoard.tsx`, `TaskBoard.tsx`, `#71`, `#74`, `#75`, `#78`):** Updated board column sizing to `5.25` columns (`min-w-[200px]`), replaced the `⋯` column action button with a right-click context menu on section headers, added horizontal drag-to-reorder for sections, and added a trailing `+ Add section` column/input.
+  - **Side Panel Animation (`DetailPanel.tsx`, `index.css`, `#66`):** Added a `160ms` slide-in/fade animation (`detail-panel-in`) with `prefers-reduced-motion` support.
+
+- Resolved all 11 active **Bugs** and **Friction** items from the Life OS App feedback board (`#42`, `#48`, `#50`, `#52`, `#53`, `#56`, `#58`, `#59`, `#61`, `#64`, `#65`):
+  - **Manual Board Sorting (`backend/app/schemas/task.py`, `backend/app/services/tasks.py`, `TaskBoard.tsx`, `ProjectBoard.tsx`, `#56`):** Extended `TaskReorder` with optional `day` and `project_id` scopes, updated `list_tasks` ordering to respect `Task.sort_order` first, enabled `@dnd-kit/sortable` reordering inside `ProjectBoard` columns/subgroups, and fixed `TaskBoard` same-column reordering for multi-date views.
+  - **Column Plus Button Focus Ring (`TaskBoard.tsx`, `#59`):** Blurred `AddButton` on pointer press so returning focus after submitting a new task with `Enter` doesn't leave an accent focus ring.
+  - **Sort Menu Verification (`filters.ts`, `#65`):** Audited and verified all sort options (`manual`, `priority`, `date`, `due`, `created`) across board views.
+  - **Empty Board Overlays (`TasksPage.tsx`, `ProjectBoard.tsx`, `#42`):** Removed the centered floating add-task buttons from empty board screens.
+  - **Editable Section Names (`ProjectBoard.tsx`, `#48`):** Added "Rename section" to the section column `⋯` dropdown and double-click inline editing wired to `updateSectionMutation`.
+  - **Hide Empty Columns & Filter Labels (`filters.ts`, `TasksPage.tsx`, `ProjectBoard.tsx`, `#50`, `#64`):** Renamed `"Date"` sort label to `"Scheduled date"` and added the `"Empty columns"` toggle under `FilterMenu` → **Show** to hide empty columns.
+  - **No-Date Items in Agenda Panels (`TasksAndAgenda.tsx`, `CalendarPanel.tsx`, `CalendarPage.tsx`, `#52`):** Added a collapsible **"No date"** section at the bottom of both the Area/Project Agenda card and the Calendar Agenda panel.
+  - **Nested Subprojects & Projects `+` Button (`sidebarStore.ts`, `TasksLayout.tsx`, `AreasLayout.tsx`, `#53`, `#58`):** Nested child subprojects (`parent_project_id`) under their parent project with a persisted collapse/expand chevron in both sidebars, and added the `+` New project button next to the `Projects` header in `TasksLayout`.
+  - **Card Title Wrapping (`TaskCard.tsx`, `#61`):** Removed `line-clamp-2` so card titles wrap without truncation.
+  - **Verified:** Backend `uv run pytest` (603 passed), `uv run pyright` on modified files (0 errors), `pnpm format`, `pnpm typecheck`, and `pnpm test` (320/321 passed; 1 pre-existing failure in `NewProject.test.tsx`).
+
+- Created/updated custom workspace skill `feedback-triage` under `.agents/skills/feedback-triage/SKILL.md`:
+  - Queries user feedback items across the renamed sections (`Bugs`, `Frictions`, `UI`, `Features`, `Modules`) directly from the SQLite database under **Career → Life OS App** (Project ID `7`).
+  - Explicitly reads attached task Markdown notes (`t.notes`) and subtasks in full for additional context before presenting items or running `/grill-me` / `/plan`.
+  - Documents status updating flow upon resolution.
+
+**Next**
+
+- Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
+
 ## 2026-11-26
 
 **Done**
+
+- Added 1-level **Sub-projects** (`parent_project_id` on `projects`) and removed **Metrics** from projects:
+  - **Database & Migration (`app/models/project.py`, `app/models/metric.py`, `fa728afd4e0b_add_sub_projects_and_remove_project_metrics.py`):** Added self-referential `parent_project_id` with `(parent_project_id, life_area_id)` composite FK (`ON UPDATE CASCADE`) and `no_self_parent` CHECK constraint; deleted any existing project-owned metrics and dropped `metrics.project_id` (preserving `sqlite_autoincrement`).
+  - **Backend (`app/schemas/*`, `app/services/*`, `app/routers/*`):** Enforced 1-level sub-project nesting, cascaded finish/cancel/archive/delete from parent projects to sub-projects, added `parent_project` and `sub_projects` to `ProjectPageRead`, and removed `project_id` from metrics APIs.
+  - **Frontend (`ProjectPage.tsx`, `SideCards.tsx`, `entities.tsx`, `src/client/*`):** Regenerated the API client (`just api`), removed the Metrics card and `"Add metric"` option from `ProjectPage`, and added the **Sub-projects** card on top-level project pages.
+  - **Optional Project Metrics (`ec9a67bd7012_restore_project_metrics_with_toggle.py`, `app/models/project.py`, `app/models/metric.py`, `ProjectPage.tsx`):** Restored `metrics.project_id` and added `projects.metrics_enabled` (boolean, default `False`), enforcing that sub-projects cannot enable metrics (`no_subproject_metrics` CHECK + `422`), projects with metrics cannot disable them (`409 Conflict`), and `ProjectPage` only shows the Metrics card and `"Add metric"` when `metrics_enabled` is `true`.
+
+- Imported 36 recurring annual birthday and anniversary events into the **Relationships** life area (ID 8) from user-provided `.ics` export (`Birthdays/Important Days_*.ics`):
+  - Parsed all 36 `VEVENT` entries with yearly recurrence (`RRULE: FREQ=YEARLY`), clean titles, and start dates.
+  - Inserted events via `app.services.events.create_event` into the database linked to the active `Relationships` life area.
+  - Verified expansion of all 36 occurrences across 2026 with `app.services.events.list_occurrences`.
+
+- App branding & desktop shortcut icon assets:
+  - Processed Choice 1 ("The Prism Orbit") into multi-resolution `.ico` (16–256 px) and high-resolution 512×512 PNG assets under `design/icons/` and `frontend/public/` (`favicon.ico`, `icon-512.png`, `icon-192.png`).
+  - Added favicon and apple-touch-icon links to `frontend/index.html` and verified production build with `just build`.
+  - Added `scripts/create_desktop_shortcut.ps1` and created/updated the `Life OS` desktop shortcut on `C:\Users\arzel\Desktop\Life OS.lnk` with the new `.ico` icon and background startup command.
+
+- One-command standalone app window launch (`justfile`):
+  - Added `launch` (builds frontend, applies migrations, launches browser app window, and starts uvicorn) and `serve-window` (launches browser app window and runs uvicorn from existing build) to `justfile`.
+  - Automatically targets Chrome or Microsoft Edge in standalone `--app` window mode after background server initialization.
 
 - Full test suite alignment & Calendar Inbox drag restoration:
   - **Calendar Inbox drag (`CalendarPanel.tsx`, `CalendarPage.tsx`):** Restored `Draggable` and `onDragStart` wiring on `InboxPanel` so undated/unscheduled tasks can be dragged directly onto FullCalendar days (Week/Month) and Linear calendar rows (Quarter/Year).
@@ -360,3 +424,17 @@
 **Next**
 
 - The other open notes in `docs/FEEDBACK.md`: metrics (#3 archive, #6 add a log, #7 edit every field), #8 ask before discarding a pop-up's edits, #4 drag areas and projects in the Plan sidebar.
+
+## 2026-11-26
+
+**Done**
+
+- Fixed dark theme gaps across the frontend (`FEEDBACK.md` #12):
+  - Added `color-scheme: dark;` under `[data-theme="dark"]` in `frontend/src/styles/heroui-theme.css`.
+  - Replaced hardcoded light/primitive colors (`bg-white`, `bg-neutral-*`, `hover:bg-neutral-*`, `border-neutral-*`, `--color-neutral-50/100/200/300/600/900`, `--color-brand-50/100/200`, `text-brand-700`) with semantic theme tokens (`--bg-hover`, `--bg-pressed`, `--border-default`, `--border-strong`, `--text-primary`, `--text-secondary`, `--accent-subtle`, `--accent-soft`, `--accent-text`, `--switch-active-bg`, `--switch-active-text`, `--counter-bg`, `--checkbox-neutral-done`) across `NewRoutineModal.tsx`, `NewTaskModal.tsx`, `NewMetricModal.tsx`, `ConfirmDialog.tsx`, `deleteDialogs.tsx`, `CommandPalette.tsx`, `ArchivePage.tsx`, `AreasOverviewPage.tsx`, `TasksAndAgenda.tsx`, `MetricChart.tsx`, `RoutineHeader.tsx`, `RestoreDialog.tsx`, `InboxPage.tsx`, `chips.tsx`, `DatePicker.tsx`, `EntityCheckbox.tsx`, `RoutinesPage.tsx`, and `CalendarHeader.tsx`.
+- Added section deletion on the Project Board (`FEEDBACK.md` #11): section columns in `frontend/src/features/projects/ProjectBoard.tsx` now have a `⋯` menu with **Delete section**, backed by `ConfirmDialog` and `deleteSectionMutation` (moving any tasks in the section to **No section**).
+- Verified with `pnpm typecheck`, `pnpm format`, `pnpm test` (42 files, 318 tests), and `pnpm build`.
+
+**Next**
+
+- Continue daily use with `just app` and triage any remaining items in `docs/FEEDBACK.md` (#1, #2).

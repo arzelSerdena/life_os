@@ -91,7 +91,7 @@ def test_contents_count_what_an_archive_would_affect(client: TestClient, session
 
 def test_metrics_are_the_areas_own(client: TestClient, session: Session) -> None:
     area = make_life_area(session, "Career")
-    project = make_project(session, area)
+    project = make_project(session, area, metrics_enabled=True)
     add(
         session,
         Metric(life_area_id=area.id, title="Applications", aggregation="sum"),

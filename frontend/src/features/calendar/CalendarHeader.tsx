@@ -110,7 +110,7 @@ export function CalendarHeader({ anchor, today }: { anchor: string; today: strin
         <button
           type="button"
           onClick={() => setAnchor(null)}
-          className="h-8 rounded-(--radius-8) border border-(--border-default) bg-(--bg-surface) px-3 type-body font-medium text-(--text-primary) outline-none hover:bg-(--color-neutral-50) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+          className="h-8 rounded-(--radius-8) border border-(--border-default) bg-(--bg-surface) px-3 type-body font-medium text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
         >
           Today
         </button>
@@ -185,7 +185,7 @@ function PeriodPicker({
     >
       <Popover.Trigger
         aria-label={`${label}, choose a ${view}`}
-        className="min-w-[132px] cursor-pointer rounded-(--radius-6) px-1.5 text-center text-[22px] leading-7 font-semibold tracking-[-0.01em] text-(--text-primary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+        className="min-w-[132px] cursor-pointer rounded-(--radius-6) px-1.5 text-center text-[22px] leading-7 font-semibold tracking-[-0.01em] text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
       >
         <span aria-live="polite">{label}</span>
       </Popover.Trigger>
@@ -209,7 +209,7 @@ function PeriodPicker({
                     onPickRange(today, 3);
                     setIsOpen(false);
                   }}
-                  className="rounded-(--radius-4) px-1.5 py-0.5 text-xs font-medium text-brand-700 outline-none hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+                  className="rounded-(--radius-4) px-1.5 py-0.5 text-xs font-medium text-(--accent-text) outline-none hover:bg-(--accent-subtle) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
                 >
                   Next 3d
                 </button>
@@ -231,7 +231,7 @@ function PeriodPicker({
               <button
                 type="button"
                 onClick={() => pick(today)}
-                className="flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 text-left type-body font-medium text-(--text-primary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+                className="flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 text-left type-body font-medium text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
               >
                 This week
                 <span className="ml-auto text-xs font-normal text-(--text-tertiary)">
@@ -283,12 +283,12 @@ function PeriodPicker({
                         onClick={() => pick(first)}
                         className={`flex h-[52px] flex-col justify-center rounded-(--radius-8) border px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
                           shown
-                            ? "border-brand-600 bg-brand-100"
-                            : "border-(--border-default) hover:bg-(--color-neutral-100)"
+                            ? "border-brand-600 bg-(--accent-subtle)"
+                            : "border-(--border-default) hover:bg-(--bg-hover)"
                         }`}
                       >
                         <span
-                          className={`type-body font-semibold ${shown ? "text-brand-700" : "text-(--text-primary)"}`}
+                          className={`type-body font-semibold ${shown ? "text-(--accent-text)" : "text-(--text-primary)"}`}
                         >
                           Q{index + 1}
                         </span>
@@ -324,10 +324,10 @@ function PeriodPicker({
                       onClick={() => pick(first)}
                       className={`h-9 rounded-(--radius-8) border type-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
                         shown
-                          ? "border-brand-600 bg-brand-100 font-semibold text-brand-700"
+                          ? "border-brand-600 bg-(--accent-subtle) font-semibold text-(--accent-text)"
                           : current
-                            ? "border-brand-500 text-brand-700 shadow-[inset_0_0_0_1px_var(--color-brand-500)] hover:bg-(--color-neutral-100)"
-                            : "border-(--border-default) text-(--text-primary) hover:bg-(--color-neutral-100)"
+                            ? "border-brand-500 text-(--accent-text) shadow-[inset_0_0_0_1px_var(--color-brand-500)] hover:bg-(--bg-hover)"
+                            : "border-(--border-default) text-(--text-primary) hover:bg-(--bg-hover)"
                       }`}
                     >
                       {name}

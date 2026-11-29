@@ -33,6 +33,7 @@ class ProjectProgress(BaseModel):
 class ProjectRead(BaseModel):
     id: int
     life_area_id: int
+    parent_project_id: int | None
     title: str
     notes: str | None
     start_date: date | None
@@ -42,6 +43,7 @@ class ProjectRead(BaseModel):
     cancelled_at: UtcDatetime | None
     archived_at: UtcDatetime | None
     sort_order: int
+    metrics_enabled: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime
     sections: list[SectionRead]
@@ -54,10 +56,12 @@ class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     life_area_id: int
+    parent_project_id: int | None = None
     title: Title
     notes: Notes | None = None
     start_date: date | None = None
     due_date: date | None = None
+    metrics_enabled: bool = False
 
 
 class ProjectUpdate(BaseModel):
@@ -70,8 +74,11 @@ class ProjectUpdate(BaseModel):
     start_date: date | None = None
     due_date: date | None = None
     sort_order: Annotated[int, Field(ge=0)] | None = None
+    metrics_enabled: bool | None = None
 
-    _no_nulls = field_validator("title", "sort_order", mode="before")(_reject_null)
+    _no_nulls = field_validator("title", "sort_order", "metrics_enabled", mode="before")(
+        _reject_null
+    )
 
 
 class ProjectMove(BaseModel):
@@ -118,3 +125,11 @@ class SectionUpdate(BaseModel):
     sort_order: Annotated[int, Field(ge=0)] | None = None
 
     _no_nulls = field_validator("title", "sort_order", mode="before")(_reject_null)
+
+
+class SectionReorder(BaseModel):
+    """The new order of sections in a project. Unlisted sections keep their order, after these."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    section_ids: Annotated[list[int], Field(min_length=1, max_length=500)]

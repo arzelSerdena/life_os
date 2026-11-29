@@ -277,7 +277,7 @@ export function ProgressRing({
             fill="none"
             strokeWidth="2.5"
             data-area={seg.done ? areaDataAttribute(seg.color) : undefined}
-            stroke={seg.done ? "var(--area-solid)" : "var(--color-neutral-200)"}
+            stroke={seg.done ? "var(--area-solid)" : "var(--border-default)"}
             strokeLinecap={count === 1 ? "round" : "butt"}
             strokeDasharray={`${segLen} ${circumference}`}
             transform={`rotate(${-90 + index * stepAngle} 9 9)`}
@@ -289,7 +289,7 @@ export function ProgressRing({
   const filled = total ? (done / total) * circumference : 0;
   return (
     <svg aria-hidden viewBox="0 0 18 18" className={`${className} shrink-0`}>
-      <circle cx="9" cy="9" r="7" fill="none" strokeWidth="2.5" stroke="var(--color-neutral-200)" />
+      <circle cx="9" cy="9" r="7" fill="none" strokeWidth="2.5" stroke="var(--border-default)" />
       {filled > 0 && (
         <circle
           cx="9"

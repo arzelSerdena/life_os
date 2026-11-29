@@ -611,7 +611,7 @@ export function Choice<T extends string>({
             key={key}
             className={`flex flex-1 cursor-pointer items-center justify-center rounded-(--radius-4) px-3 text-xs font-medium whitespace-nowrap has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--focus-ring) ${
               value === key
-                ? "bg-white text-(--text-primary) shadow-(--effect-raised)"
+                ? "bg-(--switch-active-bg) text-(--switch-active-text) shadow-(--effect-raised)"
                 : "text-(--text-secondary)"
             }`}
           >

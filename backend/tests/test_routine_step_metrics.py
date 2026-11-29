@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Metric, RoutineStep
-from tests.factories import make_life_area, make_project
+from tests.factories import make_life_area
 
 TODAY = date(2026, 11, 18)
 
@@ -143,11 +143,11 @@ def test_an_archived_step_cant_feed_a_new_metric(
 def test_the_metric_may_have_another_owner_than_its_step(
     client: TestClient, session: Session, step: dict[str, Any]
 ) -> None:
-    project = make_project(session, make_life_area(session, "Career"))
+    other_area = make_life_area(session, "Career")
 
-    metric = _metric(client, None, step, project_id=project.id)
+    metric = _metric(client, other_area.id, step)
 
-    assert (metric["life_area_id"], metric["project_id"]) == (project.life_area_id, project.id)
+    assert metric["life_area_id"] == other_area.id
     assert metric["life_area_id"] != step["life_area_id"]
 
 

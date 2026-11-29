@@ -117,6 +117,15 @@ def plan_project(session: Session, project_id: int, action: str) -> Plan:
             plan.add([event], END_SERIES)
     for model in (TaskTemplate, RoutineStep, Metric):
         plan.add(session.scalars(_open(model, project.id)), ARCHIVE)
+    for sub in session.scalars(
+        select(Project).where(
+            Project.parent_project_id == project.id, Project.archived_at.is_(None)
+        )
+    ):
+        if sub.status == "active":
+            plan.add([sub], CANCEL)
+        sub_plan = plan_project(session, sub.id, action)
+        plan.effects.extend(sub_plan.effects)
     return plan
 
 
@@ -143,7 +152,7 @@ def reopen_project(session: Session, project_id: int) -> CascadeResult:
     project = _project(session, project_id)
     if project.archived_at is not None:
         raise ConflictError(f"Project {project_id} is archived. Restore it first.")
-    ensure_owner_open(session, project.life_area_id, None)
+    ensure_owner_open(session, project.life_area_id, project.parent_project_id)
     history = ChangeRecorder(session)
     history.set(project, "status", "active")
     history.set(project, "completed_at", None)
@@ -166,7 +175,7 @@ def restore_project(session: Session, project_id: int) -> CascadeResult:
     project = _project(session, project_id)
     history = ChangeRecorder(session)
     if project.archived_at is not None:
-        ensure_owner_open(session, project.life_area_id, None)
+        ensure_owner_open(session, project.life_area_id, project.parent_project_id)
         _restore_with_batch(session, project, history)
     session.commit()
     return CascadeResult(project, history.batch_id)
@@ -178,11 +187,16 @@ def restore_project(session: Session, project_id: int) -> CascadeResult:
 def _archive_everything(session: Session, life_area_id: int, project_id: int | None) -> Plan:
     plan = Plan()
     for model in (Project, Task, TaskTemplate, Event, Metric, RoutineStep):
-        if model is Project and project_id is not None:
-            continue
         query = select(model).where(model.archived_at.is_(None))  # type: ignore[attr-defined]
         if project_id is None:
             query = query.where(model.life_area_id == life_area_id)  # type: ignore[attr-defined]
+        elif model is Project:
+            query = query.where(Project.parent_project_id == project_id)
+            subs = session.scalars(query).all()
+            plan.add(subs, ARCHIVE)
+            for sub in subs:
+                plan.effects.extend(_archive_everything(session, life_area_id, sub.id).effects)
+            continue
         else:
             query = query.where(model.project_id == project_id)  # type: ignore[attr-defined]
         if model is Task:

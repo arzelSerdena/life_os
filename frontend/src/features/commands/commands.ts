@@ -27,11 +27,6 @@ export const COMMANDS: Command[] = [
   { id: "inbox", label: "Go to Inbox", action: { kind: "go", to: "/tasks/inbox" } },
   { id: "next-7", label: "Go to Next 7 days", action: { kind: "go", to: "/tasks/next-7-days" } },
   { id: "all-tasks", label: "Go to All tasks", action: { kind: "go", to: "/tasks/all" } },
-  {
-    id: "unscheduled",
-    label: "Go to Unscheduled",
-    action: { kind: "go", to: "/tasks/unscheduled" },
-  },
   { id: "calendar", label: "Go to Calendar", action: { kind: "go", to: "/calendar" } },
   {
     id: "plan",

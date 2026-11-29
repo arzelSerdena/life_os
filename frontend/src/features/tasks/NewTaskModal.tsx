@@ -25,6 +25,7 @@ import {
   createRequest,
   type NewTaskValues,
   newTaskProblem,
+  parseSubtaskLines,
   repeatAnchor,
   type TaskSpot,
 } from "./newTask";
@@ -337,18 +338,18 @@ function SubtaskDrafts({
         <li
           // biome-ignore lint/suspicious/noArrayIndexKey: drafts have no ids and can repeat
           key={index}
-          className="group flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 type-body text-(--text-primary) hover:bg-(--color-neutral-100)"
+          className="group flex h-[30px] items-center gap-2 rounded-(--radius-6) px-2 type-body text-(--text-primary) hover:bg-(--bg-hover)"
         >
           <span
             aria-hidden
-            className="size-3.5 shrink-0 rounded-[4px] border-2 border-(--color-neutral-400)"
+            className="size-3.5 shrink-0 rounded-[4px] border-2 border-(--border-strong)"
           />
           <span className="min-w-0 flex-1 truncate">{title}</span>
           <button
             type="button"
             aria-label={`Remove ${title}`}
             onClick={() => onChange(subtasks.filter((_, i) => i !== index))}
-            className="grid size-6 place-items-center rounded-(--radius-6) text-(--text-tertiary) opacity-0 outline-none group-hover:opacity-100 hover:bg-(--color-neutral-200) hover:text-(--text-primary) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+            className="grid size-6 place-items-center rounded-(--radius-6) text-(--text-tertiary) opacity-0 outline-none group-hover:opacity-100 hover:bg-(--bg-pressed) hover:text-(--text-primary) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
           >
             <X aria-hidden className="size-3.5" />
           </button>
@@ -359,13 +360,13 @@ function SubtaskDrafts({
           <button
             type="button"
             onClick={() => setDraft("")}
-            className="flex h-[30px] w-full items-center gap-2 rounded-(--radius-6) px-2 type-body text-(--text-tertiary) outline-none hover:bg-(--color-neutral-100) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+            className="flex h-[30px] w-full items-center gap-2 rounded-(--radius-6) px-2 type-body text-(--text-tertiary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
           >
             <Plus aria-hidden className="size-3.5" strokeWidth={2} />
             Add subtask
           </button>
         ) : (
-          <label className="flex h-[30px] items-center gap-2 rounded-(--radius-6) bg-(--color-neutral-100) px-2">
+          <label className="flex h-[30px] items-center gap-2 rounded-(--radius-6) bg-(--bg-hover) px-2">
             <Plus
               aria-hidden
               className="size-3.5 shrink-0 text-(--text-tertiary)"
@@ -380,6 +381,16 @@ function SubtaskDrafts({
               maxLength={200}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
+              onPaste={(event) => {
+                const text = event.clipboardData.getData("text/plain");
+                if (!/\r?\n/.test(text)) return;
+                const lines = parseSubtaskLines(text);
+                if (lines.length === 0) return;
+                event.preventDefault();
+                const current = (draft ?? "").trim();
+                onChange([...subtasks, ...(current ? [current] : []), ...lines]);
+                setDraft("");
+              }}
               onKeyDown={(event) => {
                 // Enter adds the subtask here instead of creating the task.
                 if (event.key === "Enter") {

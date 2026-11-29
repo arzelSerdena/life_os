@@ -1,5 +1,6 @@
 import { Draggable } from "@fullcalendar/react/interaction";
-import { Fragment, type ReactNode, useEffect, useRef } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { TaskRead } from "../../client/types.gen";
 import { Counter } from "../../components/Counter";
 import { Scroll } from "../../components/Scroll";
@@ -46,6 +47,7 @@ function PanelCard({
  */
 export function AgendaPanel({
   days,
+  noDateTasks = [],
   context,
   rangeKey,
   monthHeadings = false,
@@ -53,6 +55,7 @@ export function AgendaPanel({
   onClearFilters,
 }: {
   days: AgendaDay[];
+  noDateTasks?: TaskRead[];
   context: RowContext;
   /** Changes with the shown period, to scroll to today again. */
   rangeKey: string;
@@ -61,6 +64,7 @@ export function AgendaPanel({
   onClearFilters?: () => void;
 }) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  const [noDateOpen, setNoDateOpen] = useState(true);
   const hasDays = days.length > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll only when the range changes or first fills
   useEffect(() => {
@@ -107,14 +111,39 @@ export function AgendaPanel({
           </Fragment>
         );
       })}
-      {!hasDays && (
+      {noDateTasks.length > 0 && (
+        <section aria-label="No date" className="mt-3 first:mt-1">
+          <button
+            type="button"
+            aria-expanded={noDateOpen}
+            onClick={() => setNoDateOpen((v) => !v)}
+            className="flex h-7 w-full items-center gap-1.5 rounded-(--radius-6) px-2 text-left type-label text-(--text-tertiary) hover:bg-(--bg-hover) hover:text-(--text-primary)"
+          >
+            {noDateOpen ? (
+              <ChevronDown aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+            ) : (
+              <ChevronRight aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+            )}
+            <span>No date</span>
+            <Counter count={noDateTasks.length} />
+          </button>
+          {noDateOpen && (
+            <ul className="flex flex-col pt-1">
+              {noDateTasks.map((task) => (
+                <TaskRow key={task.id} task={task} context={context} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {!hasDays && noDateTasks.length === 0 && (
         <div className="flex flex-col items-start gap-2.5 px-2 py-3">
           <p className="type-meta text-(--text-tertiary)">{emptyText}</p>
           {onClearFilters && (
             <button
               type="button"
               onClick={onClearFilters}
-              className="h-7 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-3 text-xs font-medium text-(--text-secondary) outline-none hover:bg-(--color-neutral-50) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+              className="h-7 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-3 text-xs font-medium text-(--text-secondary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
             >
               Clear filters
             </button>

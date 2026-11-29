@@ -15,7 +15,7 @@ import { spotFor } from "../tasks/newTask";
  * other one or not at all; dragging a card sets the column's and the subgroup's property.
  */
 
-export type ProjectGroup = "priority" | "section";
+export type ProjectGroup = "priority" | "section" | "next7";
 
 /**
  * The columns: High, Medium, Low, No priority; or No section and then each section in order.
@@ -24,7 +24,7 @@ export type ProjectGroup = "priority" | "section";
 export function buildProjectColumns(
   tasks: readonly TaskRead[],
   sections: readonly SectionRead[],
-  group: ProjectGroup,
+  group: "priority" | "section",
   subgroupBy: SubgroupBy,
 ): Column[] {
   const specs =

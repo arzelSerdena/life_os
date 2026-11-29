@@ -172,7 +172,7 @@ function ScopeChoice({
           className={`flex h-9 cursor-pointer items-center gap-2.5 rounded-(--radius-8) border px-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--focus-ring) ${
             value === option.id
               ? "border-brand-600 bg-(--accent-subtle)"
-              : "border-(--border-default) hover:bg-neutral-50"
+              : "border-(--border-default) hover:bg-(--bg-hover)"
           }`}
         >
           <input
@@ -185,7 +185,7 @@ function ScopeChoice({
           <span
             aria-hidden
             className={`grid size-3.5 shrink-0 place-items-center rounded-full border-[1.5px] ${
-              value === option.id ? "border-brand-700" : "border-neutral-400"
+              value === option.id ? "border-brand-700" : "border-(--border-strong)"
             }`}
           >
             {value === option.id && <span className="size-1.5 rounded-full bg-brand-700" />}

@@ -141,14 +141,16 @@ class TaskMove(BaseModel):
 
 
 class TaskReorder(BaseModel):
-    """The new order of a day's tasks, or of Unscheduled (day null).
+    """The new order of a day's tasks, a project's tasks, or an explicit list.
 
-    A task is on a day by the placement rule: its scheduled date, else its due date.
-    Tasks of that day not listed keep their order, after the listed ones."""
+    When `day` is sent (even null), all tasks must share that placement date.
+    When `project_id` is sent (and `day` omitted), all tasks must belong to that project.
+    When neither is sent, the listed tasks are reordered directly."""
 
     model_config = ConfigDict(extra="forbid")
 
-    day: date | None
+    day: date | None = None
+    project_id: int | None = None
     task_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
 
 

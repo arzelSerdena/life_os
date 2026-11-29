@@ -6,7 +6,9 @@ test("metric actions: log from Area/Project tiles, edit all fields, archive and 
   request,
 }) => {
   const area = await createArea(request, unique("Health"), "teal");
-  const project = await createProject(request, area, unique("Marathon prep"));
+  const project = await createProject(request, area, unique("Marathon prep"), {
+    metrics_enabled: true,
+  });
 
   // Create a metric on the Area page
   await page.goto(`/areas/${area.id}`);

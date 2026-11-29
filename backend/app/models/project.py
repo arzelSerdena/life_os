@@ -1,6 +1,16 @@
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import AUTOINCREMENT, Base, BaseMixin
@@ -24,11 +34,24 @@ class Project(BaseMixin, Base):
         ),
         # Target of the composite keys that keep items in their project's life area
         UniqueConstraint("id", "life_area_id"),
+        CheckConstraint(
+            "parent_project_id IS NULL OR parent_project_id <> id", name="no_self_parent"
+        ),
+        CheckConstraint(
+            "parent_project_id IS NULL OR metrics_enabled = 0", name="no_subproject_metrics"
+        ),
+        ForeignKeyConstraint(
+            ["parent_project_id", "life_area_id"],
+            ["projects.id", "projects.life_area_id"],
+            onupdate="CASCADE",
+        ),
         Index("idx_projects_life_area", "life_area_id"),
+        Index("idx_projects_parent", "parent_project_id", "life_area_id"),
         AUTOINCREMENT,
     )
 
     life_area_id: Mapped[int] = mapped_column(ForeignKey("life_areas.id"))
+    parent_project_id: Mapped[int | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     # When work starts; without one, the project counts from the day it was created.
@@ -39,6 +62,7 @@ class Project(BaseMixin, Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
+    metrics_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     @property
     def is_open(self) -> bool:

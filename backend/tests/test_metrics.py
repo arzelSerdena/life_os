@@ -55,15 +55,14 @@ def _targets(client: TestClient, metric: dict[str, Any]) -> list[dict[str, Any]]
 # ---------- Metrics ----------
 
 
-def test_a_projects_metric_inherits_its_life_area(client: TestClient, session: Session) -> None:
+def test_a_metric_rejects_project_id(client: TestClient, session: Session) -> None:
     project = make_project(session, make_life_area(session))
 
     response = client.post(
         "/api/metrics", json={"title": "Pages", "aggregation": "sum", "project_id": project.id}
     )
 
-    assert response.json()["life_area_id"] == project.life_area_id
-    assert response.json()["direction"] == "higher"
+    assert response.status_code == 409
 
 
 @pytest.mark.parametrize(
@@ -95,9 +94,8 @@ def test_create_is_validated(
 
 
 def test_list_filters_and_hides_archived(client: TestClient, session: Session, area: int) -> None:
-    project = make_project(session, make_life_area(session, "Career"))
     _metric(client, area, title="Distance")
-    _metric(client, area, title="Pages", project_id=project.id, life_area_id=None)
+    _metric(client, area, title="Pages")
     archived = _metric(client, area, title="Old")
     client.post(f"/api/metrics/{archived['id']}/archive")
 
@@ -105,8 +103,7 @@ def test_list_filters_and_hides_archived(client: TestClient, session: Session, a
         return [m["title"] for m in client.get("/api/metrics", params=params).json()]
 
     assert titles() == ["Distance", "Pages"]
-    assert titles(life_area_id=area) == ["Distance"]
-    assert titles(project_id=project.id) == ["Pages"]
+    assert titles(life_area_id=area) == ["Distance", "Pages"]
     assert titles(include_archived=True) == ["Distance", "Pages", "Old"]
 
 
