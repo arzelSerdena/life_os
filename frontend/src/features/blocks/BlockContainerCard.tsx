@@ -4,6 +4,7 @@ import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { useTimeFormat } from "../tasks/format";
 import { BlockDayItems, type ColorOf } from "./BlockDayItems";
+import { BlockPlayButton } from "./BlockPlayButton";
 import { blockTarget } from "./blockDay";
 import { formatMinutes, formatTimeRange } from "./blocks";
 
@@ -58,6 +59,7 @@ export function BlockContainerCard({
         >
           {block.title}
         </PanelLink>
+        <BlockPlayButton block={block} />
         {when && (
           <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">{when}</span>
         )}

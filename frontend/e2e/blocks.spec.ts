@@ -201,3 +201,76 @@ test("a block's tasks sit inside its card on Tasks › All and the project's Boa
     page.getByRole("complementary", { name: "Details" }).getByText(template.title).first(),
   ).toBeVisible();
 });
+
+// Slice 4: the block timer. Play on today's block runs its first step in the runner bar;
+// time up waits for Done, which checks the step off, records the time and moves on.
+test("the block timer runs a step, waits when time is up, and records the time", async ({
+  page,
+  request,
+}) => {
+  const warmUp = unique("Warm-up");
+  const recall = unique("Recall");
+  const template = await post<Template>(request, "/api/blocks/templates", {
+    title: unique("Sprint"),
+  });
+  const items = `/api/blocks/templates/${template.id}/items`;
+  for (const [title, minutes] of [
+    [warmUp, 1],
+    [recall, 5],
+  ] as const) {
+    const step = await post<{ id: number }>(request, "/api/blocks/steps", {
+      title,
+      default_minutes: minutes,
+    });
+    await post(request, items, { kind: "block_step", block_step_id: step.id });
+  }
+  // Untimed, so it neither rings nor moves anything on today's boards; deleted at the end.
+  const schedule = await post<{ id: number }>(request, "/api/blocks/schedules", {
+    block_template_id: template.id,
+  });
+  // Home shows its first-run card until there is a life area and a task.
+  await createArea(request, unique("Focus"));
+  await postTask(request, { title: unique("Someday") });
+  const today = await serverToday(request);
+
+  try {
+    await page.clock.install();
+    await page.goto("/home");
+    const card = page.getByRole("listitem", { name: template.title });
+    await card.getByRole("button", { name: `Start ${template.title}` }).click();
+
+    const bar = page.getByRole("region", { name: "Block timer" });
+    await expect(bar.getByText(warmUp)).toBeVisible();
+    await expect(bar.getByText(`Next: ${recall} · 5m`)).toBeVisible();
+    await expect(card.getByRole("button", { name: `Pause ${template.title}` })).toBeVisible();
+
+    await bar.getByRole("button", { name: "Pause" }).click();
+    await expect(bar.getByRole("button", { name: "Resume" })).toBeVisible();
+    await bar.getByRole("button", { name: "Resume" }).click();
+
+    await page.clock.fastForward("01:05");
+    await expect(bar.getByText("Time's up")).toBeVisible();
+    await expect(bar.getByRole("timer")).toHaveText(/^\+0:0\d$/);
+
+    await bar.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(bar.getByText(recall)).toBeVisible();
+    await expect(bar.getByText("Last step")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const response = await request.get(`/api/blocks/days/${schedule.id}/${today}`);
+        const day = (await response.json()) as {
+          items: { status: string; actual_seconds: number }[];
+        };
+        return [day.items[0].status, day.items[0].actual_seconds >= 60];
+      })
+      .toEqual(["done", true]);
+    await expect(card.getByRole("checkbox", { name: `Mark ${warmUp} not done` })).toBeChecked();
+
+    // After fastForward, Playwright's click waits forever for the button to be stable
+    // under the fake clock, though it holds still; pressing it from the keyboard skips that.
+    await bar.getByRole("button", { name: "Stop the timer" }).press("Enter");
+    await expect(bar).toBeHidden();
+  } finally {
+    await request.delete(`/api/blocks/templates/${template.id}`);
+  }
+});

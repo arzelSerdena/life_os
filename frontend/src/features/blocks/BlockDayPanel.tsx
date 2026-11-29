@@ -28,6 +28,7 @@ import { dayDate } from "../pickers/dates";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import { StartTimeChip } from "./BlockChips";
 import { AttachPicker, BlockDayItems } from "./BlockDayItems";
+import { BlockTimerChip } from "./BlockPlayButton";
 import { formatMinutes } from "./blocks";
 
 /**
@@ -119,6 +120,7 @@ export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: st
               </Chip>
             )}
             {block.total_minutes > 0 && <Chip>{formatMinutes(block.total_minutes)}</Chip>}
+            <BlockTimerChip block={block} />
             {block.is_repeating && <Chip icon={Repeat}>Repeats</Chip>}
             {block.is_cancelled && <Chip tone="danger">Cancelled</Chip>}
           </>

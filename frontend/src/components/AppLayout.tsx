@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
+import { BlockRunnerHost } from "../features/blocks/BlockRunnerBar";
 import { CommandPaletteHost } from "../features/commands/CommandPalette";
 import { useCommandShortcuts } from "../features/commands/commandShortcuts";
 import { ShortcutsHost } from "../features/commands/ShortcutsDialog";
@@ -98,6 +99,7 @@ export function AppLayout() {
       </nav>
       <Outlet />
       <Suspense fallback={null}>{hasPanel && <DetailPanel />}</Suspense>
+      <BlockRunnerHost />
       <UndoToast />
       <NewTaskHost />
       <NewEventHost />

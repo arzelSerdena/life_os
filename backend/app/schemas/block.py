@@ -401,6 +401,8 @@ class BlockDayItemRead(BaseModel):
     event: OccurrenceRead | None
     # Rollover moved its task to a later day; shown dimmed.
     rolled_out: bool
+    # Time the block timer spent on it.
+    actual_seconds: int
 
 
 class BlockDayRead(BaseModel):
@@ -446,6 +448,7 @@ class BlockDayRead(BaseModel):
                 task=TaskRead.model_validate(item.task) if item.task is not None else None,
                 event=OccurrenceRead.from_occurrence(item.event) if item.event else None,
                 rolled_out=item.rolled_out,
+                actual_seconds=item.actual_seconds,
             )
             for item in block_day.items
         ]
@@ -516,9 +519,20 @@ class BlockAttach(BaseModel):
 
 
 class BlockDayItemUpdate(BaseModel):
+    """Check an item off, and/or add the seconds a timer spent on it (recorded first)."""
+
     model_config = ConfigDict(extra="forbid")
 
-    status: ItemStatus
+    status: ItemStatus | None = None
+    add_seconds: Annotated[int, Field(ge=1, le=86_400)] | None = None
+
+    _no_nulls = field_validator("status", "add_seconds", mode="before")(_reject_null)
+
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if self.status is None and self.add_seconds is None:
+            raise ValueError("Give a status or seconds to add.")
+        return self
 
 
 class BlockHomeRef(BaseModel):

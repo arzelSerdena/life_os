@@ -26,9 +26,15 @@
   - **Tests:** `backend/tests/test_block_refs.py` (6), `src/features/blocks/groupByBlock.test.ts` (5), one more in `e2e/blocks.spec.ts`.
   - CLAUDE.md's Calendar note now says Week has a time grid.
 
+- Merged PR #83 (slice 3).
+- Built **Blocks slice 4** (`feat/blocks-timer`):
+  - **Backend:** `PATCH /api/blocks/days/{schedule_id}/{day}/items/{position}` takes `add_seconds` with or without `status` (`block_instances.record_time`); `actual_seconds` on `BlockDayItemRead`.
+  - **Frontend:** `features/blocks/blockTimer.ts` (the timer's pure, wall-clock math), `stores/blockTimerStore.ts` (persisted run, auto-advance, mute, alarms given), `useBlockTimerActions.ts` (start, pause/resume, +5m, Done, Skip, stop; sends time spent), `blockAlarms.ts` (Web Audio chime, notifications), `useBlockStartAlarms.ts`, `BlockRunnerBar.tsx` (`BlockRunnerHost` in `AppLayout`), `useDocumentPiP.ts`, and `BlockPlayButton.tsx` (Play on block cards, the Play chip in the block day panel). Item rows show the time spent.
+  - **Tests:** 4 more in `backend/tests/test_block_days.py` (one with 4 cases), `src/features/blocks/blockTimer.test.ts` (12), one more in `e2e/blocks.spec.ts` (uses `page.clock`).
+
 **Next**
 
-- **Slice 4** (timer, alarms and the Document PiP widget).
+- Try the timer in the app (`just app`): the pop-out window over another app, the chime, and a notification with the tab in the background. Then look over the slice 3 block cards on Tasks › All, a project Board and an area agenda.
 - Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
 
 ## 2026-11-27

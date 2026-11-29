@@ -62,6 +62,7 @@ import { RepeatChip } from "../pickers/RepeatPicker";
 import { endsOn, type RepeatRule, toRRule } from "../pickers/repeat";
 import { useTimeFormat } from "../tasks/format";
 import { DurationChip, StartTimeChip } from "./BlockChips";
+import { askForNotifications } from "./blockAlarms";
 import {
   childBlockedReason,
   childCandidates,
@@ -636,14 +637,15 @@ function ScheduleRow({
               icon={schedule.alarm_enabled ? Bell : BellOff}
               tone={schedule.alarm_enabled ? "default" : "ghost"}
               label={schedule.alarm_enabled ? "Turn the alarm off" : "Turn the alarm on"}
-              onPress={() =>
-                schedule.start_time
+              onPress={() => {
+                if (!schedule.alarm_enabled) askForNotifications();
+                return schedule.start_time
                   ? update.mutate(
                       { path, body: { alarm_enabled: !schedule.alarm_enabled } },
                       { onSuccess: refresh, onError },
                     )
-                  : fail("The alarm needs a start time.", null)
-              }
+                  : fail("The alarm needs a start time.", null);
+              }}
             >
               {schedule.alarm_enabled ? "Alarm" : "No alarm"}
             </Chip>
@@ -746,7 +748,10 @@ function NewSchedule({ template, today }: { template: BlockTemplateRead; today: 
             icon={alarm ? Bell : BellOff}
             tone={alarm ? "default" : "ghost"}
             label={alarm ? "Turn the alarm off" : "Turn the alarm on"}
-            onPress={() => setAlarm(!alarm)}
+            onPress={() => {
+              if (!alarm) askForNotifications();
+              setAlarm(!alarm);
+            }}
           >
             {alarm ? "Alarm" : "No alarm"}
           </Chip>

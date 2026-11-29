@@ -399,16 +399,26 @@ export type BlockDayItemRead = {
      * Rolled Out
      */
     rolled_out: boolean;
+    /**
+     * Actual Seconds
+     */
+    actual_seconds: number;
 };
 
 /**
  * BlockDayItemUpdate
+ *
+ * Check an item off, and/or add the seconds a timer spent on it (recorded first).
  */
 export type BlockDayItemUpdate = {
     /**
      * Status
      */
-    status: 'todo' | 'done' | 'skipped';
+    status?: 'todo' | 'done' | 'skipped' | null;
+    /**
+     * Add Seconds
+     */
+    add_seconds?: number | null;
 };
 
 /**

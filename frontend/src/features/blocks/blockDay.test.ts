@@ -19,6 +19,7 @@ function item(overrides: Partial<BlockDayItemRead> = {}): BlockDayItemRead {
     task: null,
     event: null,
     rolled_out: false,
+    actual_seconds: 0,
     ...overrides,
   };
 }
