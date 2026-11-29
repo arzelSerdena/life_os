@@ -6,11 +6,18 @@
 
 - Shipped the Nov 26–27 sub-projects, project-metrics toggle and board UX work (`feat/sub-projects-and-board-ux`), after fixing what kept it from passing CI: `ProjectPage` now declares `parent_project` and `sub_projects`; `ProjectUpdate` no longer declares `metrics_enabled` twice and `SectionUpdate` drops a stray one; the area page and overview tests again prove a project's metric isn't listed as the area's own; `NewProject.test.tsx` expects `parent_project_id`; the metric e2e enables metrics on its project; and the Unscheduled e2e (that view is gone) now covers only Completed.
 - Designed and documented the 4-slice implementation plan for **Blocks** in `docs/BLOCKS_PLAN.md` (reusable Block Templates with 1-level multi-child nesting, Reusable Block Steps & Named Duration Presets, recurring schedules/pauses, same-day time shifting, fixed-time event anchoring, all-views container projection, and Pomodoro Timer + Document PiP always-on-top widget).
+- Built **Blocks slice 1** (`feat/blocks-core`, stacked on `feat/sub-projects-and-board-ux`) from `docs/BLOCKS_PLAN.md`:
+  - **Schema (`app/models/block.py`, migration `50abed063778_add_blocks.py`):** eight tables (the plan says seven but lists eight): `duration_presets`, `block_steps`, `block_templates`, `block_template_items`, `block_schedules`, `block_pauses`, and `block_instances` / `block_instance_items` ahead of slice 2. Every table has `AUTOINCREMENT`, CHECKs (item target matches kind, `no_self_child`, child blocks take no length, minutes 1–1440, alarm needs a start time, status/timestamp pairs) and the partial unique indexes (one open pause per schedule; single membership of a task or `(event, occurrence_date)`). `status_changes` accepts four new entity types for undo.
+  - **API (`/api/blocks/...`, `app/services/blocks.py`, `app/routers/blocks.py`):** CRUD, reorder and archive/restore (with undo) for durations, steps and templates; template items (add, edit length or label, remove, reorder) with one-level nesting enforced (422); schedules (one-off or repeating, start time, alarm, pause/resume, archive, delete) with derived end time and next day. Live length resolution: item minutes → item duration → step minutes → step duration; child block = total of its items.
+  - **UI (`features/blocks/`):** BLOCKS in the Plan sidebar under ROUTINES (drag to reorder, + New block), the library at `/areas/blocks` (Blocks | Steps | Durations | Schedules), and the block page at `/areas/blocks/:id` (items dragged into order with child blocks shown inline, the add bar, length chips, Schedules with start time, alarm and pause, and Notes). "Go to Blocks" in the command palette.
+  - **Tests:** `backend/tests/test_blocks.py` (56), `src/features/blocks/blocks.test.ts` (8), `e2e/blocks.spec.ts` (3).
+  - Decisions are in the decision log (`docs/project_details.md`) and the rules in `docs/DOMAIN.md` section 6a.
 
 **Next**
 
-- Implement **Slice 1** (`feat/blocks-core`): SQLite schema/models/migration, CRUD/nesting/schedule services & API, and Plan → Blocks library UI (`/areas/blocks`, `/areas/blocks/:blockId`).
-- Continue with **Slice 2** (Block Instances, slot filling, Day/Calendar views), **Slice 3** (All-views container projection), and **Slice 4** (Timer, Alarms & Document PiP widget).
+- Merge PR #80 (`feat/sub-projects-and-board-ux`), then retarget and merge the Blocks slice 1 PR.
+- **Slice 2** (`feat/blocks-day-views`): `services/block_instances.py` (day expansion, lazy materializing, attach/detach with the same-day and single-membership rules, same-day time shift, rollover detaching), blocks in `GET /api/week`, `/api/days` and `/api/home`, `BlockContainerCard`, the block detail panel, and blocks on Home, Today, Next 7 days and the Calendar.
+- Then **Slice 3** (all-views projection) and **Slice 4** (timer, alarms and the Document PiP widget).
 - Triage or implement pending **Ideas** and **Features** from the Life OS App feedback board (`#43`–`#45`, `#49`, `#54`–`#55`, `#57`, `#62`–`#63`, `#66`–`#68`).
 
 ## 2026-11-27

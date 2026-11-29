@@ -1,0 +1,433 @@
+"""Blocks: named durations, reusable block steps, block templates and their schedules."""
+
+from collections.abc import Sequence
+from typing import Any
+
+from fastapi import APIRouter, status
+from sqlalchemy.orm import Session
+
+from app.db import SessionDep
+from app.models import BlockSchedule, BlockStep, BlockTemplate, BlockTemplateItem
+from app.schemas.block import (
+    BlockScheduleChange,
+    BlockScheduleCreate,
+    BlockScheduleRead,
+    BlockScheduleUpdate,
+    BlockStepChange,
+    BlockStepCreate,
+    BlockStepRead,
+    BlockStepUpdate,
+    BlockTemplateChange,
+    BlockTemplateCreate,
+    BlockTemplateItemCreate,
+    BlockTemplateItemRead,
+    BlockTemplateItemReorder,
+    BlockTemplateItemUpdate,
+    BlockTemplateRead,
+    BlockTemplateRef,
+    BlockTemplateUpdate,
+    DurationPresetChange,
+    DurationPresetCreate,
+    DurationPresetRead,
+    DurationPresetUpdate,
+    Reorder,
+)
+from app.schemas.common import ErrorResponse
+from app.services import blocks as service
+
+router = APIRouter(prefix="/api/blocks", tags=["blocks"])
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
+CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
+INVALID: dict[int | str, dict[str, Any]] = {422: {"model": ErrorResponse}}
+ALL_ERRORS = {**NOT_FOUND, **CONFLICT, **INVALID}
+
+
+# ---------- Reads ----------
+
+
+def _preset(preset: Any) -> DurationPresetRead:
+    return DurationPresetRead.model_validate(preset)
+
+
+def _steps(session: Session, steps: Sequence[BlockStep]) -> list[BlockStepRead]:
+    counts = service.template_counts(session, [step.id for step in steps])
+    reads: list[BlockStepRead] = []
+    for step in steps:
+        length = service.step_length(step)
+        reads.append(
+            BlockStepRead(
+                id=step.id,
+                title=step.title,
+                notes=step.notes,
+                duration_preset_id=step.duration_preset_id,
+                default_minutes=step.default_minutes,
+                minutes=length.minutes,
+                duration_label=length.label,
+                sort_order=step.sort_order,
+                template_count=counts.get(step.id, 0),
+                archived_at=step.archived_at,
+                created_at=step.created_at,
+                updated_at=step.updated_at,
+            )
+        )
+    return reads
+
+
+def _item(item: BlockTemplateItem, targets: service.Targets) -> BlockTemplateItemRead:
+    length = service.item_length(item, targets.events)
+    title, archived = _item_title(item, targets)
+    event = targets.events.get(item.event_id) if item.event_id else None
+    child = item.child_block_template
+    return BlockTemplateItemRead(
+        id=item.id,
+        block_template_id=item.block_template_id,
+        kind=item.kind,  # type: ignore[arg-type]
+        block_step_id=item.block_step_id,
+        child_block_template_id=item.child_block_template_id,
+        task_template_id=item.task_template_id,
+        event_id=item.event_id,
+        slot_label=item.slot_label,
+        duration_preset_id=item.duration_preset_id,
+        duration_minutes=item.duration_minutes,
+        sort_order=item.sort_order,
+        title=title,
+        minutes=length.minutes,
+        duration_label=length.label,
+        fixed_start_time=event.start_time if event else None,
+        fixed_end_time=event.end_time if event else None,
+        target_archived=archived,
+        # One level only: a child's own items never carry children.
+        children=[_item(sub, targets) for sub in child.items] if child is not None else [],
+    )
+
+
+def _item_title(item: BlockTemplateItem, targets: service.Targets) -> tuple[str, bool]:
+    """What the item shows, and whether what it points at is archived."""
+    if item.block_step is not None:
+        return item.block_step.title, item.block_step.archived_at is not None
+    if item.child_block_template is not None:
+        child = item.child_block_template
+        return child.title, child.archived_at is not None
+    if item.task_template_id is not None and item.task_template_id in targets.task_templates:
+        template = targets.task_templates[item.task_template_id]
+        return template.title, template.archived_at is not None
+    if item.event_id is not None and item.event_id in targets.events:
+        event = targets.events[item.event_id]
+        return event.title, event.archived_at is not None or event.cancelled_at is not None
+    default = "Event slot" if item.kind == "event_slot" else "Task slot"
+    return item.slot_label or default, False
+
+
+def _schedule(schedule: BlockSchedule, template: BlockTemplate, minutes: int) -> BlockScheduleRead:
+    return BlockScheduleRead(
+        id=schedule.id,
+        block_template_id=schedule.block_template_id,
+        block_template_title=template.title,
+        starts_on=schedule.starts_on,
+        ends_on=schedule.ends_on,
+        rrule=schedule.rrule,
+        start_time=schedule.start_time,
+        end_time=service.end_time(schedule.start_time, minutes),
+        alarm_enabled=schedule.alarm_enabled,
+        is_paused=service.is_paused(schedule),
+        paused_since=service.paused_since(schedule),
+        next_on=service.next_on(schedule),
+        archived_at=schedule.archived_at,
+        created_at=schedule.created_at,
+        updated_at=schedule.updated_at,
+    )
+
+
+def _templates(session: Session, templates: Sequence[BlockTemplate]) -> list[BlockTemplateRead]:
+    targets = service.load_targets(session, templates)
+    parents = service.parents_of(session, [template.id for template in templates])
+    reads: list[BlockTemplateRead] = []
+    for template in templates:
+        minutes = service.template_minutes(template, targets.events)
+        reads.append(
+            BlockTemplateRead(
+                id=template.id,
+                title=template.title,
+                notes=template.notes,
+                sort_order=template.sort_order,
+                archived_at=template.archived_at,
+                created_at=template.created_at,
+                updated_at=template.updated_at,
+                items=[_item(item, targets) for item in template.items],
+                total_minutes=minutes,
+                is_parent=service.is_parent(template),
+                used_in=[BlockTemplateRef(id=p.id, title=p.title) for p in parents[template.id]],
+                schedules=[_schedule(row, template, minutes) for row in template.schedules],
+            )
+        )
+    return reads
+
+
+def _template(session: Session, template: BlockTemplate) -> BlockTemplateRead:
+    return _templates(session, [template])[0]
+
+
+def _schedule_read(session: Session, schedule: BlockSchedule) -> BlockScheduleRead:
+    template = service.get_template(session, schedule.block_template_id)
+    targets = service.load_targets(session, [template])
+    return _schedule(schedule, template, service.template_minutes(template, targets.events))
+
+
+# ---------- Named durations ----------
+
+
+@router.get("/durations")
+def list_duration_presets(
+    session: SessionDep, include_archived: bool = False
+) -> list[DurationPresetRead]:
+    """Named durations in their order, such as "Deep focus · 50m"."""
+    return [_preset(p) for p in service.list_presets(session, include_archived=include_archived)]
+
+
+@router.post("/durations", status_code=status.HTTP_201_CREATED)
+def create_duration_preset(session: SessionDep, data: DurationPresetCreate) -> DurationPresetRead:
+    return _preset(service.create_preset(session, data))
+
+
+@router.post("/durations/reorder", responses=NOT_FOUND)
+def reorder_duration_presets(session: SessionDep, data: Reorder) -> list[DurationPresetRead]:
+    return [_preset(p) for p in service.reorder_presets(session, data.ids)]
+
+
+@router.patch("/durations/{preset_id}", responses=NOT_FOUND)
+def update_duration_preset(
+    session: SessionDep, preset_id: int, data: DurationPresetUpdate
+) -> DurationPresetRead:
+    """Steps and items that use it follow the new length."""
+    return _preset(service.update_preset(session, preset_id, data))
+
+
+@router.post("/durations/{preset_id}/archive", responses=NOT_FOUND)
+def archive_duration_preset(session: SessionDep, preset_id: int) -> DurationPresetChange:
+    """Hidden from pickers; steps and items using it keep its length. Recorded for undo."""
+    preset, batch_id = service.archive_preset(session, preset_id)
+    return DurationPresetChange(duration_preset=_preset(preset), batch_id=batch_id)
+
+
+@router.post("/durations/{preset_id}/unarchive", responses=NOT_FOUND)
+def unarchive_duration_preset(session: SessionDep, preset_id: int) -> DurationPresetChange:
+    preset, batch_id = service.unarchive_preset(session, preset_id)
+    return DurationPresetChange(duration_preset=_preset(preset), batch_id=batch_id)
+
+
+@router.delete(
+    "/durations/{preset_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
+)
+def delete_duration_preset(session: SessionDep, preset_id: int) -> None:
+    """Steps and items that used it lose that length; archive it to keep it."""
+    service.delete_preset(session, preset_id)
+
+
+# ---------- Block steps ----------
+
+
+@router.get("/steps")
+def list_block_steps(session: SessionDep, include_archived: bool = False) -> list[BlockStepRead]:
+    """Reusable block steps in their order, with the length each brings to a block."""
+    return _steps(session, service.list_steps(session, include_archived=include_archived))
+
+
+@router.post("/steps", status_code=status.HTTP_201_CREATED, responses=ALL_ERRORS)
+def create_block_step(session: SessionDep, data: BlockStepCreate) -> BlockStepRead:
+    return _steps(session, [service.create_step(session, data)])[0]
+
+
+@router.post("/steps/reorder", responses=NOT_FOUND)
+def reorder_block_steps(session: SessionDep, data: Reorder) -> list[BlockStepRead]:
+    return _steps(session, service.reorder_steps(session, data.ids))
+
+
+@router.patch("/steps/{step_id}", responses=ALL_ERRORS)
+def update_block_step(session: SessionDep, step_id: int, data: BlockStepUpdate) -> BlockStepRead:
+    """Every block using the step shows the change."""
+    return _steps(session, [service.update_step(session, step_id, data)])[0]
+
+
+@router.post("/steps/{step_id}/archive", responses=NOT_FOUND)
+def archive_block_step(session: SessionDep, step_id: int) -> BlockStepChange:
+    """Hidden from pickers; blocks that use it keep it. Recorded for undo."""
+    step, batch_id = service.archive_step(session, step_id)
+    return BlockStepChange(block_step=_steps(session, [step])[0], batch_id=batch_id)
+
+
+@router.post("/steps/{step_id}/unarchive", responses=NOT_FOUND)
+def unarchive_block_step(session: SessionDep, step_id: int) -> BlockStepChange:
+    step, batch_id = service.unarchive_step(session, step_id)
+    return BlockStepChange(block_step=_steps(session, [step])[0], batch_id=batch_id)
+
+
+@router.delete(
+    "/steps/{step_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**NOT_FOUND, **CONFLICT},
+)
+def delete_block_step(session: SessionDep, step_id: int) -> None:
+    """Refused (409) while a block uses the step; the message names them."""
+    service.delete_step(session, step_id)
+
+
+# ---------- Block templates ----------
+
+
+@router.get("/templates")
+def list_block_templates(
+    session: SessionDep, include_archived: bool = False
+) -> list[BlockTemplateRead]:
+    """Block templates in their order, with items (child blocks shown inline, one level),
+    total length and schedules."""
+    return _templates(session, service.list_templates(session, include_archived=include_archived))
+
+
+@router.post("/templates", status_code=status.HTTP_201_CREATED)
+def create_block_template(session: SessionDep, data: BlockTemplateCreate) -> BlockTemplateRead:
+    return _template(session, service.create_template(session, data))
+
+
+@router.post("/templates/reorder", responses=NOT_FOUND)
+def reorder_block_templates(session: SessionDep, data: Reorder) -> list[BlockTemplateRead]:
+    """Set the blocks' order (the Plan sidebar's); returns the active blocks in order."""
+    return _templates(session, service.reorder_templates(session, data.ids))
+
+
+@router.get("/templates/{template_id}", responses=NOT_FOUND)
+def get_block_template(session: SessionDep, template_id: int) -> BlockTemplateRead:
+    return _template(session, service.get_template(session, template_id))
+
+
+@router.patch("/templates/{template_id}", responses=NOT_FOUND)
+def update_block_template(
+    session: SessionDep, template_id: int, data: BlockTemplateUpdate
+) -> BlockTemplateRead:
+    return _template(session, service.update_template(session, template_id, data))
+
+
+@router.post("/templates/{template_id}/archive", responses=NOT_FOUND)
+def archive_block_template(session: SessionDep, template_id: int) -> BlockTemplateChange:
+    """Hidden, and its schedules put nothing on days until it is restored. Recorded for
+    undo."""
+    template, batch_id = service.archive_template(session, template_id)
+    return BlockTemplateChange(block_template=_template(session, template), batch_id=batch_id)
+
+
+@router.post("/templates/{template_id}/unarchive", responses=NOT_FOUND)
+def unarchive_block_template(session: SessionDep, template_id: int) -> BlockTemplateChange:
+    template, batch_id = service.unarchive_template(session, template_id)
+    return BlockTemplateChange(block_template=_template(session, template), batch_id=batch_id)
+
+
+@router.delete(
+    "/templates/{template_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**NOT_FOUND, **CONFLICT},
+)
+def delete_block_template(session: SessionDep, template_id: int) -> None:
+    """Deletes it with its items, schedules and stored days. Refused (409) while another
+    block contains it as a child block."""
+    service.delete_template(session, template_id)
+
+
+@router.post(
+    "/templates/{template_id}/items",
+    status_code=status.HTTP_201_CREATED,
+    responses=ALL_ERRORS,
+)
+def add_block_template_item(
+    session: SessionDep, template_id: int, data: BlockTemplateItemCreate
+) -> BlockTemplateRead:
+    """Add an item at the end; returns the whole template. Blocks nest one level: a child
+    block can't contain child blocks, and a block used as a child can't add one (422)."""
+    return _template(session, service.add_item(session, template_id, data))
+
+
+@router.post("/templates/{template_id}/items/reorder", responses=ALL_ERRORS)
+def reorder_block_template_items(
+    session: SessionDep, template_id: int, data: BlockTemplateItemReorder
+) -> BlockTemplateRead:
+    return _template(session, service.reorder_items(session, template_id, data.item_ids))
+
+
+@router.patch("/templates/items/{item_id}", responses=ALL_ERRORS)
+def update_block_template_item(
+    session: SessionDep, item_id: int, data: BlockTemplateItemUpdate
+) -> BlockTemplateRead:
+    """Change a slot's label or an item's length; returns the whole template."""
+    return _template(session, service.update_item(session, item_id, data))
+
+
+@router.delete("/templates/items/{item_id}", responses={**NOT_FOUND, **CONFLICT})
+def delete_block_template_item(session: SessionDep, item_id: int) -> BlockTemplateRead:
+    """Remove the item; returns the whole template."""
+    return _template(session, service.delete_item(session, item_id))
+
+
+# ---------- Schedules ----------
+
+
+@router.get("/schedules")
+def list_block_schedules(
+    session: SessionDep, block_template_id: int | None = None, include_archived: bool = False
+) -> list[BlockScheduleRead]:
+    """Schedules of active blocks (one block's with block_template_id), soonest start first."""
+    schedules = service.list_schedules(
+        session, block_template_id=block_template_id, include_archived=include_archived
+    )
+    templates = {t.id: t for t in service.list_templates(session, include_archived=True)}
+    targets = service.load_targets(session, list(templates.values()))
+    return [
+        _schedule(
+            row,
+            templates[row.block_template_id],
+            service.template_minutes(templates[row.block_template_id], targets.events),
+        )
+        for row in schedules
+    ]
+
+
+@router.post("/schedules", status_code=status.HTTP_201_CREATED, responses=ALL_ERRORS)
+def create_block_schedule(session: SessionDep, data: BlockScheduleCreate) -> BlockScheduleRead:
+    """Put a block on one day (no rule) or on repeating days, optionally at a start time."""
+    return _schedule_read(session, service.create_schedule(session, data))
+
+
+@router.patch("/schedules/{schedule_id}", responses=ALL_ERRORS)
+def update_block_schedule(
+    session: SessionDep, schedule_id: int, data: BlockScheduleUpdate
+) -> BlockScheduleRead:
+    return _schedule_read(session, service.update_schedule(session, schedule_id, data))
+
+
+@router.post("/schedules/{schedule_id}/pause", responses=ALL_ERRORS)
+def pause_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleRead:
+    """Pause a repeating schedule from today; a one-off can't be paused (422)."""
+    return _schedule_read(session, service.pause_schedule(session, schedule_id))
+
+
+@router.post("/schedules/{schedule_id}/resume", responses={**NOT_FOUND, **CONFLICT})
+def resume_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleRead:
+    return _schedule_read(session, service.resume_schedule(session, schedule_id))
+
+
+@router.post("/schedules/{schedule_id}/archive", responses=NOT_FOUND)
+def archive_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleChange:
+    schedule, batch_id = service.archive_schedule(session, schedule_id)
+    return BlockScheduleChange(block_schedule=_schedule_read(session, schedule), batch_id=batch_id)
+
+
+@router.post("/schedules/{schedule_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
+def unarchive_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleChange:
+    schedule, batch_id = service.unarchive_schedule(session, schedule_id)
+    return BlockScheduleChange(block_schedule=_schedule_read(session, schedule), batch_id=batch_id)
+
+
+@router.delete(
+    "/schedules/{schedule_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
+)
+def delete_block_schedule(session: SessionDep, schedule_id: int) -> None:
+    """Deletes the schedule with its pauses and stored days."""
+    service.delete_schedule(session, schedule_id)

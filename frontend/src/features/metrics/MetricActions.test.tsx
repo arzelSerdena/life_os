@@ -133,6 +133,7 @@ beforeEach(() => {
       if (pathname === "/api/life-areas/1/page") return json(page);
       if (pathname === "/api/projects") return json([]);
       if (pathname === "/api/routines") return json([]);
+      if (pathname === "/api/blocks/templates") return json([]);
       if (pathname === "/api/metrics/10" && method === "GET") return json(metric);
       if (pathname === "/api/metrics/10" && method === "PATCH") {
         metric = { ...metric, ...(body as Partial<MetricRead>) };

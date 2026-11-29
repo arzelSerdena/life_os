@@ -19,6 +19,7 @@ from app.routers import (
     app_settings,
     archive,
     backups,
+    blocks,
     events,
     home,
     life_areas,
@@ -66,6 +67,7 @@ app = FastAPI(
 app.include_router(app_settings.router)
 app.include_router(archive.router)
 app.include_router(backups.router)
+app.include_router(blocks.router)
 app.include_router(home.router)
 app.include_router(life_areas.router)
 app.include_router(projects.router)
