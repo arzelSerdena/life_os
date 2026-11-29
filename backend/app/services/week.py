@@ -97,14 +97,20 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
         if filters.include_routines
         else {day: [] for day in week_days}
     )
-    # Blocks have no owner, so a board filtered to an area or project leaves them out.
+    # Blocks have no owner, so a board filtered to an area or project shows the blocks
+    # holding one of its tasks or events, and only those items inside them.
     day_blocks = (
         block_instances.blocks_for_days(
             session, week_days, include_cancelled=filters.include_cancelled
         )
-        if filters.include_blocks and filters.life_area_id is None and filters.project_id is None
+        if filters.include_blocks
         else {day: [] for day in week_days}
     )
+    if filters.life_area_id is not None or filters.project_id is not None:
+        day_blocks = {
+            day: [block for block in found if _holds_owned(block, filters)]
+            for day, found in day_blocks.items()
+        }
 
     days = []
     for day in week_days:
@@ -120,3 +126,17 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
             )
         )
     return Week(start=start, end=end, today=clock.today(), unscheduled=unscheduled, days=days)
+
+
+def _holds_owned(block: block_instances.BlockDay, filters: WeekFilters) -> bool:
+    """Whether the block's day holds a task or event belonging to the filtered owner."""
+    for item in block.items:
+        owner = item.task if item.task is not None else item.event.event if item.event else None
+        if owner is None:
+            continue
+        if filters.project_id is not None and owner.project_id != filters.project_id:
+            continue
+        if filters.life_area_id is not None and owner.life_area_id != filters.life_area_id:
+            continue
+        return True
+    return False

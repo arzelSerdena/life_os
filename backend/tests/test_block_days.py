@@ -128,7 +128,7 @@ def test_the_week_board_and_home_show_the_days_blocks(client: TestClient) -> Non
     assert [b["schedule_id"] for b in home["blocks"]] == [schedule["id"]]
 
 
-def test_a_board_filtered_to_an_area_or_without_blocks_leaves_them_out(
+def test_a_board_filtered_to_an_area_with_nothing_in_blocks_or_without_blocks_has_none(
     client: TestClient, session: Any
 ) -> None:
     _learning(client)

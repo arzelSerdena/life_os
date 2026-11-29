@@ -1,6 +1,6 @@
 import { Blocks, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import type { BlockDayRead } from "../../client/types.gen";
+import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { useTimeFormat } from "../tasks/format";
 import { BlockDayItems, type ColorOf } from "./BlockDayItems";
@@ -15,10 +15,13 @@ import { formatMinutes, formatTimeRange } from "./blocks";
 export function BlockContainerCard({
   block,
   colorOf,
+  itemShown,
   className = "",
 }: {
   block: BlockDayRead;
   colorOf: ColorOf;
+  /** Only these items show inside; the rest are "+N other steps". */
+  itemShown?: (item: BlockDayItemRead) => boolean;
   className?: string;
 }) {
   const timeFormat = useTimeFormat();
@@ -66,7 +69,7 @@ export function BlockContainerCard({
       </div>
       {isOpen && (
         <div className="px-1 pb-1.5">
-          <BlockDayItems block={block} colorOf={colorOf} />
+          <BlockDayItems block={block} colorOf={colorOf} itemShown={itemShown} />
         </div>
       )}
     </li>

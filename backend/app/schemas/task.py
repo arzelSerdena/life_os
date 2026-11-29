@@ -47,6 +47,21 @@ class SubtaskUpdate(BaseModel):
     _no_nulls = field_validator("title", "status", "sort_order", mode="before")(_reject_null)
 
 
+class BlockRef(BaseModel):
+    """The block's day a task is in. Times are the block's (None without a start time);
+    `item_count` is everything in the block that day, so a view showing only some of it
+    can say how many others there are."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    schedule_id: int
+    occurrence_date: date
+    block_title: str
+    start_time: time | None
+    end_time: time | None
+    item_count: int
+
+
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -73,6 +88,9 @@ class TaskRead(BaseModel):
     created_at: UtcDatetime
     updated_at: UtcDatetime
     subtasks: list[SubtaskRead]
+    # Filled in where tasks are listed rather than days: Tasks > All, project boards and
+    # agendas (`services/block_refs.py`). None elsewhere.
+    block_ref: BlockRef | None = None
 
 
 class TaskCreate(BaseModel):

@@ -45,6 +45,8 @@ import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { useTaskBoard } from "../../stores/taskBoardStore";
+import { BlockEntries } from "../blocks/BlockGroupCard";
+import { entryTasks, groupByBlock } from "../blocks/groupByBlock";
 import { ConfirmDialog } from "../confirming/ConfirmDialog";
 import type { Column, Subgroup } from "../tasks/board";
 import { tasksForView } from "../tasks/board";
@@ -276,9 +278,9 @@ export function ProjectBoard({
       const sub = to.subgroupKey
         ? col?.subgroups.find((s) => s.key === to.subgroupKey)
         : col?.subgroups.find((s) => !s.label);
-      const openTasks = (sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? []).filter(
-        (t) => t.status === "todo",
-      );
+      // In the order on screen, with each block's tasks together.
+      const shown = sub?.tasks ?? col?.subgroups.flatMap((s) => s.tasks) ?? [];
+      const openTasks = entryTasks(groupByBlock(shown)).filter((t) => t.status === "todo");
       const ids = openTasks.map((t) => t.id);
       const oldIndex = ids.indexOf(ended.task.id);
       const newIndex = ids.indexOf(Number(overId.slice("task:".length)));
@@ -441,6 +443,7 @@ export function ProjectBoard({
                         : undefined
                     }
                     renderItem={item}
+                    today={today}
                   />
                 );
               })}
@@ -549,6 +552,7 @@ function BoardColumn({
   onContextMenuSection,
   onRenameSection,
   renderItem,
+  today,
 }: {
   group: string;
   column: Column;
@@ -562,6 +566,7 @@ function BoardColumn({
   onContextMenuSection?: (e: React.MouseEvent<HTMLElement>) => void;
   onRenameSection?: (title: string) => void;
   renderItem: (task: TaskRead, from: Spot) => ReactNode;
+  today: string;
 }) {
   const spot: Spot = { columnKey: column.key, subgroupKey: null };
   const { setNodeRef } = useDroppable({ id: spotId(spot), data: spot });
@@ -675,17 +680,16 @@ function BoardColumn({
               isTarget={isTarget && target?.subgroupKey === subgroup.key}
               onAdd={onAdd && (() => onAdd(column.key, subgroup.key))}
               renderItem={renderItem}
+              today={today}
             />
           ) : (
-            <SortableContext
+            <TaskList
               key={subgroup.key}
-              items={subgroup.tasks.filter((t) => t.status === "todo").map((t) => `task:${t.id}`)}
-              strategy={reorderable ? verticalListSortingStrategy : noShift}
-            >
-              <ul className="flex flex-col gap-1.5">
-                {subgroup.tasks.map((task) => renderItem(task, spot))}
-              </ul>
-            </SortableContext>
+              tasks={subgroup.tasks}
+              reorderable={reorderable}
+              today={today}
+              renderTask={(task) => renderItem(task, spot)}
+            />
           ),
         )}
         {isTarget && target?.subgroupKey === null && <DropSlot />}
@@ -748,6 +752,7 @@ function SubgroupDrop({
   isTarget,
   onAdd,
   renderItem,
+  today,
 }: {
   group: string;
   column: Column;
@@ -756,6 +761,7 @@ function SubgroupDrop({
   isTarget: boolean;
   onAdd?: () => void;
   renderItem: (task: TaskRead, from: Spot) => ReactNode;
+  today: string;
 }) {
   const spot: Spot = { columnKey: column.key, subgroupKey: subgroup.key };
   const { setNodeRef } = useDroppable({ id: spotId(spot), data: spot });
@@ -766,17 +772,46 @@ function SubgroupDrop({
         subgroup={subgroup}
         onAdd={onAdd}
       >
-        <SortableContext
-          items={subgroup.tasks.filter((t) => t.status === "todo").map((t) => `task:${t.id}`)}
-          strategy={reorderable ? verticalListSortingStrategy : noShift}
+        <TaskList
+          tasks={subgroup.tasks}
+          reorderable={reorderable}
+          today={today}
+          renderTask={(task) => renderItem(task, spot)}
         >
-          <ul className="flex flex-col gap-1.5">
-            {subgroup.tasks.map((task) => renderItem(task, spot))}
-            {isTarget && <DropSlot />}
-          </ul>
-        </SortableContext>
+          {isTarget && <DropSlot />}
+        </TaskList>
       </SubgroupBlock>
     </div>
+  );
+}
+
+/** A list of cards, each block's tasks inside its card; dragging follows the order shown. */
+function TaskList({
+  tasks,
+  reorderable,
+  today,
+  renderTask,
+  children,
+}: {
+  tasks: TaskRead[];
+  reorderable: boolean;
+  today: string;
+  renderTask: (task: TaskRead) => ReactNode;
+  children?: ReactNode;
+}) {
+  const entries = groupByBlock(tasks);
+  return (
+    <SortableContext
+      items={entryTasks(entries)
+        .filter((t) => t.status === "todo")
+        .map((t) => `task:${t.id}`)}
+      strategy={reorderable ? verticalListSortingStrategy : noShift}
+    >
+      <ul className="flex flex-col gap-1.5">
+        <BlockEntries entries={entries} today={today} renderTask={renderTask} />
+        {children}
+      </ul>
+    </SortableContext>
   );
 }
 

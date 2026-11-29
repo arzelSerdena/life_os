@@ -19,6 +19,7 @@ from app.models import (
     Task,
     TaskTemplate,
 )
+from app.services import block_refs
 from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
 from app.services.life_areas import get_life_area
 from app.services.overview import (
@@ -242,6 +243,8 @@ def _fill(session: Session, page: AreaPage, owner: Owner, metrics: Sequence[Metr
                 Task.placement_date, Task.sort_order, Task.id
             )
         ).all()
+        # The agenda groups a day's tasks under the block they're in.
+        block_refs.attach(session, page.agenda_tasks)
         page.deadlines = [
             Deadline(outcome.metric, outcome.target.end_date, outcome.target.target_value)
             for outcome in page.metrics

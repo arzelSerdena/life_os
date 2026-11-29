@@ -30,7 +30,13 @@ import {
   setRoutineStepDayMutation,
   updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type { OccurrenceRead, RoutineStepDay, SectionRead, TaskRead } from "../../client/types.gen";
+import type {
+  BlockDayItemRead,
+  OccurrenceRead,
+  RoutineStepDay,
+  SectionRead,
+  TaskRead,
+} from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryError } from "../../components/QueryError";
@@ -350,6 +356,13 @@ function DayColumnView({
   const add = (subgroupKey: string | null) =>
     openNewTask(spotFor(column.key, subgroupKey, data.projects, baseSpot), data.today);
   const headingId = `day-${column.key}`;
+  // On a project's board a block shows only the project's tasks and events.
+  const projectId = baseSpot.projectId;
+  const blockItemShown =
+    projectId != null
+      ? (item: BlockDayItemRead) =>
+          item.task?.project_id === projectId || item.event?.project_id === projectId
+      : undefined;
   const card = (task: TaskRead, containerProps?: ComponentPropsWithRef<"li">) => (
     <TaskCard
       key={task.id}
@@ -426,7 +439,12 @@ function DayColumnView({
           {(data.days.find((day) => day.day === column.key)?.blocks ?? [])
             .filter((block) => !block.is_cancelled)
             .map((block) => (
-              <BlockContainerCard key={block.schedule_id} block={block} colorOf={colorOf} />
+              <BlockContainerCard
+                key={block.schedule_id}
+                block={block}
+                colorOf={colorOf}
+                itemShown={blockItemShown}
+              />
             ))}
           {column.routines.map((routine) => (
             <RoutineCard
