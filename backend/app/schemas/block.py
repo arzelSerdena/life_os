@@ -265,7 +265,6 @@ class BlockScheduleRead(BaseModel):
 class BlockTemplateRead(BaseModel):
     id: int
     title: str
-    notes: str | None
     sort_order: int
     archived_at: UtcDatetime | None
     created_at: UtcDatetime
@@ -283,14 +282,12 @@ class BlockTemplateCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Title
-    notes: Notes | None = None
 
 
 class BlockTemplateUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Title | None = None
-    notes: Notes | None = None
     sort_order: SortOrder | None = None
 
     _no_nulls = field_validator("title", "sort_order", mode="before")(_reject_null)

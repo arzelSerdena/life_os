@@ -5,9 +5,9 @@ import {
   childCandidates,
   endTimeOf,
   formatMinutes,
+  formatTimeRange,
   lengthLabel,
   scheduleDays,
-  scheduleTime,
 } from "./blocks";
 
 const TODAY = "2026-11-18"; // a Wednesday
@@ -16,7 +16,6 @@ function template(id: number, fields: Partial<BlockTemplateRead> = {}): BlockTem
   return {
     id,
     title: `Block ${id}`,
-    notes: null,
     sort_order: id,
     archived_at: null,
     created_at: "2026-11-01T00:00:00Z",
@@ -114,9 +113,9 @@ describe("schedules", () => {
   });
 
   it("shows the time range in the chosen format", () => {
-    const timed = schedule({ start_time: "09:00:00", end_time: "09:35:00" });
-    expect(scheduleTime(timed, "12h")).toBe("9 – 9:35 AM");
-    expect(scheduleTime(timed, "24h")).toBe("09:00 – 09:35");
-    expect(scheduleTime(schedule(), "12h")).toBe("");
+    expect(formatTimeRange("09:00:00", "09:35:00", "12h")).toBe("9 – 9:35 AM");
+    expect(formatTimeRange("09:00:00", "09:35:00", "24h")).toBe("09:00 – 09:35");
+    expect(formatTimeRange("19:00:00", "21:00:00", "12h")).toBe("7 – 9 PM");
+    expect(formatTimeRange(null, null, "12h")).toBe("");
   });
 });

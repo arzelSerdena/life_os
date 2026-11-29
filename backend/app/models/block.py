@@ -100,12 +100,10 @@ class BlockTemplate(BaseMixin, Base):
     __tablename__ = "block_templates"
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
-        CheckConstraint("notes IS NULL OR length(notes) <= 50000", name="notes_length"),
         AUTOINCREMENT,
     )
 
     title: Mapped[str] = mapped_column(Text)
-    notes: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
 

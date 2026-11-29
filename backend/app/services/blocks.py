@@ -340,9 +340,7 @@ def load_targets(session: Session, templates: Sequence[BlockTemplate]) -> Target
 
 
 def create_template(session: Session, data: BlockTemplateCreate) -> BlockTemplate:
-    template = BlockTemplate(
-        title=data.title, notes=data.notes, sort_order=_next_position(session, BlockTemplate)
-    )
+    template = BlockTemplate(title=data.title, sort_order=_next_position(session, BlockTemplate))
     session.add(template)
     session.commit()
     return get_template(session, template.id)

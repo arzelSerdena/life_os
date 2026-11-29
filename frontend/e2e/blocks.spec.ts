@@ -2,7 +2,9 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { addDays, createArea, createProject, postTask, serverToday, unique } from "./api.ts";
 
 // Plan › Blocks against a real API (slice 1): the library of named durations and reusable
-// steps, a parent block built from two child blocks (one level only), and scheduling.
+// steps, a parent block built from two child blocks (one level only), and scheduling. The
+// Blocks tab is a split view: the blocks on the left, the selected one (`?block=`) edited
+// on the right.
 
 type Template = { id: number; title: string };
 
@@ -75,12 +77,21 @@ test("a parent block holds the same child block twice, one level deep", async ({
   const items = page.getByRole("list", { name: "Items" });
   await expect(items.getByRole("list", { name: `Inside ${child.title}` })).toHaveCount(2);
   await expect(page.getByTestId("block-total")).toHaveText("Total length 1h");
+  // The new block is selected in the left pane; the Plan sidebar lists no single blocks.
+  const blocks = page.getByRole("navigation", { name: "Blocks" });
+  await expect(blocks.getByRole("link", { name: parent })).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("navigation", { name: "Blocks" }).getByRole("link", { name: parent }),
-  ).toBeVisible();
+    page.getByRole("complementary", { name: "Plan" }).getByRole("link", { name: parent }),
+  ).toHaveCount(0);
 
-  // The child is now used inside a parent, so it can't take child blocks of its own.
+  // The child is now used inside a parent, so it can't take child blocks of its own. Its old
+  // page address opens it in the split view.
   await page.goto(`/areas/blocks/${child.id}`);
+  await expect(page).toHaveURL(new RegExp(`/areas/blocks\\?block=${child.id}$`));
+  await expect(blocks.getByRole("link", { name: child.title })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByText(`Child block in ${parent}`)).toBeVisible();
   await page.getByRole("button", { name: "Add child block" }).click();
   await expect(page.getByText("blocks nest one level")).toBeVisible();
@@ -89,7 +100,8 @@ test("a parent block holds the same child block twice, one level deep", async ({
 test("a block is scheduled to repeat at a start time, and paused", async ({ page, request }) => {
   const block = await learningBlock(request);
 
-  await page.goto(`/areas/blocks/${block.id}`);
+  await page.goto(`/areas/blocks?block=${block.id}`);
+  await expect(page.getByRole("radio", { name: /^Schedules/ })).toHaveCount(0);
   const form = page.getByRole("form", { name: "New schedule" });
   await form.getByRole("button", { name: "Repeat" }).click();
   await page.getByRole("button", { name: /^Every day/ }).click();
@@ -107,10 +119,15 @@ test("a block is scheduled to repeat at a start time, and paused", async ({ page
   await schedule.getByRole("button", { name: "Pause" }).click();
   await expect(schedule.getByText("Paused")).toBeVisible();
 
-  await page.goto("/areas/blocks?tab=schedules");
-  const row = page.getByRole("listitem").filter({ hasText: block.title });
-  await expect(row.getByText("Every day")).toBeVisible();
-  await expect(row.getByText("Paused")).toBeVisible();
+  // The schedule stays with its block when the block is opened again from the left pane.
+  await page.goto("/areas/blocks");
+  await page
+    .getByRole("navigation", { name: "Blocks" })
+    .getByRole("link", { name: block.title })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Block name" })).toHaveValue(block.title);
+  await expect(schedule.getByText("Every day")).toBeVisible();
+  await expect(schedule.getByText("Paused")).toBeVisible();
 });
 
 // Slice 2: a block's day. Its slot is filled from the day's tasks, its step is checked off,

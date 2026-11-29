@@ -291,10 +291,15 @@ def test_templates_are_reordered_and_updated(client: TestClient) -> None:
     updated = _ok(
         client.patch(
             f"/api/blocks/templates/{morning['id']}",
-            json={"title": "Morning deep work", "notes": "Phone in the other room"},
+            json={"title": "Morning deep work"},
         )
     )
-    assert (updated["title"], updated["notes"]) == ("Morning deep work", "Phone in the other room")
+    assert updated["title"] == "Morning deep work"
+    assert "notes" not in updated
+    assert (
+        client.patch(f"/api/blocks/templates/{morning['id']}", json={"notes": "x"}).status_code
+        == 422
+    )
     assert (
         client.patch(f"/api/blocks/templates/{morning['id']}", json={"title": None}).status_code
         == 422

@@ -163,7 +163,6 @@ def _templates(session: Session, templates: Sequence[BlockTemplate]) -> list[Blo
             BlockTemplateRead(
                 id=template.id,
                 title=template.title,
-                notes=template.notes,
                 sort_order=template.sort_order,
                 archived_at=template.archived_at,
                 created_at=template.created_at,

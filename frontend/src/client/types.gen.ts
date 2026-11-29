@@ -840,10 +840,6 @@ export type BlockTemplateCreate = {
      * Title
      */
     title: string;
-    /**
-     * Notes
-     */
-    notes?: string | null;
 };
 
 /**
@@ -1010,10 +1006,6 @@ export type BlockTemplateRead = {
      */
     title: string;
     /**
-     * Notes
-     */
-    notes: string | null;
-    /**
      * Sort Order
      */
     sort_order: number;
@@ -1073,10 +1065,6 @@ export type BlockTemplateUpdate = {
      * Title
      */
     title?: string | null;
-    /**
-     * Notes
-     */
-    notes?: string | null;
     /**
      * Sort Order
      */

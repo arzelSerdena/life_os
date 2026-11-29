@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Ban,
@@ -14,12 +14,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
   getBlockDayOptions,
-  getBlockTemplateOptions,
-  getBlockTemplateQueryKey,
   listLifeAreasOptions,
   updateBlockDayMutation,
 } from "../../client/@tanstack/react-query.gen";
-import { updateBlockTemplate } from "../../client/sdk.gen";
 import { QueryError } from "../../components/QueryError";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
@@ -29,25 +26,21 @@ import { formatTime, useTimeFormat } from "../tasks/format";
 import { StartTimeChip } from "./BlockChips";
 import { AttachPicker, BlockDayItems } from "./BlockDayItems";
 import { BlockTimerChip } from "./BlockPlayButton";
+import { blockPath } from "./BlockTemplateEditor";
 import { formatMinutes } from "./blocks";
 
 /**
  * One block on one day: its start (shifted within the day only; its tasks follow), the
- * derived end, the items to check off and fill, and cancelling the day. Notes and items
- * of every day are edited on the block's own page.
+ * derived end, the items to check off and fill, and cancelling the day. The items of every
+ * day are edited in Plan › Blocks.
  */
 export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: string }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const close = useDetailPanel((state) => state.close);
   const showToast = useChangeToast((state) => state.show);
   const timeFormat = useTimeFormat();
   const query = useQuery(getBlockDayOptions({ path: { schedule_id: scheduleId, day } }));
   const block = query.data;
-  const template = useQuery({
-    ...getBlockTemplateOptions({ path: { template_id: block?.block_template_id ?? 0 } }),
-    enabled: block !== undefined,
-  });
   const lifeAreas = useQuery(listLifeAreasOptions()).data ?? [];
   const update = useMutation(updateBlockDayMutation());
   const [adding, setAdding] = useState<{ kind: "task" | "event"; anchor: HTMLElement } | null>(
@@ -72,7 +65,7 @@ export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: st
   const shifted = block.start_time_override !== null;
   const editPage = () => {
     close();
-    navigate(`/areas/blocks/${block.block_template_id}`);
+    navigate(blockPath(block.block_template_id));
   };
   const actions: PanelAction[] = [
     { id: "edit", label: "Edit block", icon: Pencil, onAction: editPage },
@@ -172,26 +165,6 @@ export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: st
             )}
           </section>
         }
-        notes={{
-          key: `block-${block.block_template_id}`,
-          markdown: template.data?.notes ?? null,
-          readOnly: !template.data || template.data.archived_at !== null,
-          header: (
-            <p className="type-meta text-(--text-tertiary)">The block's notes, for every day.</p>
-          ),
-          save: async (notes) => {
-            await updateBlockTemplate({
-              path: { template_id: block.block_template_id },
-              body: { notes },
-              throwOnError: true,
-            });
-            await queryClient.invalidateQueries({
-              queryKey: getBlockTemplateQueryKey({
-                path: { template_id: block.block_template_id },
-              }),
-            });
-          },
-        }}
         actions={actions}
         error={update.error}
       />

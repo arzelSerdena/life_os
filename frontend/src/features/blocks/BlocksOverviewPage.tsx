@@ -1,39 +1,28 @@
 import { Button } from "@heroui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Archive, Blocks, Pause, Plus } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, Blocks, Plus } from "lucide-react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import {
-  archiveBlockScheduleMutation,
   archiveBlockStepMutation,
-  archiveBlockTemplateMutation,
   archiveDurationPresetMutation,
   createBlockStepMutation,
   createDurationPresetMutation,
-  deleteBlockScheduleMutation,
   deleteBlockStepMutation,
-  deleteBlockTemplateMutation,
   deleteDurationPresetMutation,
-  listBlockSchedulesOptions,
   listBlockStepsOptions,
   listBlockTemplatesOptions,
+  listBlockTemplatesQueryKey,
   listDurationPresetsOptions,
-  pauseBlockScheduleMutation,
   reorderBlockStepsMutation,
+  reorderBlockTemplatesMutation,
   reorderDurationPresetsMutation,
-  resumeBlockScheduleMutation,
   unarchiveBlockStepMutation,
-  unarchiveBlockTemplateMutation,
   unarchiveDurationPresetMutation,
   updateBlockStepMutation,
   updateDurationPresetMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type {
-  BlockScheduleRead,
-  BlockStepRead,
-  BlockTemplateRead,
-  DurationPresetRead,
-} from "../../client/types.gen";
+import type { BlockStepRead, BlockTemplateRead, DurationPresetRead } from "../../client/types.gen";
 import { IconButton } from "../../components/IconButton";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
@@ -42,21 +31,18 @@ import { errorMessage } from "../../errors";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { ConfirmDialog } from "../confirming/ConfirmDialog";
 import { useAreasContext } from "../life-areas/AreasLayout";
-import { dayDate } from "../pickers/dates";
-import { useTimeFormat } from "../tasks/format";
 import { DurationChip } from "./BlockChips";
-import { formatMinutes, scheduleDays, scheduleTime } from "./blocks";
+import { BlockTemplateEditor, blockPath } from "./BlockTemplateEditor";
+import { formatMinutes } from "./blocks";
 import { InlineText, RowAction, RowsEmpty, RowsHeading, SortableRows } from "./rows";
 import { useBlocksRefresh } from "./useBlocksRefresh";
-import { useToday } from "./useToday";
 
-type Tab = "blocks" | "steps" | "durations" | "schedules";
+type Tab = "blocks" | "steps" | "durations";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "blocks", label: "Blocks" },
   { key: "steps", label: "Steps" },
   { key: "durations", label: "Durations" },
-  { key: "schedules", label: "Schedules" },
 ];
 
 function tabOf(value: string | null): Tab {
@@ -68,9 +54,9 @@ const ROW = "flex h-10 items-center gap-2 px-3 hover:bg-(--bg-hover)";
 type Deleting = { title: string; action: string; run: () => Promise<unknown> };
 
 /**
- * The blocks library (Plan › Blocks): Blocks | Steps | Durations | Schedules, each one list,
- * archived ones after the active ones. Blocks open their own page; steps and durations are
- * edited in place and dragged into order.
+ * The blocks library (Plan › Blocks): Blocks | Steps | Durations. Blocks is a split view:
+ * the blocks on the left, dragged into order, and the one in `?block=` (else the first)
+ * edited on the right. Steps and durations are lists edited in place and dragged into order.
  */
 export function BlocksOverviewPage() {
   const [params, setParams] = useSearchParams();
@@ -80,7 +66,6 @@ export function BlocksOverviewPage() {
   const templates = useQuery(listBlockTemplatesOptions({ query: { include_archived: true } }));
   const steps = useQuery(listBlockStepsOptions({ query: { include_archived: true } }));
   const presets = useQuery(listDurationPresetsOptions({ query: { include_archived: true } }));
-  const schedules = useQuery(listBlockSchedulesOptions());
 
   const active = <T extends { archived_at: string | null }>(rows: readonly T[] | undefined) =>
     (rows ?? []).filter((row) => row.archived_at === null).length;
@@ -88,9 +73,9 @@ export function BlocksOverviewPage() {
     blocks: active(templates.data),
     steps: active(steps.data),
     durations: active(presets.data),
-    schedules: schedules.data?.length ?? 0,
   };
-  const failed = [templates, steps, presets, schedules].find((query) => query.isError);
+  const failed = [templates, steps, presets].find((query) => query.isError);
+  const selected = selectedBlock(templates.data, Number(params.get("block")));
 
   return (
     <>
@@ -112,30 +97,30 @@ export function BlocksOverviewPage() {
           )}
         </div>
       </header>
-      <Scroll
-        direction="both"
-        className="flex min-h-0 flex-1 flex-col px-(--page-gutter) pt-4 pb-(--page-gutter)"
-      >
-        {failed ? (
+      {failed ? (
+        <div className="px-(--page-gutter) pt-4">
           <QueryError error={failed.error} onRetry={failed.refetch} />
-        ) : !templates.data || !steps.data || !presets.data || !schedules.data ? (
-          <p className="type-meta text-(--text-tertiary)">Loading…</p>
-        ) : (
+        </div>
+      ) : !templates.data || !steps.data || !presets.data ? (
+        <p className="px-(--page-gutter) pt-4 type-meta text-(--text-tertiary)">Loading…</p>
+      ) : tab === "blocks" ? (
+        <BlocksSplit templates={templates.data} selected={selected} />
+      ) : (
+        <Scroll
+          direction="both"
+          className="flex min-h-0 flex-1 flex-col px-(--page-gutter) pt-4 pb-(--page-gutter)"
+        >
           <section
             aria-label={TABS.find((option) => option.key === tab)?.label}
             className="w-full max-w-[960px] rounded-(--radius-12) border border-(--card-border) bg-(--bg-surface) py-1"
           >
-            {tab === "blocks" && <TemplateRows templates={templates.data} onDelete={setDeleting} />}
             {tab === "steps" && (
               <StepRows steps={steps.data} presets={presets.data} onDelete={setDeleting} />
             )}
             {tab === "durations" && <PresetRows presets={presets.data} onDelete={setDeleting} />}
-            {tab === "schedules" && (
-              <ScheduleRows schedules={schedules.data} onDelete={setDeleting} />
-            )}
           </section>
-        )}
-      </Scroll>
+        </Scroll>
+      )}
       {deleting && (
         <ConfirmDialog
           title={deleting.title}
@@ -150,6 +135,16 @@ export function BlocksOverviewPage() {
   );
 }
 
+/** The block in `?block=`, else the first active one; null when there is none. */
+function selectedBlock(
+  templates: readonly BlockTemplateRead[] | undefined,
+  wanted: number,
+): number | null {
+  if (!templates) return null;
+  if (templates.some((t) => t.id === wanted)) return wanted;
+  return templates.find((t) => t.archived_at === null)?.id ?? null;
+}
+
 /** Archive and Restore apply at once, with the undo toast. */
 function useArchiveToast() {
   const show = useChangeToast((state) => state.show);
@@ -162,123 +157,117 @@ function useArchiveToast() {
 
 // ---------- Blocks ----------
 
-function TemplateRows({
+function BlocksSplit({
   templates,
-  onDelete,
+  selected,
 }: {
   templates: readonly BlockTemplateRead[];
-  onDelete: (deleting: Deleting) => void;
+  selected: number | null;
 }) {
-  const navigate = useNavigate();
-  const toast = useArchiveToast();
+  const queryClient = useQueryClient();
   const refresh = useBlocksRefresh();
-  const archive = useMutation(archiveBlockTemplateMutation());
-  const restore = useMutation(unarchiveBlockTemplateMutation());
-  const remove = useMutation(deleteBlockTemplateMutation());
+  const fail = useChangeToast((state) => state.fail);
+  const reorder = useMutation(reorderBlockTemplatesMutation());
   const current = templates.filter((t) => t.archived_at === null);
   const archived = templates.filter((t) => t.archived_at !== null);
 
+  const onReorder = (ids: number[]) => {
+    const key = listBlockTemplatesQueryKey({ query: { include_archived: true } });
+    const byId = new Map(templates.map((t) => [t.id, t]));
+    queryClient.setQueryData<BlockTemplateRead[]>(key, [
+      ...ids.flatMap((id) => byId.get(id) ?? []),
+      ...archived,
+    ]);
+    reorder.mutate(
+      { body: { ids } },
+      { onSettled: refresh, onError: (error) => fail(errorMessage(error), error) },
+    );
+  };
+
   return (
-    <>
-      {current.length === 0 && <RowsEmpty>No blocks yet.</RowsEmpty>}
-      <ul aria-label="Active blocks">
-        {current.map((template) => (
-          <li key={template.id} className={`${ROW} group`}>
-            <Blocks
-              aria-hidden
-              className="size-4 shrink-0 text-(--text-tertiary)"
-              strokeWidth={2}
-            />
-            <Link
-              to={`/areas/blocks/${template.id}`}
-              className="min-w-0 flex-1 truncate type-body font-medium text-(--text-primary) outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
-            >
-              {template.title}
-            </Link>
-            <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
-              {templateMeta(template)}
-            </span>
-            <span className="w-14 shrink-0 text-right type-meta text-(--text-secondary) tabular-nums">
-              {formatMinutes(template.total_minutes)}
-            </span>
-            <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-              <IconButton
-                label={`Archive ${template.title}`}
-                onPress={() =>
-                  archive.mutate(
-                    { path: { template_id: template.id } },
-                    { onSuccess: toast(`Archived “${template.title}”`) },
-                  )
-                }
-              >
-                <Archive />
-              </IconButton>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {archived.length > 0 && (
-        <>
-          <RowsHeading>Archived</RowsHeading>
-          <ul aria-label="Archived blocks">
-            {archived.map((template) => (
-              <li key={template.id} className={ROW}>
-                <Blocks
-                  aria-hidden
-                  className="size-4 shrink-0 text-(--text-disabled)"
-                  strokeWidth={2}
-                />
-                <button
-                  type="button"
-                  onClick={() => navigate(`/areas/blocks/${template.id}`)}
-                  className="min-w-0 flex-1 truncate text-left type-body text-(--text-secondary) outline-none hover:underline"
-                >
-                  {template.title}
-                </button>
-                <RowAction
-                  onPress={() =>
-                    restore.mutate(
-                      { path: { template_id: template.id } },
-                      { onSuccess: toast(`Restored “${template.title}”`) },
-                    )
-                  }
-                >
-                  Restore
-                </RowAction>
-                <RowAction
-                  tone="danger"
-                  onPress={() =>
-                    onDelete({
-                      title: `Delete “${template.title}”?`,
-                      action: "Delete block",
-                      run: () =>
-                        remove.mutateAsync({ path: { template_id: template.id } }).then(refresh),
-                    })
-                  }
-                >
-                  Delete
-                </RowAction>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
+    <div className="flex min-h-0 flex-1 gap-4 px-(--page-gutter) pt-4 pb-(--page-gutter)">
+      <Scroll
+        as="nav"
+        aria-label="Blocks"
+        className="w-[272px] shrink-0 self-stretch rounded-(--radius-12) border border-(--card-border) bg-(--bg-surface) p-1"
+      >
+        {current.length === 0 && <RowsEmpty>No blocks yet.</RowsEmpty>}
+        <SortableRows
+          label="Active blocks"
+          items={current}
+          onReorder={onReorder}
+          renderRow={(template, grip) => (
+            <BlockListRow template={template} grip={grip} isSelected={template.id === selected} />
+          )}
+        />
+        {archived.length > 0 && (
+          <>
+            <RowsHeading>Archived</RowsHeading>
+            <ul aria-label="Archived blocks" className="flex flex-col">
+              {archived.map((template) => (
+                <li key={template.id}>
+                  <BlockListRow template={template} isSelected={template.id === selected} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Scroll>
+      <Scroll direction="both" className="min-w-0 flex-1">
+        {selected === null ? (
+          <p className="pt-2 type-meta text-(--text-tertiary)">
+            Make a block with New block, then pick it here to fill it and schedule it.
+          </p>
+        ) : (
+          <BlockTemplateEditor key={selected} id={selected} />
+        )}
+      </Scroll>
+    </div>
   );
 }
 
-/** "3 items · in Morning deep work" or "2 child blocks", as data. */
-function templateMeta(template: BlockTemplateRead): string {
-  const children = template.items.filter((item) => item.kind === "child_block").length;
-  const parts = [
-    children
-      ? `${children} child block${children === 1 ? "" : "s"}`
-      : `${template.items.length} item${template.items.length === 1 ? "" : "s"}`,
-  ];
-  if (template.used_in.length) {
-    parts.push(`in ${template.used_in.map((ref) => ref.title).join(", ")}`);
-  }
-  return parts.join(" · ");
+/** One block in the left pane: its name and length; selecting it opens it on the right. */
+function BlockListRow({
+  template,
+  grip,
+  isSelected,
+}: {
+  template: BlockTemplateRead;
+  grip?: ReactNode;
+  isSelected: boolean;
+}) {
+  const archived = template.archived_at !== null;
+  return (
+    <div
+      className={`flex h-9 items-center gap-2 rounded-(--radius-6) pr-2 ${grip ? "pl-1" : "pl-2"} ${
+        isSelected
+          ? "bg-(--bg-hover) shadow-[inset_2px_0_0_var(--color-brand-600)]"
+          : "hover:bg-(--bg-hover)"
+      }`}
+    >
+      {grip}
+      <Blocks
+        aria-hidden
+        className={`size-4 shrink-0 ${archived ? "text-(--text-disabled)" : "text-(--text-tertiary)"}`}
+        strokeWidth={2}
+      />
+      <Link
+        to={blockPath(template.id)}
+        replace
+        aria-current={isSelected ? "page" : undefined}
+        className={`min-w-0 flex-1 truncate type-body outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
+          archived ? "text-(--text-secondary)" : "font-medium text-(--text-primary)"
+        }`}
+      >
+        {template.title}
+      </Link>
+      {template.total_minutes > 0 && (
+        <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
+          {formatMinutes(template.total_minutes)}
+        </span>
+      )}
+    </div>
+  );
 }
 
 // ---------- Steps ----------
@@ -647,99 +636,4 @@ function NewPresetRow({ onAdd }: { onAdd: (name: string, minutes: number) => Pro
       </Button>
     </form>
   );
-}
-
-// ---------- Schedules ----------
-
-function ScheduleRows({
-  schedules,
-  onDelete,
-}: {
-  schedules: readonly BlockScheduleRead[];
-  onDelete: (deleting: Deleting) => void;
-}) {
-  const refresh = useBlocksRefresh();
-  const toast = useArchiveToast();
-  const timeFormat = useTimeFormat();
-  const pause = useMutation(pauseBlockScheduleMutation());
-  const resume = useMutation(resumeBlockScheduleMutation());
-  const archive = useMutation(archiveBlockScheduleMutation());
-  const remove = useMutation(deleteBlockScheduleMutation());
-  const today = useToday();
-
-  if (schedules.length === 0) return <RowsEmpty>Nothing scheduled yet.</RowsEmpty>;
-  return (
-    <ul aria-label="Schedules">
-      {schedules.map((schedule) => (
-        <li key={schedule.id} className={`${ROW} group`}>
-          <Link
-            to={`/areas/blocks/${schedule.block_template_id}`}
-            className="w-48 shrink-0 truncate type-body font-medium text-(--text-primary) outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
-          >
-            {schedule.block_template_title}
-          </Link>
-          <span className="min-w-0 flex-1 truncate type-body text-(--text-secondary)">
-            {scheduleDays(schedule, today)}
-          </span>
-          <span className="w-32 shrink-0 type-meta text-(--text-secondary) tabular-nums">
-            {scheduleTime(schedule, timeFormat)}
-          </span>
-          <span className="w-28 shrink-0 type-meta text-(--text-tertiary)">
-            {schedule.is_paused ? (
-              <span className="inline-flex items-center gap-1">
-                <Pause aria-hidden className="size-3" strokeWidth={2} />
-                Paused
-              </span>
-            ) : schedule.next_on ? (
-              nextName(schedule.next_on, today)
-            ) : (
-              "Ended"
-            )}
-          </span>
-          {schedule.rrule && (
-            <RowAction
-              onPress={() =>
-                (schedule.is_paused ? resume : pause).mutate(
-                  { path: { schedule_id: schedule.id } },
-                  { onSuccess: refresh },
-                )
-              }
-            >
-              {schedule.is_paused ? "Resume" : "Pause"}
-            </RowAction>
-          )}
-          <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-            <IconButton
-              label={`Archive schedule of ${schedule.block_template_title}`}
-              onPress={() =>
-                archive.mutate(
-                  { path: { schedule_id: schedule.id } },
-                  { onSuccess: toast(`Archived a schedule of “${schedule.block_template_title}”`) },
-                )
-              }
-            >
-              <Archive />
-            </IconButton>
-          </span>
-          <RowAction
-            tone="danger"
-            onPress={() =>
-              onDelete({
-                title: `Delete this schedule of “${schedule.block_template_title}”?`,
-                action: "Delete schedule",
-                run: () => remove.mutateAsync({ path: { schedule_id: schedule.id } }).then(refresh),
-              })
-            }
-          >
-            Delete
-          </RowAction>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** When the schedule runs next: "Today", else "Next Mon, Nov 30". */
-function nextName(day: string, today: string): string {
-  return day === today ? "Today" : `Next ${dayDate(day)}`;
 }

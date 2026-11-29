@@ -67,7 +67,7 @@ erDiagram
   Define all 7 SQLAlchemy 2.0 models (with `AUTOINCREMENT`, `BaseMixin`, CHECK constraints, and indexes):
   - `DurationPreset`: `id, name (1..100), minutes (CHECK > 0 AND <= 1440), sort_order, archived_at`
   - `BlockStep`: `id, title (1..200), notes (<=50000), duration_preset_id (FK SET NULL), default_minutes (CHECK IS NULL OR BETWEEN 1 AND 1440), sort_order, archived_at`
-  - `BlockTemplate`: `id, title (1..200), notes (<=50000), sort_order, archived_at`
+  - `BlockTemplate`: `id, title (1..200), sort_order, archived_at` (notes were dropped on 2026-11-29)
   - `BlockTemplateItem`: `id, block_template_id (FK CASCADE), kind IN ('block_step', 'child_block', 'task_slot', 'event_slot', 'task_template', 'event_series'), block_step_id?, child_block_template_id?, task_template_id?, event_id?, slot_label?, duration_preset_id?, duration_minutes?, sort_order`
     - CHECK constraints ensuring exact target column matches `kind`, `child_block_template_id != block_template_id` (`no_self_child`), and positive durations.
     - Service enforces **1-level nesting**: a template that contains a `child_block` item cannot be referenced as a `child_block` in another template, and a template referenced as a `child_block` cannot add a `child_block` item (`422 UnprocessableError`).

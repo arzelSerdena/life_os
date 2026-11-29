@@ -248,7 +248,7 @@ A **task template** holds reusable task content, as in Notion: title, notes, pri
 
 Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): the library, scheduling, a block's days, every view and the timer.
 
-- A block has **no owner and no metrics**. It lives in Plan › Blocks (`/areas/blocks`), ordered by dragging in the sidebar.
+- A block has **no owner, no metrics and no notes**. It lives in Plan › Blocks (`/areas/blocks`): the Blocks tab lists the blocks on the left, ordered by dragging there, and edits the selected one (`?block=<id>`, else the first active block) on the right, with its items and schedules. The old `/areas/blocks/:id` address redirects there. The Plan sidebar has only the BLOCKS heading and New block.
 - **Items**, in order: a reusable block step, a child block, a task slot, an event slot, a recurring task (a task template with a repeat rule) or a repeating event. A slot may have a label.
 - **Nesting** is one level: a block can hold several child blocks, the same one more than once, but a block that holds children can't be a child, and a child can't hold children (422). A block can't hold itself (CHECK).
 - **Lengths** resolve live: the item's minutes, else its named duration, else the step's minutes, else the step's named duration. A child block's length is the total of its items. A step or item takes a named duration or minutes, not both. A block's total, and a schedule's end time (start + total, same day only), are derived, never stored.

@@ -20,7 +20,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
-  Blocks,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -33,19 +32,15 @@ import { NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import {
   getRoutinesHistoryOptions,
   getRoutinesHistoryQueryKey,
-  listBlockTemplatesOptions,
-  listBlockTemplatesQueryKey,
   listLifeAreasOptions,
   listLifeAreasQueryKey,
   listProjectsOptions,
   listProjectsQueryKey,
-  reorderBlockTemplatesMutation,
   reorderLifeAreasMutation,
   reorderProjectsMutation,
   reorderRoutinesMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type {
-  BlockTemplateRead,
   LifeAreaRead,
   ProjectRead,
   RoutineHistoryRead,
@@ -54,7 +49,6 @@ import type {
 import { IconButton } from "../../components/IconButton";
 import { SIDEBAR_ROW, Sidebar, SidebarLink } from "../../components/Sidebar";
 import { useSidebarStore } from "../../stores/sidebarStore";
-import { formatMinutes } from "../blocks/blocks";
 import { NewBlockModal } from "../blocks/NewBlockModal";
 import { NewProjectModal } from "../projects/NewProjectModal";
 import { projectPath } from "../projects/paths";
@@ -334,7 +328,7 @@ export function AreasLayout() {
           onClose={() => setNewBlock(false)}
           onCreated={(template) => {
             setNewBlock(false);
-            navigate(`/areas/blocks/${template.id}`);
+            navigate(`/areas/blocks?block=${template.id}`);
           }}
         />
       )}
@@ -418,68 +412,22 @@ function RoutinesGroup({ onNew }: { onNew: () => void }) {
   );
 }
 
-/** BLOCKS: the heading opens the blocks library and + opens New block; each active block shows
- * its length, in block order (dragged here). */
+/** BLOCKS: the heading opens the blocks library, where each block is edited; + opens New
+ * block. */
 function BlocksGroup({ onNew }: { onNew: () => void }) {
-  const queryClient = useQueryClient();
-  const templates = useQuery(listBlockTemplatesOptions());
-  const reorder = useMutation(reorderBlockTemplatesMutation());
-  const blocks = templates.data ?? [];
-
-  const onReorder = (order: number[]) => {
-    const byId = new Map(blocks.map((block) => [block.id, block]));
-    const key = listBlockTemplatesQueryKey();
-    queryClient.setQueryData<BlockTemplateRead[]>(
-      key,
-      order.flatMap((id) => byId.get(id) ?? []),
-    );
-    reorder.mutate(
-      { body: { ids: order } },
-      { onError: () => queryClient.invalidateQueries({ queryKey: key }) },
-    );
-  };
-
   return (
-    <>
-      <div className="mb-0.5 flex h-8 items-center gap-2 rounded-(--radius-6) pr-1 has-[a:hover]:bg-(--bg-hover) has-[a[aria-current=page]]:bg-(--bg-hover) has-[a[aria-current=page]]:shadow-[inset_2px_0_0_var(--color-brand-600)]">
-        <NavLink
-          to="/areas/blocks"
-          end
-          className="flex h-full flex-1 items-center pl-2 type-body font-semibold tracking-[0.04em] text-(--text-primary) uppercase outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
-        >
-          Blocks
-        </NavLink>
-        <IconButton label="New block" onPress={onNew}>
-          <Plus />
-        </IconButton>
-      </div>
-      <SortableSidebarNav
-        label="Blocks"
-        items={blocks}
-        dropSpotTestId="block-drop-spot"
-        onReorder={onReorder}
-        to={(block) => `/areas/blocks/${block.id}`}
-        renderContent={(block) => (
-          <>
-            <Blocks
-              aria-hidden
-              className="size-4 shrink-0 text-(--text-tertiary)"
-              strokeWidth={2}
-            />
-            <span className="flex-1 truncate">{block.title}</span>
-            {block.total_minutes > 0 && (
-              <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
-                {formatMinutes(block.total_minutes)}
-              </span>
-            )}
-          </>
-        )}
+    <div className="mb-0.5 flex h-8 items-center gap-2 rounded-(--radius-6) pr-1 has-[a:hover]:bg-(--bg-hover) has-[a[aria-current=page]]:bg-(--bg-hover) has-[a[aria-current=page]]:shadow-[inset_2px_0_0_var(--color-brand-600)]">
+      <NavLink
+        to="/areas/blocks"
+        end
+        className="flex h-full flex-1 items-center pl-2 type-body font-semibold tracking-[0.04em] text-(--text-primary) uppercase outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
       >
-        {templates.isSuccess && blocks.length === 0 && (
-          <p className="px-2 py-1 type-meta text-(--text-secondary)">No blocks yet.</p>
-        )}
-      </SortableSidebarNav>
-    </>
+        Blocks
+      </NavLink>
+      <IconButton label="New block" onPress={onNew}>
+        <Plus />
+      </IconButton>
+    </div>
   );
 }
 
@@ -498,7 +446,7 @@ type SortableSidebarNavProps<T extends { id: number }> = {
   children?: ReactNode;
 };
 
-/** Drag-to-reorder sidebar nav shared by Life areas, Projects, Routines and Blocks. */
+/** Drag-to-reorder sidebar nav shared by Life areas, Projects and Routines. */
 function SortableSidebarNav<T extends { id: number }>({
   label,
   items,

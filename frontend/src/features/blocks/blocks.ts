@@ -73,11 +73,6 @@ export function scheduleDays(schedule: BlockScheduleRead, today: string): string
   return `${repeat}${from}${until}`;
 }
 
-/** The schedule's time: "9 – 9:35 AM", "9 AM" (no end), or "" without a start. */
-export function scheduleTime(schedule: BlockScheduleRead, format: TimeFormat): string {
-  return formatTimeRange(schedule.start_time, schedule.end_time, format);
-}
-
 /** A start and optional end in the user's format; 12-hour ranges within one half of the
  * day say AM or PM once ("7 – 9 PM"). "" without a start. */
 export function formatTimeRange(
