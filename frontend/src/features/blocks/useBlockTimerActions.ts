@@ -96,8 +96,11 @@ export function useBlockTimerActions() {
         }
       },
 
-      extend() {
-        store().updateRun((run) => extend(run, Date.now()));
+      /** More time on this step: 5 minutes, or `minutes`. */
+      extend(minutes?: number) {
+        store().updateRun((run) =>
+          extend(run, Date.now(), minutes === undefined ? undefined : minutes * 60_000),
+        );
       },
 
       /** On to the next step still to do, checking this one off first if `done`. After the

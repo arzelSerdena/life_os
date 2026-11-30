@@ -60,6 +60,19 @@ describe("paletteRows", () => {
   it("is only commands when the query is blank", () => {
     expect(paletteRows("", []).every((row) => row.kind === "command")).toBe(true);
   });
+
+  it("leaves out the commands and items of modules that are off", () => {
+    const rows = paletteRows("ro", [hit({ kind: "routine", id: 3, title: "Morning" })], {
+      routines: false,
+      blocks: false,
+    });
+    const keys = rows.map((row) => row.key);
+    expect(keys).not.toContain("command-routines");
+    expect(keys).not.toContain("routine-3");
+    expect(paletteRows("", [], { blocks: false }).map((row) => row.key)).not.toContain(
+      "command-blocks",
+    );
+  });
 });
 
 describe("hitMeta", () => {
@@ -91,7 +104,7 @@ describe("hitTarget", () => {
     expect(hitTarget(hit({ kind: "life_area", id: 4 }))).toEqual({ kind: "go", to: "/areas/4" });
     expect(hitTarget(hit({ kind: "project", id: 5 }))).toEqual({
       kind: "go",
-      to: "/areas/projects/5",
+      to: "/projects/5",
     });
     expect(hitTarget(hit({ kind: "routine", id: 6 }))).toEqual({
       kind: "go",

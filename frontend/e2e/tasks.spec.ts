@@ -94,7 +94,7 @@ test("Completed lists the tasks checked off", async ({ page, request }) => {
   await completed;
 
   await page
-    .getByRole("navigation", { name: "Finished tasks" })
+    .getByRole("navigation", { name: "Primary" })
     .getByRole("link", { name: "Completed" })
     .click();
   const column = page.getByRole("region", { name: area.title });

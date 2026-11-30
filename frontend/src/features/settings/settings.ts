@@ -5,6 +5,7 @@ import { formatTime, type TimeFormat } from "../tasks/format";
 
 export const SECTIONS = [
   { id: "general", label: "General" },
+  { id: "modules", label: "Modules" },
   { id: "data", label: "Data" },
   { id: "about", label: "About" },
 ] as const;

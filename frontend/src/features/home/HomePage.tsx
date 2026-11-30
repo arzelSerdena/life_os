@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChartLine, Check, ChevronDown, House, ListChecks, Plus } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { APP_NAME } from "../../brand";
 import {
   getHomeOptions,
   listLifeAreasOptions,
@@ -37,6 +38,7 @@ import {
   type HomeColumns,
   useHomeStore,
 } from "../../stores/homeStore";
+import { useModules } from "../../stores/modulesStore";
 import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { usePendingDeletes } from "../../stores/pendingDeleteStore";
@@ -135,6 +137,7 @@ function HomeGrid({
   time: (value: string) => string;
 }) {
   const columns = useHomeStore((state) => state.columns);
+  const modules = useModules((state) => state.enabled);
   const setColumns = useHomeStore((state) => state.setColumns);
   const columnRatios = useHomeStore((state) => state.columnRatios);
   const setColumnRatios = useHomeStore((state) => state.setColumnRatios);
@@ -195,6 +198,10 @@ function HomeGrid({
     onRoutine: () => {},
   };
   const days = comingUpDays(home, time);
+
+  // Cards of a module that is off are hidden, keeping their place for when it's back on.
+  const cardShown = (id: HomeCardId) =>
+    (id !== "routines" || modules.routines) && (id !== "log" || modules.metrics);
 
   const renderCard = (id: HomeCardId): ReactNode => {
     switch (id) {
@@ -289,8 +296,8 @@ function HomeGrid({
         {columns.map((col, colIndex) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed 3 columns
           <div key={colIndex} className="relative flex min-h-0 min-w-0 flex-col">
-            <HomeColumn id={`col:${colIndex}`} items={col}>
-              {col.map((cardId) => (
+            <HomeColumn id={`col:${colIndex}`} items={col.filter(cardShown)}>
+              {col.filter(cardShown).map((cardId) => (
                 <SortableHomeCard key={cardId} id={cardId}>
                   {renderCard(cardId)}
                 </SortableHomeCard>
@@ -443,7 +450,7 @@ function MenuItem({ id, label, icon }: { id: string; label: string; icon: ReactN
   );
 }
 
-/** "Set up Life OS": Life area, Routine and Task, each with its status and New button, and a
+/** "Set up Evern": Life area, Routine and Task, each with its status and New button, and a
  * green check once that kind exists. */
 function FirstRun({
   home,
@@ -471,7 +478,7 @@ function FirstRun({
         <span className="grid size-12 place-items-center rounded-(--radius-12) bg-brand-50 text-brand-700">
           <House aria-hidden className="size-6" strokeWidth={2} />
         </span>
-        <h2 className="type-page-title text-(--text-primary)">Set up Life OS</h2>
+        <h2 className="type-page-title text-(--text-primary)">Set up {APP_NAME}</h2>
         <p className="type-body text-(--text-secondary)">
           Life areas hold your projects, tasks and metrics. Routines are steps you repeat on a
           schedule.

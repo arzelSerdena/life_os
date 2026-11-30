@@ -29,7 +29,7 @@ const card = (scope: Locator, title: string) =>
   scope.getByRole("listitem").filter({ has: scope.page().getByRole("button", { name: title }) });
 
 async function openBoard(page: Page, project: Project) {
-  await page.goto(`/areas/projects/${project.id}`);
+  await page.goto(`/projects/${project.id}`);
   await expect(page.getByRole("heading", { name: project.title, level: 1 })).toBeVisible();
   await page.getByRole("radio", { name: "Board" }).click();
   await expect(page).toHaveURL(/view=board/);

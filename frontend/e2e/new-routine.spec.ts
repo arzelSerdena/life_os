@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { createArea, createRoutine, unique } from "./api.ts";
 
-// New routine from the Plan sidebar's + and the first-run state, and dragging routines
+// New routine from the Routines page and the first-run state, and dragging routines
 // into a new order in the sidebar, against a real API.
 
 test("the routines page offers the first routine when there are none", async ({ page }) => {
@@ -33,8 +33,8 @@ test("New routine creates a routine with its steps and opens it", async ({ page,
   const warmUp = unique("Warm up");
   const tidy = unique("Tidy up");
 
-  await page.goto("/areas");
-  await page.getByRole("button", { name: "New routine" }).click();
+  await page.goto("/areas/routines");
+  await page.getByRole("button", { name: "New routine" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New routine" });
   const create = dialog.getByRole("button", { name: "Create routine" });
   await expect(create).toBeDisabled();

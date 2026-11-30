@@ -25,7 +25,7 @@ test("restoring an area brings back its project, with Undo", async ({ page, requ
   expect((await request.post(`/api/life-areas/${area.id}/archive`)).ok()).toBe(true);
 
   await page.goto("/areas");
-  await page.getByRole("link", { name: "Finished & archived" }).click();
+  await page.getByRole("link", { name: "Archive", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Finished & archived" })).toBeVisible();
   const areaRow = row(page, area.title);
   await expect(areaRow).toContainText("1 project · 1 task");
@@ -47,7 +47,9 @@ test("restoring an area brings back its project, with Undo", async ({ page, requ
   await expect(page.getByText(`Restored “${area.title}” · 1 project, 1 task back`)).toBeVisible();
   await expect(page.getByRole("button", { name: area.title, exact: true })).toHaveCount(0);
   await expect(
-    page.getByRole("navigation", { name: "Life areas" }).getByRole("link", { name: area.title }),
+    page
+      .getByRole("navigation", { name: "Areas & Projects" })
+      .getByRole("link", { name: area.title }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Undo" }).click();

@@ -67,7 +67,7 @@ test("metric actions: log from Area/Project tiles, edit all fields, archive and 
   await expect(tile).toBeVisible();
 
   // Also verify logging a metric entry directly from a Project page
-  await page.goto(`/areas/projects/${project.id}`);
+  await page.goto(`/projects/${project.id}`);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("menuitem", { name: "Metric" }).click();
   const projectMetricTitle = unique("Long runs");

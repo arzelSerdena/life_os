@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useParams } from "react-router";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { getSettingsOptions } from "./client/@tanstack/react-query.gen";
 import { AppLayout } from "./components/AppLayout";
 import { AreasLayout } from "./features/life-areas/AreasLayout";
+import { projectPath } from "./features/projects/paths";
 import { START_PATHS } from "./features/settings/settings";
 import { TasksLayout } from "./features/tasks/TasksLayout";
 import { useThemeSync } from "./theme";
@@ -55,11 +56,6 @@ const RoutinesPage = lazy(() =>
 const TasksPage = lazy(() =>
   import("./features/tasks/TasksPage").then((module) => ({ default: module.TasksPage })),
 );
-const TasksProjectPage = lazy(() =>
-  import("./features/tasks/TasksProjectPage").then((module) => ({
-    default: module.TasksProjectPage,
-  })),
-);
 const TasksProjectsBoardPage = lazy(() =>
   import("./features/tasks/TasksProjectsBoardPage").then((module) => ({
     default: module.TasksProjectsBoardPage,
@@ -84,6 +80,15 @@ function StartPage() {
 function BlockRedirect() {
   const { blockId } = useParams();
   return <Navigate to={`/areas/blocks?block=${blockId}`} replace />;
+}
+
+/** The old project addresses (under Plan and under Tasks) open the one canonical page, keeping
+ * the view: the Tasks one was a board. */
+function ProjectRedirect({ board = false }: { board?: boolean }) {
+  const { projectId } = useParams();
+  const { search } = useLocation();
+  const query = board && !search ? "?view=board" : search;
+  return <Navigate to={`${projectPath(Number(projectId))}${query}`} replace />;
 }
 
 export function App() {
@@ -150,14 +155,7 @@ export function App() {
               </Suspense>
             }
           />
-          <Route
-            path="projects/:projectId"
-            element={
-              <Suspense fallback={null}>
-                <ProjectPage />
-              </Suspense>
-            }
-          />
+          <Route path="projects/:projectId" element={<ProjectRedirect />} />
           <Route
             path=":areaId"
             element={
@@ -201,14 +199,7 @@ export function App() {
               </Suspense>
             }
           />
-          <Route
-            path="projects/:projectId"
-            element={
-              <Suspense fallback={null}>
-                <TasksProjectPage />
-              </Suspense>
-            }
-          />
+          <Route path="projects/:projectId" element={<ProjectRedirect board />} />
           <Route
             path=":view"
             element={
@@ -218,6 +209,15 @@ export function App() {
             }
           />
         </Route>
+        <Route path="projects" element={<Navigate to="/areas/projects" replace />} />
+        <Route
+          path="projects/:projectId"
+          element={
+            <Suspense fallback={null}>
+              <ProjectPage />
+            </Suspense>
+          }
+        />
         <Route
           path="calendar"
           element={

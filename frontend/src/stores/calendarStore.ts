@@ -23,6 +23,9 @@ type CalendarState = {
   lastPanel: CalendarPanel;
   inboxMode: InboxMode;
   filters: CalendarFilters;
+  /** The filters panel on the left is hidden. */
+  filtersHidden: boolean;
+  setFiltersHidden: (hidden: boolean) => void;
   setView: (view: CalendarView) => void;
   setDayCount: (dayCount: number) => void;
   setTimed: (timed: boolean) => void;
@@ -44,6 +47,8 @@ export const useCalendarStore = create<CalendarState>()(
       lastPanel: "agenda",
       inboxMode: "scheduled",
       filters: DEFAULT_FILTERS,
+      filtersHidden: false,
+      setFiltersHidden: (filtersHidden) => set({ filtersHidden }),
       setView: (view) => set({ view }),
       setDayCount: (dayCount) => set({ dayCount }),
       setTimed: (timed) => set({ timed }),
@@ -55,7 +60,17 @@ export const useCalendarStore = create<CalendarState>()(
     {
       name: "life-os.calendar",
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ view, dayCount, timed, panel, lastPanel, inboxMode, filters }) => ({
+      partialize: ({
+        view,
+        dayCount,
+        timed,
+        panel,
+        lastPanel,
+        inboxMode,
+        filters,
+        filtersHidden,
+      }) => ({
+        filtersHidden,
         view,
         dayCount,
         timed,

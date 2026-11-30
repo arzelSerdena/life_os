@@ -1,4 +1,4 @@
-import { PanelLeftClose } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { type ItemTarget, itemMenuProps } from "../features/item-menu/target";
@@ -119,6 +119,51 @@ export function Sidebar({ label, children }: SidebarProps) {
   );
 }
 
+/**
+ * A page's own secondary panel beside the main sidebar (the Calendar's filters, Settings'
+ * sections). Fixed at 220 px; it hides on its own, without hiding the main sidebar.
+ */
+export function PageSidebar({
+  label,
+  hidden,
+  onHiddenChange,
+  children,
+}: {
+  label: string;
+  hidden: boolean;
+  onHiddenChange: (hidden: boolean) => void;
+  children: ReactNode;
+}) {
+  if (hidden) {
+    return (
+      <div className="shrink-0 border-r border-(--border-default) px-1.5 py-(--sidebar-gutter-y)">
+        <IconButton
+          label={`Show ${label.toLowerCase()} panel`}
+          onPress={() => onHiddenChange(false)}
+        >
+          <PanelLeftOpen />
+        </IconButton>
+      </div>
+    );
+  }
+  return (
+    <aside
+      aria-label={label}
+      className="relative flex w-[220px] shrink-0 flex-col border-r border-(--border-default) bg-(--bg-surface) px-(--sidebar-gutter-x) py-(--sidebar-gutter-y)"
+    >
+      {children}
+      <div className="absolute right-3 bottom-(--sidebar-gutter-y)">
+        <IconButton
+          label={`Hide ${label.toLowerCase()} panel`}
+          onPress={() => onHiddenChange(true)}
+        >
+          <PanelLeftClose />
+        </IconButton>
+      </div>
+    </aside>
+  );
+}
+
 export const SIDEBAR_ROW =
   "flex h-(--sidebar-item-height) items-center gap-2 rounded-(--radius-6) px-2 type-sidebar-item outline-none hover:bg-(--sidebar-item-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)";
 export const SIDEBAR_ROW_ACTIVE =
@@ -129,11 +174,14 @@ export function SidebarLink({
   to,
   end,
   item,
+  active,
   className,
   children,
 }: {
   to: string;
   end?: boolean;
+  /** Marks the row even when the address isn't exactly its own (a group's other pages). */
+  active?: boolean;
   /** The area, project or routine the row stands for: right-click opens its ⋯ menu. */
   item?: ItemTarget;
   className?: string;
@@ -145,7 +193,7 @@ export function SidebarLink({
       end={end}
       {...(item ? itemMenuProps(item) : {})}
       className={({ isActive }) =>
-        `${SIDEBAR_ROW} ${isActive ? SIDEBAR_ROW_ACTIVE : "text-(--sidebar-item-text)"} ${className ?? ""}`
+        `${SIDEBAR_ROW} ${isActive || active ? SIDEBAR_ROW_ACTIVE : "text-(--sidebar-item-text)"} ${className ?? ""}`
       }
     >
       {children}

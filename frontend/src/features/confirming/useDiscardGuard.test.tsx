@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { emptyAreaPage, lifeArea, renderApp } from "../../test-utils";
+import { chooseNew, emptyAreaPage, lifeArea, renderApp } from "../../test-utils";
 
 const career = lifeArea({ id: 1, title: "Career", color: "blue" });
 
@@ -68,7 +68,7 @@ test("New area (React Hook Form) prompts before discarding edits on Escape", asy
   renderApp("/areas/1");
   await screen.findByRole("region", { name: "Projects" });
 
-  await user.click(await screen.findByRole("button", { name: "New life area" }));
+  await chooseNew(user, "Life area");
   const dialog = await screen.findByRole("dialog");
   await user.type(within(dialog).getByLabelText("Name"), "Health");
   await user.keyboard("{Escape}");

@@ -31,13 +31,22 @@ type SidebarState = {
   tasksNavOrder: string[];
   tasksProjectOrder: number[];
   collapsedProjects: number[];
+  /** Areas whose projects are folded away in the sidebar tree. */
+  collapsedAreas: number[];
+  /** The routines list under the Routines module row is folded away. */
+  routinesFolded: boolean;
+  setRoutinesFolded: (folded: boolean) => void;
   setCollapsed: (collapsed: boolean) => void;
   setWidth: (width: number) => void;
   setRailOrder: (order: string[]) => void;
   setTasksNavOrder: (order: string[]) => void;
   setTasksProjectOrder: (order: number[]) => void;
   toggleProjectCollapsed: (id: number) => void;
+  toggleAreaCollapsed: (id: number) => void;
 };
+
+const toggled = (list: number[], id: number) =>
+  list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 
 export const useSidebarStore = create<SidebarState>()(
   persist(
@@ -48,6 +57,9 @@ export const useSidebarStore = create<SidebarState>()(
       tasksNavOrder: DEFAULT_TASKS_NAV_ORDER,
       tasksProjectOrder: [],
       collapsedProjects: [],
+      collapsedAreas: [],
+      routinesFolded: false,
+      setRoutinesFolded: (routinesFolded) => set({ routinesFolded }),
       setCollapsed: (collapsed) => set({ collapsed }),
       setWidth: (width) =>
         set({ width: Math.min(Math.max(width, SIDEBAR_MIN_WIDTH), SIDEBAR_MAX_WIDTH) }),
@@ -55,11 +67,9 @@ export const useSidebarStore = create<SidebarState>()(
       setTasksNavOrder: (tasksNavOrder) => set({ tasksNavOrder }),
       setTasksProjectOrder: (tasksProjectOrder) => set({ tasksProjectOrder }),
       toggleProjectCollapsed: (id) =>
-        set((state) => ({
-          collapsedProjects: state.collapsedProjects.includes(id)
-            ? state.collapsedProjects.filter((item) => item !== id)
-            : [...state.collapsedProjects, id],
-        })),
+        set((state) => ({ collapsedProjects: toggled(state.collapsedProjects, id) })),
+      toggleAreaCollapsed: (id) =>
+        set((state) => ({ collapsedAreas: toggled(state.collapsedAreas, id) })),
     }),
     {
       name: "life-os-sidebar",
@@ -72,6 +82,8 @@ export const useSidebarStore = create<SidebarState>()(
         tasksNavOrder,
         tasksProjectOrder,
         collapsedProjects,
+        collapsedAreas,
+        routinesFolded,
       }) => ({
         collapsed,
         width,
@@ -79,6 +91,8 @@ export const useSidebarStore = create<SidebarState>()(
         tasksNavOrder,
         tasksProjectOrder,
         collapsedProjects,
+        collapsedAreas,
+        routinesFolded,
       }),
     },
   ),

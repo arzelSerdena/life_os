@@ -113,7 +113,7 @@ test("a sidebar area and a heatmap square open their ⋯ menus", async ({ page, 
 
   await page.goto("/areas");
   await page
-    .getByRole("navigation", { name: "Life areas" })
+    .getByRole("navigation", { name: "Areas & Projects" })
     .getByRole("link", { name: area.title })
     .click({ button: "right" });
   const areaMenu = page.getByRole("menu", { name: `More actions for “${area.title}”` });
