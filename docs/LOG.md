@@ -62,9 +62,19 @@
   - Pop-ups: Ctrl/⌘ + Enter submits every create/edit modal (`components/forms.ts`); the DatePicker's top row is now labelled presets **Today · Tomorrow · Next Mon · No date**. Headers/footers were already 52 px with autofocus and the discard guard.
   - Tests: `NotesEditor.test.tsx` (flush on switch, Retry, link allow-list), `PanelParts.test.tsx` (menu order, divider, shortcut hint, + Add property), `detailPanelStore.test.ts` (item links); menu expectations updated.
 
+- **Slice 2A.4 (Screen declutter)** on `feat/screen-declutter`:
+  - Tasks: a `List | Board | Table` switch on every Tasks view, remembered per view (`layouts` in `stores/taskBoardStore.ts`; `useTaskLayout` defaults to List on a phone; Table says it's coming until 2B.1). The List (`TaskList.tsx`) turns each board column into a section of 40 px `TaskRow`s with an inline **+ Add task**. A row ticks and strikes through for 180 ms before completing (`SETTLE_MS`), double-click renames it in place, and its owner, priority and date pickers show when set, or on hover and focus. Keys (`onListKey`, guarded by `canUsePageKey`): J/K or ↓/↑ move, Space completes, Enter opens the panel, P/D/M open the priority, date and move pickers. The project List view uses the same rows.
+  - Active filters show as pills under the header (`FilterPills.tsx`: "Hiding Priority: Low ×", "Area: No area ×", **Clear all**).
+  - Task menus show key hints (Space, P, D, M); menu items take their label as their accessible name so hints stay out of it. The `?` list gains Task lists and the new Calendar keys.
+  - Calendar: D (one day), W / M / Q / Y (as well as 1–4); the timed grid opens an hour before now when that's after 7 AM (`startHour`); the dragged or resized copy shows its new time range. Tinted left-border bars, the single-click preview popover (double-click opens the panel) and `+N more` were already in place.
+  - Settings: one centred 640 px column of quiet sections (General, Modules, Data, About) with hairline dividers; its sections panel is gone.
+  - Home's daily briefing (Overdue with Move all to today, Quick Note, mini calendar, module cards only when on) was already in place from 2A.1–2A.2.
+  - Tests: `TaskList.test.tsx` (keys, settle, P/D, pills), calendar key and `startHour` tests, Settings column test, e2e List view in `tasks.spec.ts`.
+  - Not done in 2A.4 (moved to 2B): the anchored quick-create popover on slot drag in the Calendar, Week all-day header scrolling, the Timeline/Table, and a 250 ms touch drag delay.
+
 **Next**
 
-- Slice `2A.4` (`feat/screen-declutter`): Home daily briefing, Tasks List view with inline editing and keyboard triage (shortcut hints then go on the menus), Calendar interaction polish, single-column Settings.
+- Stage 4, Slice `4.1` (`feat/postgres-uuidv7`): Postgres engine + Docker Compose, UUIDv7 primary keys, squashed baseline migration, client regenerated with string IDs.
 - Settings still uses a sections panel; 2A.4 turns it into one centred column.
 - After Slice `3.3` merges (Stop Gate), review and finalize **Stage 5** (Evern favicon package, OpenGraph card, tagline/voice), **Stage 6** (onboarding seed, legal pages, Free vs. Pro & Lemon Squeezy), and **Stage 7** (production deploy & Sentry).
 

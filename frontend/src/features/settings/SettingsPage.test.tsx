@@ -82,23 +82,17 @@ function row(name: string) {
   return screen.findByRole("group", { name });
 }
 
-test("the rail opens Settings with its sections", async () => {
+test("the sidebar opens Settings: one column of sections", async () => {
   const user = userEvent.setup();
   renderApp("/areas");
 
   await user.click(await screen.findByRole("link", { name: "Settings" }));
 
-  expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
-  const nav = screen.getByRole("navigation", { name: "Settings sections" });
+  expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
   expect(
-    within(nav)
-      .getAllByRole("button")
-      .map((item) => item.textContent),
+    screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
   ).toEqual(["General", "Modules", "Data", "About"]);
-  expect(within(nav).getByRole("button", { name: "General" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  expect(screen.queryByRole("complementary", { name: "Settings" })).not.toBeInTheDocument();
 });
 
 test("changes save at once", async () => {

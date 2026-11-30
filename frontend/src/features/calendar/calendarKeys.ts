@@ -8,11 +8,15 @@ const VIEW_KEYS: Record<string, CalendarView> = {
   "2": "month",
   "3": "quarter",
   "4": "year",
+  w: "week",
+  m: "month",
+  q: "quarter",
+  y: "year",
 };
 
 /** What a key does in the Calendar: switch the view, go to today or move the period. */
 export type CalendarKeyAction =
-  | { kind: "view"; view: CalendarView }
+  | { kind: "view"; view: CalendarView; dayCount?: number }
   | { kind: "anchor"; anchor: string | null };
 
 export function calendarKeyAction(
@@ -21,7 +25,9 @@ export function calendarKeyAction(
   anchor: string,
   dayCount = 3,
 ): CalendarKeyAction | null {
-  const nextView = VIEW_KEYS[key];
+  // D is one day; W, M, Q and Y (or 1–4) the wider views.
+  if (key.toLowerCase() === "d") return { kind: "view", view: "days", dayCount: 1 };
+  const nextView = VIEW_KEYS[key.toLowerCase()];
   if (nextView) return { kind: "view", view: nextView };
   if (key.toLowerCase() === "t") return { kind: "anchor", anchor: null };
   if (key === "ArrowLeft")
@@ -32,7 +38,7 @@ export function calendarKeyAction(
 }
 
 /**
- * The Calendar's keys: 1–4 switch Week / Month / Quarter / Year, T goes to today, ← → move
+ * The Calendar's keys: D one day, W / M / Q / Y (or 1–4) the wider views, T today, ← → move
  * the period. They wait while typing or while a pop-up is open, and arrows leave widgets
  * that use them (the view switch, a dragged item) alone.
  */
@@ -40,12 +46,14 @@ export function useCalendarKeys(anchor: string): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!canUsePageKey(event) || event.shiftKey) return;
-      const { view, dayCount, setView, setAnchor } = useCalendarStore.getState();
+      const { view, dayCount, setView, setDayCount, setAnchor } = useCalendarStore.getState();
       const action = calendarKeyAction(event.key, view, anchor, dayCount);
       if (!action) return;
       event.preventDefault();
-      if (action.kind === "view") setView(action.view);
-      else setAnchor(action.anchor);
+      if (action.kind === "view") {
+        if (action.dayCount) setDayCount(action.dayCount);
+        setView(action.view);
+      } else setAnchor(action.anchor);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

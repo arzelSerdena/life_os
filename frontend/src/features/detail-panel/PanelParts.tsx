@@ -302,6 +302,8 @@ export function ActionMenuList({ actions, label }: { actions: PanelAction[]; lab
           <Dropdown.Item
             id={action.id}
             textValue={action.label}
+            // The name is the label alone, not the key hint beside it.
+            aria-label={action.hint ? `${action.label}, ${action.hint}` : action.label}
             variant={danger ? "danger" : undefined}
             className={`${action.hint ? "items-start" : ""} ${danger ? "text-(--text-danger)" : ""}`}
           >
@@ -321,14 +323,13 @@ export function ActionMenuList({ actions, label }: { actions: PanelAction[]; lab
             ) : (
               <Label>{action.label}</Label>
             )}
-            {action.submenu ? (
-              <Dropdown.SubmenuIndicator className="ms-auto" />
-            ) : (
-              action.shortcut && (
-                <Kbd className="ms-auto" slot="keyboard" variant="light">
-                  <Kbd.Content>{action.shortcut}</Kbd.Content>
-                </Kbd>
-              )
+            {action.shortcut && (
+              <Kbd className="ms-auto" slot="keyboard" variant="light">
+                <Kbd.Content>{action.shortcut}</Kbd.Content>
+              </Kbd>
+            )}
+            {action.submenu && (
+              <Dropdown.SubmenuIndicator className={action.shortcut ? "" : "ms-auto"} />
             )}
           </Dropdown.Item>
         );

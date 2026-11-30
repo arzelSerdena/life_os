@@ -23,9 +23,19 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
   {
     title: "Calendar",
     shortcuts: [
-      { keys: [["1"], ["2"], ["3"], ["4"]], label: "Week, Month, Quarter, Year" },
+      { keys: [["D"]], label: "One day" },
+      { keys: [["W"], ["M"], ["Q"], ["Y"]], label: "Week, Month, Quarter, Year (or 1–4)" },
       { keys: [["T"]], label: "Go to today" },
       { keys: [["←"], ["→"]], label: "Previous or next period" },
+    ],
+  },
+  {
+    title: "Task lists",
+    shortcuts: [
+      { keys: [["J"], ["K"]], label: "Next or previous task (or ↓ ↑)" },
+      { keys: [["Space"]], label: "Complete" },
+      { keys: [["Enter"]], label: "Open in the panel" },
+      { keys: [["P"], ["D"], ["M"]], label: "Priority, date, move" },
     ],
   },
   {

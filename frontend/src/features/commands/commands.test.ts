@@ -132,6 +132,17 @@ describe("calendarKeyAction", () => {
     });
   });
 
+  it("switches views with D, W, M, Q and Y", () => {
+    expect(calendarKeyAction("d", "week", "2026-11-18")).toEqual({
+      kind: "view",
+      view: "days",
+      dayCount: 1,
+    });
+    expect(calendarKeyAction("W", "month", "2026-11-18")).toEqual({ kind: "view", view: "week" });
+    expect(calendarKeyAction("m", "week", "2026-11-18")).toEqual({ kind: "view", view: "month" });
+    expect(calendarKeyAction("y", "week", "2026-11-18")).toEqual({ kind: "view", view: "year" });
+  });
+
   it("ignores other keys", () => {
     expect(calendarKeyAction("5", "week", "2026-11-18")).toBeNull();
     expect(calendarKeyAction("ArrowUp", "week", "2026-11-18")).toBeNull();

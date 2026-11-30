@@ -3,17 +3,20 @@ import { Navigate, useParams } from "react-router";
 import type { BlockDayRead, OccurrenceRead } from "../../client/types.gen";
 import { QueryError } from "../../components/QueryError";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
+import { useLayoutTier } from "../../layout";
 import { useNewTask } from "../../stores/newTaskStore";
-import { type GroupedView, useTaskBoard } from "../../stores/taskBoardStore";
+import { type GroupedView, useTaskBoard, useTaskLayout } from "../../stores/taskBoardStore";
 import { BlockContainerCard } from "../blocks/BlockContainerCard";
 import { blockMembers, daysOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { type BoardGroup, buildColumns, isTaskView, type TaskView, tasksForView } from "./board";
 import { FilterMenu, useClearFilters, useViewFilters } from "./FilterMenu";
+import { FilterPills } from "./FilterPills";
 import { areaShown, openFirst, sortTasks, taskShown } from "./filters";
 import { NewTaskButton } from "./NewTaskModal";
 import { spotFor, type TaskSpot } from "./newTask";
 import { usePageSpot } from "./newTaskShortcut";
 import { Board } from "./TaskBoard";
+import { TaskList } from "./TaskList";
 import { type TasksData, useTasksContext } from "./TasksLayout";
 
 const TITLES: Record<TaskView, string> = {
@@ -55,6 +58,9 @@ export function TasksPage() {
   const filters = useViewFilters(filterView, group);
   const clearFilters = useClearFilters(filterView);
   const openNewTask = useNewTask((state) => state.open);
+  const tier = useLayoutTier();
+  const layout = useTaskLayout(valid ? view : "all", tier);
+  const setLayout = useTaskBoard((state) => state.setLayout);
   // A task added in Today is scheduled today, so it shows up where it was added.
   const base: TaskSpot = view === "today" && data ? { scheduledDate: data.today } : {};
   usePageSpot(base, data?.today);
@@ -140,6 +146,17 @@ export function TasksPage() {
             />
           </>
         )}
+        <span aria-hidden className="h-5 w-px bg-(--border-default)" />
+        <SegmentSwitch
+          label="Layout"
+          value={layout}
+          options={[
+            { key: "list", label: "List" },
+            { key: "board", label: "Board" },
+            { key: "table", label: "Table" },
+          ]}
+          onChange={(next) => setLayout(view, next)}
+        />
         <div className="ml-auto flex items-center gap-2">
           {data && <FilterMenu view={view} layout={group} lifeAreas={data.lifeAreas} />}
           {grouped && <NewTaskButton spot={base} today={data?.today} />}
@@ -153,17 +170,33 @@ export function TasksPage() {
         <p className="p-(--page-gutter) type-meta text-(--text-tertiary)">Loading…</p>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">
+          <FilterPills view={filterView} filters={filters} lifeAreas={data.lifeAreas} />
           {todayBlocks.length > 0 && <BlocksStrip blocks={todayBlocks} data={data} />}
-          <Board
-            view={view}
-            group={group}
-            subgroupBy={filters.subgroup}
-            sort={filters.sort}
-            columns={columns}
-            context={data}
-            showFlag={showFlag}
-            onAdd={grouped ? onAdd : undefined}
-          />
+          {layout === "table" ? (
+            <p className="px-(--page-gutter) pt-6 type-body text-(--text-tertiary)">
+              The Table view is coming soon. Use List or Board for now.
+            </p>
+          ) : layout === "list" ? (
+            <TaskList
+              columns={columns}
+              today={data.today}
+              lifeAreas={data.lifeAreas}
+              projects={data.projects}
+              areaColor={(id) => data.lifeAreas.find((area) => area.id === id)?.color ?? null}
+              onAdd={grouped ? onAdd : undefined}
+            />
+          ) : (
+            <Board
+              view={view}
+              group={group}
+              subgroupBy={filters.subgroup}
+              sort={filters.sort}
+              columns={columns}
+              context={data}
+              showFlag={showFlag}
+              onAdd={grouped ? onAdd : undefined}
+            />
+          )}
           {tasks.length === 0 &&
             todayBlocks.length === 0 &&
             (unfiltered.length === 0 ? (

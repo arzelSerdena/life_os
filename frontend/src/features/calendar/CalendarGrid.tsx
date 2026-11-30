@@ -5,9 +5,11 @@ import timeGridPlugin from "@fullcalendar/react/timegrid";
 import "@fullcalendar/react/skeleton.css";
 import "./calendar.css";
 import type { EventDropInfo, EventResizeDoneInfo } from "@fullcalendar/react";
+import { useMemo } from "react";
 import type { RoutineStepDay } from "../../client/types.gen";
 import { shortMonth } from "../life-areas/overview/format";
 import { addDays, weekdayIndex } from "../pickers/dates";
+import { formatTime, useTimeFormat } from "../tasks/format";
 import type { RoutineDay } from "../tasks/next7";
 import { ProgressRing } from "../tasks/RoutinesPage";
 import {
@@ -78,6 +80,12 @@ export function CalendarGrid(props: GridProps) {
     rings,
     colorOf,
   } = props;
+  const timeFormat = useTimeFormat();
+  // The timed grid opens at 7 AM, or an hour before now when that's later and today shows.
+  const scrollTime = useMemo(
+    () => (range.start <= today && today <= range.end ? startHour(new Date()) : "07:00:00"),
+    [range.start, range.end, today],
+  );
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
   const isTimeGrid = timed && (view === "week" || view === "days");
   const fcView = isTimeGrid
@@ -142,7 +150,7 @@ export function CalendarGrid(props: GridProps) {
         initialDate={view === "month" ? `${month}-01` : range.start}
         headerToolbar={false}
         height="100%"
-        scrollTime="07:00:00"
+        scrollTime={scrollTime}
         nowIndicator={isTimeGrid}
         firstDay={1}
         weekends={weekends}
@@ -231,7 +239,14 @@ export function CalendarGrid(props: GridProps) {
         eventContent={(info) => {
           const entry = byKey.get(info.event.id);
           if (!entry) return null;
-          return (
+          // While dragging or resizing, the copy under the pointer shows its new times.
+          const readout =
+            info.isMirror && isTimeGrid && !info.event.allDay && info.event.start
+              ? `${formatTime(clockOf(info.event.start), timeFormat)}${
+                  info.event.end ? ` – ${formatTime(clockOf(info.event.end), timeFormat)}` : ""
+                }`
+              : null;
+          const content = (
             <GridEntry
               entry={entry}
               today={today}
@@ -245,6 +260,18 @@ export function CalendarGrid(props: GridProps) {
               onRoutine={props.onRoutine}
               onInspect={props.onInspect}
             />
+          );
+          if (!readout) return content;
+          return (
+            <div className="relative h-full">
+              <span
+                role="status"
+                className="absolute -top-5 left-0 z-10 rounded-(--radius-6) bg-(--text-primary) px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-(--bg-surface) tabular-nums"
+              >
+                {readout}
+              </span>
+              {content}
+            </div>
           );
         }}
         eventClass={(info) =>
@@ -359,4 +386,15 @@ function dayString(date: Date): string {
 function dayState(day: string, today: string): string {
   if (day === today) return "is-today";
   return day < today ? "is-past" : "";
+}
+
+/** "HH:MM" of a date's local clock. */
+function clockOf(date: Date): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Where the timed grid starts scrolled: an hour before `now`, but never before 7 AM. */
+export function startHour(now: Date): string {
+  const hour = Math.min(Math.max(now.getHours() - 1, 7), 22);
+  return `${String(hour).padStart(2, "0")}:00:00`;
 }
