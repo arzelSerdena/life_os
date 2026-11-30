@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarDays, Plus, Search, Undo2, X } from "lucide-react";
+import { CalendarDays, Plus, Search, Timer, Undo2, X } from "lucide-react";
 import { useState } from "react";
 import {
   attachToBlockDayMutation,
@@ -16,7 +16,7 @@ import { areaDataAttribute } from "../life-areas/palette";
 import { dayDate } from "../pickers/dates";
 import { useTimeFormat } from "../tasks/format";
 import { blockTarget, groupItems, isEmptySlot } from "./blockDay";
-import { formatTimeRange, lengthLabel } from "./blocks";
+import { formatMinutes, formatTimeRange, lengthLabel } from "./blocks";
 import { othersLabel } from "./groupByBlock";
 
 export type ColorOf = (lifeAreaId: number | null) => string | null;
@@ -176,6 +176,15 @@ function BlockItemRow({
           className="shrink-0 type-meta text-(--text-tertiary) tabular-nums"
         >
           {when}
+        </span>
+      )}
+      {item.actual_seconds >= 60 && (
+        <span
+          title="Time on the block timer"
+          className="inline-flex shrink-0 items-center gap-0.5 type-meta text-(--text-tertiary) tabular-nums"
+        >
+          <Timer aria-hidden className="size-3" />
+          {formatMinutes(Math.floor(item.actual_seconds / 60))}
         </span>
       )}
       {(item.task || item.event) && (

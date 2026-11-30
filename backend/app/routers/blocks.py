@@ -163,7 +163,6 @@ def _templates(session: Session, templates: Sequence[BlockTemplate]) -> list[Blo
             BlockTemplateRead(
                 id=template.id,
                 title=template.title,
-                notes=template.notes,
                 sort_order=template.sort_order,
                 archived_at=template.archived_at,
                 created_at=template.created_at,
@@ -538,11 +537,18 @@ def detach_from_block_day(
 def update_block_day_item(
     session: SessionDep, schedule_id: int, day: date, position: int, data: BlockDayItemUpdate
 ) -> BlockDayChange:
-    """Check a step or task off, skip it, or set it back to to-do. A task changes through
-    the tasks service, so batch_id undoes it."""
-    block_day, batch_id = days_service.set_item_status(
-        session, schedule_id, day, position, data.status
-    )
+    """Check a step or task off, skip it, or set it back to to-do, and/or add the seconds
+    the block timer spent on it (recorded first; an empty slot takes none, 422). A task
+    changes through the tasks service, so batch_id undoes it."""
+    block_day = None
+    batch_id: str | None = None
+    if data.add_seconds is not None:
+        block_day = days_service.record_time(session, schedule_id, day, position, data.add_seconds)
+    if data.status is not None:
+        block_day, batch_id = days_service.set_item_status(
+            session, schedule_id, day, position, data.status
+        )
+    assert block_day is not None
     return BlockDayChange(block_day=BlockDayRead.from_block_day(block_day), batch_id=batch_id)
 
 

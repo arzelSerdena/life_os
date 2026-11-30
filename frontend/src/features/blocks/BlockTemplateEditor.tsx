@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   addBlockTemplateItemMutation,
   archiveBlockTemplateMutation,
@@ -49,7 +49,6 @@ import type {
 } from "../../client/types.gen";
 import { IconButton } from "../../components/IconButton";
 import { QueryError } from "../../components/QueryError";
-import { Scroll } from "../../components/Scroll";
 import { CardEmpty, SectionCard } from "../../components/SectionCard";
 import { errorMessage } from "../../errors";
 import { useChangeToast } from "../../stores/changeToastStore";
@@ -62,6 +61,7 @@ import { RepeatChip } from "../pickers/RepeatPicker";
 import { endsOn, type RepeatRule, toRRule } from "../pickers/repeat";
 import { useTimeFormat } from "../tasks/format";
 import { DurationChip, StartTimeChip } from "./BlockChips";
+import { askForNotifications } from "./blockAlarms";
 import {
   childBlockedReason,
   childCandidates,
@@ -87,14 +87,17 @@ const KIND_ICONS: Record<TemplateItemKind, typeof Blocks> = {
   event_series: CalendarClock,
 };
 
+/** Where a block is edited: the Blocks tab of the library, with it selected. */
+export function blockPath(id: number): string {
+  return `/areas/blocks?block=${id}`;
+}
+
 /**
- * A block's own page (/areas/blocks/:blockId): its items in order (steps, child blocks shown
+ * The right pane of Plan › Blocks: one block's items in order (steps, child blocks shown
  * inline, task and event slots, a recurring task or a repeating event), each with its
  * length; the total; and its schedules. An archived block reads the same, without editing.
  */
-export function BlockTemplatePage() {
-  const { blockId } = useParams();
-  const id = Number(blockId);
+export function BlockTemplateEditor({ id }: { id: number }) {
   const navigate = useNavigate();
   const refresh = useBlocksRefresh();
   const show = useChangeToast((state) => state.show);
@@ -107,23 +110,23 @@ export function BlockTemplatePage() {
 
   if (template.isError) {
     return (
-      <div className="p-(--page-gutter)">
+      <div className="p-4">
         <QueryError error={template.error} onRetry={template.refetch} />
       </div>
     );
   }
   const data = template.data;
-  if (!data) return <p className="p-(--page-gutter) type-meta text-(--text-tertiary)">Loading…</p>;
+  if (!data) return <p className="p-4 type-meta text-(--text-tertiary)">Loading…</p>;
   const readOnly = data.archived_at !== null;
 
   return (
-    <>
-      <header className="box-content flex h-(--page-header-height) shrink-0 items-center gap-2.5 px-(--page-gutter) pt-(--page-gutter)">
+    <section aria-label={data.title} className="flex flex-col gap-1">
+      <header className="flex h-10 shrink-0 items-center gap-2.5">
         <Blocks aria-hidden className="size-5 shrink-0 text-(--text-tertiary)" strokeWidth={2} />
         {readOnly ? (
-          <h1 className="truncate type-page-title text-(--page-title)">{data.title}</h1>
+          <h2 className="truncate type-page-title text-(--page-title)">{data.title}</h2>
         ) : (
-          <h1 className="min-w-0 flex-1">
+          <h2 className="min-w-0 flex-1">
             <InlineText
               label="Block name"
               value={data.title}
@@ -135,7 +138,7 @@ export function BlockTemplatePage() {
                 )
               }
             />
-          </h1>
+          </h2>
         )}
         <span
           data-testid="block-total"
@@ -203,18 +206,14 @@ export function BlockTemplatePage() {
         </div>
       </header>
       <Relations template={data} />
-      <Scroll
-        direction="both"
-        className="flex min-h-0 flex-1 items-start gap-4 px-(--page-gutter) pt-4 pb-(--page-gutter)"
-      >
-        <div className="flex min-w-[480px] max-w-[720px] flex-1 flex-col gap-4">
+      <div className="mt-3 flex flex-wrap items-start gap-4">
+        <div className="flex min-w-[420px] max-w-[720px] flex-1 flex-col gap-4">
           <ItemsCard template={data} readOnly={readOnly} />
         </div>
-        <div className="flex w-[360px] shrink-0 flex-col gap-4">
+        <div className="flex w-[340px] shrink-0 flex-col gap-4">
           <SchedulesCard template={data} readOnly={readOnly} />
-          <NotesCard template={data} readOnly={readOnly} />
         </div>
-      </Scroll>
+      </div>
       {deleting && (
         <ConfirmDialog
           title={`Delete “${data.title}”?`}
@@ -225,11 +224,11 @@ export function BlockTemplatePage() {
           onClose={() => setDeleting(false)}
           onDone={() => {
             refresh();
-            navigate("/areas/blocks");
+            navigate("/areas/blocks", { replace: true });
           }}
         />
       )}
-    </>
+    </section>
   );
 }
 
@@ -237,13 +236,13 @@ export function BlockTemplatePage() {
 function Relations({ template }: { template: BlockTemplateRead }) {
   if (template.used_in.length === 0) return null;
   return (
-    <p className="px-(--page-gutter) pl-[54px] type-meta text-(--text-tertiary)">
+    <p className="pl-[30px] type-meta text-(--text-tertiary)">
       Child block in{" "}
       {template.used_in.map((ref, index) => (
         <span key={ref.id}>
           {index > 0 && ", "}
           <Link
-            to={`/areas/blocks/${ref.id}`}
+            to={blockPath(ref.id)}
             className="text-(--text-secondary) underline-offset-2 hover:underline"
           >
             {ref.title}
@@ -359,7 +358,7 @@ function ItemRow({
           />
         ) : item.kind === "child_block" && item.child_block_template_id ? (
           <Link
-            to={`/areas/blocks/${item.child_block_template_id}`}
+            to={blockPath(item.child_block_template_id)}
             className="min-w-0 flex-1 truncate px-1.5 type-body font-medium text-(--text-primary) hover:underline"
           >
             {item.title}
@@ -636,14 +635,15 @@ function ScheduleRow({
               icon={schedule.alarm_enabled ? Bell : BellOff}
               tone={schedule.alarm_enabled ? "default" : "ghost"}
               label={schedule.alarm_enabled ? "Turn the alarm off" : "Turn the alarm on"}
-              onPress={() =>
-                schedule.start_time
+              onPress={() => {
+                if (!schedule.alarm_enabled) askForNotifications();
+                return schedule.start_time
                   ? update.mutate(
                       { path, body: { alarm_enabled: !schedule.alarm_enabled } },
                       { onSuccess: refresh, onError },
                     )
-                  : fail("The alarm needs a start time.", null)
-              }
+                  : fail("The alarm needs a start time.", null);
+              }}
             >
               {schedule.alarm_enabled ? "Alarm" : "No alarm"}
             </Chip>
@@ -746,7 +746,10 @@ function NewSchedule({ template, today }: { template: BlockTemplateRead; today: 
             icon={alarm ? Bell : BellOff}
             tone={alarm ? "default" : "ghost"}
             label={alarm ? "Turn the alarm off" : "Turn the alarm on"}
-            onPress={() => setAlarm(!alarm)}
+            onPress={() => {
+              if (!alarm) askForNotifications();
+              setAlarm(!alarm);
+            }}
           >
             {alarm ? "Alarm" : "No alarm"}
           </Chip>
@@ -762,34 +765,5 @@ function NewSchedule({ template, today }: { template: BlockTemplateRead; today: 
         </Button>
       </div>
     </form>
-  );
-}
-
-// ---------- Notes ----------
-
-function NotesCard({ template, readOnly }: { template: BlockTemplateRead; readOnly: boolean }) {
-  const refresh = useBlocksRefresh();
-  const update = useMutation(updateBlockTemplateMutation());
-  const [draft, setDraft] = useState(template.notes ?? "");
-  useEffect(() => setDraft(template.notes ?? ""), [template.notes]);
-  const save = () => {
-    const notes = draft.trim() ? draft : null;
-    if (notes === template.notes) return;
-    update.mutate({ path: { template_id: template.id }, body: { notes } }, { onSuccess: refresh });
-  };
-  return (
-    <SectionCard title="Notes">
-      <textarea
-        aria-label="Notes"
-        value={draft}
-        readOnly={readOnly}
-        maxLength={50_000}
-        rows={5}
-        placeholder={readOnly ? "" : "Notes"}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={save}
-        className="w-full resize-y rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-2 py-1.5 type-body text-(--text-primary) outline-none placeholder:text-(--text-tertiary) focus:border-(--color-brand-600)"
-      />
-    </SectionCard>
   );
 }

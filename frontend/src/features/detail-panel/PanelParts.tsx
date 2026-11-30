@@ -51,7 +51,8 @@ type PanelViewProps = {
   chips: ReactNode;
   /** Shown between the chips and the notes, such as a task's subtasks. */
   content?: ReactNode;
-  notes: PanelNotes;
+  /** Omit for an entity without notes, such as a block's day. */
+  notes?: PanelNotes;
   /** Optional quick action shown beside the ⋯ menu in the header. */
   headerAction?: ReactNode;
   actions?: PanelAction[];
@@ -109,15 +110,17 @@ export function PanelView({
         <div className="flex flex-wrap gap-1.5">{chips}</div>
         {error ? <QueryError error={error} /> : null}
         {content}
-        <NotesEditor
-          key={notes.key}
-          initialMarkdown={notes.markdown}
-          onSave={notes.save}
-          header={notes.header}
-          readOnly={notes.readOnly}
-          showSource={false}
-          toolbarContainer={toolbar}
-        />
+        {notes && (
+          <NotesEditor
+            key={notes.key}
+            initialMarkdown={notes.markdown}
+            onSave={notes.save}
+            header={notes.header}
+            readOnly={notes.readOnly}
+            showSource={false}
+            toolbarContainer={toolbar}
+          />
+        )}
       </Scroll>
     </>
   );

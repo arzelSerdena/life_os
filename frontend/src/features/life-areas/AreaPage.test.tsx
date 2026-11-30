@@ -153,6 +153,7 @@ beforeEach(() => {
       if (url.pathname === "/api/projects/7") return json(resumeProject);
       if (url.pathname === "/api/projects") return json([]);
       if (url.pathname === "/api/blocks/templates") return json([]);
+      if (url.pathname === "/api/blocks/days") return json([]);
       return json({}, 200);
     }),
   );

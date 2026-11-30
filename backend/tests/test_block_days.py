@@ -417,6 +417,56 @@ def test_a_slot_cant_be_checked_off(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+# ---------- Time spent ----------
+
+
+def _item(schedule: JSON, position: int) -> str:
+    return f"/api/blocks/days/{schedule['id']}/{TODAY}/items/{position}"
+
+
+def test_time_spent_adds_up_and_stores_the_day(client: TestClient) -> None:
+    _, schedule = _learning(client)
+    assert _day(client, schedule)["items"][1]["actual_seconds"] == 0
+
+    _ok(client.patch(_item(schedule, 1), json={"add_seconds": 90}))
+    change = _ok(client.patch(_item(schedule, 1), json={"add_seconds": 30}))
+
+    day = change["block_day"]
+    assert day["instance_id"] is not None
+    assert day["items"][1]["actual_seconds"] == 120
+    assert day["items"][1]["status"] == "todo"
+    assert change["batch_id"] is None
+
+
+def test_time_and_status_go_together_with_the_time_recorded_first(client: TestClient) -> None:
+    _, schedule = _learning(client)
+    task = _task(client)
+    _ok(_attach(client, schedule, task_id=task["id"], position=0))
+
+    change = _ok(client.patch(_item(schedule, 0), json={"add_seconds": 1500, "status": "done"}))
+
+    item = change["block_day"]["items"][0]
+    assert (item["actual_seconds"], item["status"]) == (1500, "done")
+    assert change["batch_id"] is not None
+    _ok(client.post(f"/api/undo/{change['batch_id']}"))
+    # Undo reopens the task; the time spent stays.
+    undone = _day(client, schedule)["items"][0]
+    assert (undone["actual_seconds"], undone["status"]) == (1500, "todo")
+
+
+def test_an_empty_slot_takes_no_time(client: TestClient) -> None:
+    _, schedule = _learning(client)
+    response = client.patch(_item(schedule, 0), json={"add_seconds": 60})
+    assert response.status_code == 422
+    assert _day(client, schedule)["instance_id"] is None
+
+
+@pytest.mark.parametrize("body", [{}, {"add_seconds": 0}, {"add_seconds": None}, {"status": None}])
+def test_an_item_update_needs_a_status_or_positive_seconds(client: TestClient, body: JSON) -> None:
+    _, schedule = _learning(client)
+    assert client.patch(_item(schedule, 1), json=body).status_code == 422
+
+
 # ---------- Leaving the day ----------
 
 

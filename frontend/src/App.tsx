@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useParams } from "react-router";
 import { getSettingsOptions } from "./client/@tanstack/react-query.gen";
 import { AppLayout } from "./components/AppLayout";
 import { AreasLayout } from "./features/life-areas/AreasLayout";
@@ -30,11 +30,6 @@ const RoutinePage = lazy(() =>
 const BlocksOverviewPage = lazy(() =>
   import("./features/blocks/BlocksOverviewPage").then((module) => ({
     default: module.BlocksOverviewPage,
-  })),
-);
-const BlockTemplatePage = lazy(() =>
-  import("./features/blocks/BlockTemplatePage").then((module) => ({
-    default: module.BlockTemplatePage,
   })),
 );
 const ProjectsOverviewPage = lazy(() =>
@@ -83,6 +78,12 @@ function StartPage() {
   const settings = useQuery(getSettingsOptions());
   if (settings.isPending) return null;
   return <Navigate to={START_PATHS[settings.data?.open_on_start ?? "home"] ?? "/home"} replace />;
+}
+
+/** A block's old page address opens it in Plan › Blocks, so links and bookmarks keep working. */
+function BlockRedirect() {
+  const { blockId } = useParams();
+  return <Navigate to={`/areas/blocks?block=${blockId}`} replace />;
 }
 
 export function App() {
@@ -140,14 +141,7 @@ export function App() {
               </Suspense>
             }
           />
-          <Route
-            path="blocks/:blockId"
-            element={
-              <Suspense fallback={null}>
-                <BlockTemplatePage />
-              </Suspense>
-            }
-          />
+          <Route path="blocks/:blockId" element={<BlockRedirect />} />
           <Route
             path="projects"
             element={

@@ -467,6 +467,7 @@ test("a block is one entry, and its tasks show inside it rather than on their ow
         task: inside,
         event: null,
         rolled_out: false,
+        actual_seconds: 0,
       },
     ],
   });

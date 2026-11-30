@@ -2,7 +2,9 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { addDays, createArea, createProject, postTask, serverToday, unique } from "./api.ts";
 
 // Plan › Blocks against a real API (slice 1): the library of named durations and reusable
-// steps, a parent block built from two child blocks (one level only), and scheduling.
+// steps, a parent block built from two child blocks (one level only), and scheduling. The
+// Blocks tab is a split view: the blocks on the left, the selected one (`?block=`) edited
+// on the right.
 
 type Template = { id: number; title: string };
 
@@ -75,12 +77,21 @@ test("a parent block holds the same child block twice, one level deep", async ({
   const items = page.getByRole("list", { name: "Items" });
   await expect(items.getByRole("list", { name: `Inside ${child.title}` })).toHaveCount(2);
   await expect(page.getByTestId("block-total")).toHaveText("Total length 1h");
+  // The new block is selected in the left pane; the Plan sidebar lists no single blocks.
+  const blocks = page.getByRole("navigation", { name: "Blocks" });
+  await expect(blocks.getByRole("link", { name: parent })).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("navigation", { name: "Blocks" }).getByRole("link", { name: parent }),
-  ).toBeVisible();
+    page.getByRole("complementary", { name: "Plan" }).getByRole("link", { name: parent }),
+  ).toHaveCount(0);
 
-  // The child is now used inside a parent, so it can't take child blocks of its own.
+  // The child is now used inside a parent, so it can't take child blocks of its own. Its old
+  // page address opens it in the split view.
   await page.goto(`/areas/blocks/${child.id}`);
+  await expect(page).toHaveURL(new RegExp(`/areas/blocks\\?block=${child.id}$`));
+  await expect(blocks.getByRole("link", { name: child.title })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByText(`Child block in ${parent}`)).toBeVisible();
   await page.getByRole("button", { name: "Add child block" }).click();
   await expect(page.getByText("blocks nest one level")).toBeVisible();
@@ -89,7 +100,8 @@ test("a parent block holds the same child block twice, one level deep", async ({
 test("a block is scheduled to repeat at a start time, and paused", async ({ page, request }) => {
   const block = await learningBlock(request);
 
-  await page.goto(`/areas/blocks/${block.id}`);
+  await page.goto(`/areas/blocks?block=${block.id}`);
+  await expect(page.getByRole("radio", { name: /^Schedules/ })).toHaveCount(0);
   const form = page.getByRole("form", { name: "New schedule" });
   await form.getByRole("button", { name: "Repeat" }).click();
   await page.getByRole("button", { name: /^Every day/ }).click();
@@ -107,10 +119,15 @@ test("a block is scheduled to repeat at a start time, and paused", async ({ page
   await schedule.getByRole("button", { name: "Pause" }).click();
   await expect(schedule.getByText("Paused")).toBeVisible();
 
-  await page.goto("/areas/blocks?tab=schedules");
-  const row = page.getByRole("listitem").filter({ hasText: block.title });
-  await expect(row.getByText("Every day")).toBeVisible();
-  await expect(row.getByText("Paused")).toBeVisible();
+  // The schedule stays with its block when the block is opened again from the left pane.
+  await page.goto("/areas/blocks");
+  await page
+    .getByRole("navigation", { name: "Blocks" })
+    .getByRole("link", { name: block.title })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Block name" })).toHaveValue(block.title);
+  await expect(schedule.getByText("Every day")).toBeVisible();
+  await expect(schedule.getByText("Paused")).toBeVisible();
 });
 
 // Slice 2: a block's day. Its slot is filled from the day's tasks, its step is checked off,
@@ -200,4 +217,77 @@ test("a block's tasks sit inside its card on Tasks › All and the project's Boa
   await expect(
     page.getByRole("complementary", { name: "Details" }).getByText(template.title).first(),
   ).toBeVisible();
+});
+
+// Slice 4: the block timer. Play on today's block runs its first step in the runner bar;
+// time up waits for Done, which checks the step off, records the time and moves on.
+test("the block timer runs a step, waits when time is up, and records the time", async ({
+  page,
+  request,
+}) => {
+  const warmUp = unique("Warm-up");
+  const recall = unique("Recall");
+  const template = await post<Template>(request, "/api/blocks/templates", {
+    title: unique("Sprint"),
+  });
+  const items = `/api/blocks/templates/${template.id}/items`;
+  for (const [title, minutes] of [
+    [warmUp, 1],
+    [recall, 5],
+  ] as const) {
+    const step = await post<{ id: number }>(request, "/api/blocks/steps", {
+      title,
+      default_minutes: minutes,
+    });
+    await post(request, items, { kind: "block_step", block_step_id: step.id });
+  }
+  // Untimed, so it neither rings nor moves anything on today's boards; deleted at the end.
+  const schedule = await post<{ id: number }>(request, "/api/blocks/schedules", {
+    block_template_id: template.id,
+  });
+  // Home shows its first-run card until there is a life area and a task.
+  await createArea(request, unique("Focus"));
+  await postTask(request, { title: unique("Someday") });
+  const today = await serverToday(request);
+
+  try {
+    await page.clock.install();
+    await page.goto("/home");
+    const card = page.getByRole("listitem", { name: template.title });
+    await card.getByRole("button", { name: `Start ${template.title}` }).click();
+
+    const bar = page.getByRole("region", { name: "Block timer" });
+    await expect(bar.getByText(warmUp)).toBeVisible();
+    await expect(bar.getByText(`Next: ${recall} · 5m`)).toBeVisible();
+    await expect(card.getByRole("button", { name: `Pause ${template.title}` })).toBeVisible();
+
+    await bar.getByRole("button", { name: "Pause" }).click();
+    await expect(bar.getByRole("button", { name: "Resume" })).toBeVisible();
+    await bar.getByRole("button", { name: "Resume" }).click();
+
+    await page.clock.fastForward("01:05");
+    await expect(bar.getByText("Time's up")).toBeVisible();
+    await expect(bar.getByRole("timer")).toHaveText(/^\+0:0\d$/);
+
+    await bar.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(bar.getByText(recall)).toBeVisible();
+    await expect(bar.getByText("Last step")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const response = await request.get(`/api/blocks/days/${schedule.id}/${today}`);
+        const day = (await response.json()) as {
+          items: { status: string; actual_seconds: number }[];
+        };
+        return [day.items[0].status, day.items[0].actual_seconds >= 60];
+      })
+      .toEqual(["done", true]);
+    await expect(card.getByRole("checkbox", { name: `Mark ${warmUp} not done` })).toBeChecked();
+
+    // After fastForward, Playwright's click waits forever for the button to be stable
+    // under the fake clock, though it holds still; pressing it from the keyboard skips that.
+    await bar.getByRole("button", { name: "Stop the timer" }).press("Enter");
+    await expect(bar).toBeHidden();
+  } finally {
+    await request.delete(`/api/blocks/templates/${template.id}`);
+  }
 });

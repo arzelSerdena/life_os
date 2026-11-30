@@ -57,6 +57,7 @@ class DayItem:
     start_time: time | None = None
     end_time: time | None = None
     fixed_time: bool = False  # an event's own times, which the block doesn't move
+    actual_seconds: int = 0  # time the block timer spent on it
 
 
 @dataclass
@@ -301,6 +302,32 @@ def set_item_status(
     return get_block_day(session, schedule_id, day), batch_id
 
 
+def record_time(
+    session: Session, schedule_id: int, day: date, position: int, seconds: int
+) -> BlockDay:
+    """Add the seconds the block timer spent on a step, task or event. Stores the day if it
+    wasn't yet; an empty slot or a rolled-over ghost takes no time (422)."""
+    if seconds <= 0:
+        raise UnprocessableError("The time spent must be at least a second.")
+    block_day = get_block_day(session, schedule_id, day)
+    item = _item_at(block_day, position)
+    if item.rolled_out or _is_empty_slot(item):
+        raise UnprocessableError("Only steps, tasks and events take time.")
+    _materialize(session, block_day)
+    block_day = get_block_day(session, schedule_id, day)
+    item = _item_at(block_day, position)
+    assert item.id is not None
+    row = session.get(BlockInstanceItem, item.id)
+    assert row is not None
+    row.actual_seconds_spent += seconds
+    session.commit()
+    return get_block_day(session, schedule_id, day)
+
+
+def _is_empty_slot(item: DayItem) -> bool:
+    return item.kind in ("task_slot", "event_slot") and item.task is None and item.event is None
+
+
 # ---------- Expansion ----------
 
 
@@ -514,6 +541,7 @@ def _stored_items(instance: BlockInstance, context: _Context) -> list[DayItem]:
                 task=task,
                 event=occurrence,
                 rolled_out=row.rolled_out,
+                actual_seconds=row.actual_seconds_spent,
             )
         )
     return found

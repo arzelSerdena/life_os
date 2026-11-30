@@ -24,6 +24,7 @@ beforeEach(() => {
       if (pathname === "/api/projects") return json([]);
       if (pathname === "/api/routines") return json([]);
       if (pathname === "/api/blocks/templates") return json([]);
+      if (pathname === "/api/blocks/days") return json([]);
       return json({});
     }),
   );

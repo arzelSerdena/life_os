@@ -475,8 +475,9 @@ export const detachFromBlockDay = <ThrowOnError extends boolean = false>(options
 /**
  * Update Block Day Item
  *
- * Check a step or task off, skip it, or set it back to to-do. A task changes through
- * the tasks service, so batch_id undoes it.
+ * Check a step or task off, skip it, or set it back to to-do, and/or add the seconds
+ * the block timer spent on it (recorded first; an empty slot takes none, 422). A task
+ * changes through the tasks service, so batch_id undoes it.
  */
 export const updateBlockDayItem = <ThrowOnError extends boolean = false>(options: Options<UpdateBlockDayItemData, ThrowOnError>): RequestResult<UpdateBlockDayItemResponses, UpdateBlockDayItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBlockDayItemResponses, UpdateBlockDayItemErrors, ThrowOnError>({
     url: '/api/blocks/days/{schedule_id}/{day}/items/{position}',
