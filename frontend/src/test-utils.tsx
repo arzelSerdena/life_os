@@ -200,3 +200,12 @@ export async function pickDate(user: UserEvent, field: HTMLElement, isoDate: str
   await user.clear(input);
   await user.type(input, `${isoDate}{Enter}`);
 }
+
+/** Opens the sidebar's + New menu and picks `item` (Task, Event, Project or Life area). */
+export async function chooseNew(
+  user: { click: (element: Element) => Promise<void> },
+  item: "Task" | "Event" | "Project" | "Life area",
+) {
+  await user.click(await screen.findByRole("button", { name: /^New$/ }));
+  await user.click(await screen.findByRole("menuitem", { name: item }));
+}

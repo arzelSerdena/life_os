@@ -92,11 +92,11 @@ export function resume(run: TimerRun, now: number): TimerRun {
   return { ...run, runningSince: now };
 }
 
-/** +5m: more time on this step, and the alarm can go off again at the new end. */
-export function extend(run: TimerRun, now: number): TimerRun {
-  // Already over: the 5 minutes count from now, not from the planned end.
+/** +5m (or `by`): more time on this step, and the alarm can go off again at the new end. */
+export function extend(run: TimerRun, now: number, by: number = EXTEND_MS): TimerRun {
+  // Already over: the extra minutes count from now, not from the planned end.
   const over = Math.max(0, -(remaining(run, now) ?? 0));
-  return { ...run, extraMs: run.extraMs + over + EXTEND_MS, alarmed: false };
+  return { ...run, extraMs: run.extraMs + over + by, alarmed: false };
 }
 
 /** Whole seconds spent and not yet sent. */

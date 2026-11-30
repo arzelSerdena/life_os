@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChartLine,
   ChevronDown,
+  ChevronRight,
   CircleCheck,
   CircleX,
   Ellipsis,
@@ -22,6 +23,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   getProjectPageOptions,
+  listProjectsOptions,
   reopenProjectMutation,
   unarchiveProjectMutation,
   updateProjectMutation,
@@ -52,6 +54,8 @@ import { NewProjectModal } from "./NewProjectModal";
 import { NewSectionModal } from "./NewSectionModal";
 import { ProjectBoard } from "./ProjectBoard";
 import { type ProjectChange, ProjectChangeDialog } from "./ProjectChangeDialog";
+import { ProjectTaskList } from "./ProjectTaskList";
+import { projectPath } from "./paths";
 
 /** One project's page over the selected period: the area page's cards for its own items. */
 export function ProjectPage() {
@@ -66,7 +70,7 @@ export function ProjectPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   // Overview or Board, in the URL so links and Back keep it.
   const [params, setParams] = useSearchParams();
-  const view: PageView = params.get("view") === "board" ? "board" : "overview";
+  const view = pageView(params.get("view"));
   const group = useTaskBoard((state) => state.projectGroup);
   const setGroup = useTaskBoard((state) => state.setProjectGroup);
 
@@ -74,6 +78,7 @@ export function ProjectPage() {
     ...getProjectPageOptions({ path: { project_id: projectId }, query: { period, date } }),
     placeholderData: keepPreviousData,
   });
+  const projects = useQuery(listProjectsOptions());
   const reopen = useMutation(reopenProjectMutation());
   const restore = useMutation(unarchiveProjectMutation());
   const updateProject = useMutation(updateProjectMutation());
@@ -94,6 +99,10 @@ export function ProjectPage() {
   if (!shown) return null;
 
   const { project, life_area: area } = shown;
+  const parent =
+    project.parent_project_id === null
+      ? undefined
+      : projects.data?.find((p) => p.id === project.parent_project_id);
   const isArchived = project.archived_at !== null;
   const isActive = project.status === "active" && !isArchived;
   const canAdd = isActive && area.archived_at === null;
@@ -105,6 +114,29 @@ export function ProjectPage() {
     <div data-area={areaDataAttribute(area.color)} className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-start gap-4 px-(--page-gutter) pt-(--page-gutter)">
         <div className="min-w-0">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 type-meta text-(--text-tertiary)"
+          >
+            <Link
+              to={`/areas/${area.id}`}
+              className="flex min-w-0 items-center gap-1.5 rounded-[4px] hover:text-(--text-primary) hover:underline"
+            >
+              <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-solid)" />
+              <span className="truncate">{area.title}</span>
+            </Link>
+            {parent && (
+              <>
+                <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+                <Link
+                  to={projectPath(parent.id)}
+                  className="truncate rounded-[4px] hover:text-(--text-primary) hover:underline"
+                >
+                  {parent.title}
+                </Link>
+              </>
+            )}
+          </nav>
           <div className="flex h-(--page-header-height) items-center gap-2.5">
             <Folder
               aria-hidden
@@ -112,16 +144,16 @@ export function ProjectPage() {
               strokeWidth={2}
             />
             <h1 className="truncate type-page-title text-(--page-title)">{project.title}</h1>
+            <span className={`${CHIP} shrink-0 bg-(--bg-hover) text-(--text-secondary)`}>
+              {STATUS[project.status]}
+            </span>
             <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-(--border-default)" />
             <SegmentSwitch
               label="Page view"
               value={view}
-              options={[
-                { key: "overview", label: "Overview" },
-                { key: "board", label: "Board" },
-              ]}
+              options={PAGE_VIEWS.map((key) => ({ key, label: VIEW_LABELS[key] }))}
               onChange={(next) =>
-                setParams(next === "board" ? { view: "board" } : {}, { replace: true })
+                setParams(next === "overview" ? {} : { view: next }, { replace: true })
               }
             />
             {view === "board" && (
@@ -184,6 +216,14 @@ export function ProjectPage() {
       </header>
       {view === "board" ? (
         <ProjectBoard project={project} area={area} today={shown.today} canAdd={canAdd} />
+      ) : view === "list" ? (
+        <ProjectTaskList project={project} area={area} today={shown.today} />
+      ) : view === "table" || view === "timeline" ? (
+        <div className="px-(--page-gutter) pt-6">
+          <p className="type-body text-(--text-tertiary)">
+            The {VIEW_LABELS[view]} view is coming soon. Use List or Board for now.
+          </p>
+        </div>
       ) : (
         <Scroll
           direction="both"
@@ -241,7 +281,20 @@ export function ProjectPage() {
   );
 }
 
-type PageView = "overview" | "board";
+const PAGE_VIEWS = ["overview", "list", "board", "table", "timeline"] as const;
+type PageView = (typeof PAGE_VIEWS)[number];
+const VIEW_LABELS: Record<PageView, string> = {
+  overview: "Overview",
+  list: "List",
+  board: "Board",
+  table: "Table",
+  timeline: "Timeline",
+};
+
+/** The view in the URL's `?view=`; Overview when it is missing or unknown. */
+export function pageView(value: string | null): PageView {
+  return PAGE_VIEWS.find((key) => key === value) ?? "overview";
+}
 
 const STATUS = { active: "Active", done: "Done", cancelled: "Cancelled" } as const;
 const PACE = { on_pace: "on pace", ahead: "ahead of pace", behind: "behind pace" } as const;
@@ -250,7 +303,7 @@ const CHIP =
 
 /** The line under the name: area tag, status, dates, and progress against pace. */
 function HeaderFacts({ page }: { page: ProjectPageRead }) {
-  const { project, life_area: area } = page;
+  const { project } = page;
   const start = project.start_date ?? project.created_at.slice(0, 10);
   const { done, total } = project.progress;
   const share = total ? Math.round((done / total) * 100) : 0;
@@ -279,16 +332,6 @@ function HeaderFacts({ page }: { page: ProjectPageRead }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 pl-7 type-meta text-(--text-tertiary)">
-      <Link
-        to={`/areas/${area.id}`}
-        className={`${CHIP} bg-(--area-tint-active) text-(--text-primary) transition hover:brightness-95`}
-      >
-        <span aria-hidden className="size-1.5 rounded-[2px] bg-(--area-solid)" />
-        {area.title}
-      </Link>
-      <span className={`${CHIP} bg-(--bg-hover) text-(--text-secondary)`}>
-        {STATUS[project.status]}
-      </span>
       {project.archived_at && (
         <span className={`${CHIP} bg-(--bg-hover) text-(--text-secondary)`}>
           <Archive aria-hidden className="size-[11px]" />
@@ -409,7 +452,7 @@ function ProjectCards({
               {subProjects.map((sub) => (
                 <li key={sub.id} className="flex items-center justify-between py-1.5">
                   <Link
-                    to={`/areas/projects/${sub.id}`}
+                    to={projectPath(sub.id)}
                     className="flex min-w-0 items-center gap-2 text-sm font-medium text-(--text-primary) hover:underline"
                   >
                     <Folder className="size-3.5 shrink-0 text-(--area-solid)" strokeWidth={2} />

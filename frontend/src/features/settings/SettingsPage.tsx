@@ -1,6 +1,6 @@
-import { Button } from "@heroui/react";
+import { Button, Switch } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { Database, Info, type LucideIcon, SlidersHorizontal } from "lucide-react";
+import { Blocks, Database, Info, type LucideIcon, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { getAboutOptions, getSettingsOptions } from "../../client/@tanstack/react-query.gen";
 import type { SettingsRead } from "../../client/types.gen";
@@ -9,9 +9,10 @@ import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SectionCard } from "../../components/SectionCard";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
-import { SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE, Sidebar } from "../../components/Sidebar";
+import { PageSidebar, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from "../../components/Sidebar";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
+import { MODULES, useModules } from "../../stores/modulesStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
 import {
   OpenFolderButton,
@@ -35,6 +36,7 @@ import {
 
 const SECTION_ICONS: Record<SectionId, LucideIcon> = {
   general: SlidersHorizontal,
+  modules: Blocks,
   data: Database,
   about: Info,
 };
@@ -51,6 +53,7 @@ export function SettingsPage() {
   const settings = useQuery(getSettingsOptions());
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<SectionId>("general");
+  const [sectionsHidden, setSectionsHidden] = useState(false);
 
   const scrollTo = (id: SectionId) => {
     const container = scroller.current;
@@ -77,7 +80,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <Sidebar label="Settings">
+      <PageSidebar label="Settings" hidden={sectionsHidden} onHiddenChange={setSectionsHidden}>
         <nav aria-label="Settings sections" className="flex flex-col gap-(--sidebar-item-gap)">
           {SECTIONS.map(({ id, label }) => {
             const Icon = SECTION_ICONS[id];
@@ -99,7 +102,7 @@ export function SettingsPage() {
             );
           })}
         </nav>
-      </Sidebar>
+      </PageSidebar>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader title="Settings" />
         <Scroll
@@ -114,6 +117,9 @@ export function SettingsPage() {
             <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
               <Section id="general" title="General">
                 <GeneralRows settings={settings.data} />
+              </Section>
+              <Section id="modules" title="Modules">
+                <ModuleRows />
               </Section>
               <Section id="data" title="Data">
                 <DataSection settings={settings.data} />
@@ -183,6 +189,30 @@ function GeneralRows({ settings }: { settings: SettingsRead }) {
 }
 
 /** Puts the sidebar and the detail panel back to their default sizes, with Undo. */
+/** The optional modules, each on or off. Off hides it everywhere; its data is kept. */
+function ModuleRows() {
+  const enabled = useModules((state) => state.enabled);
+  const setEnabled = useModules((state) => state.setEnabled);
+  return (
+    <>
+      {MODULES.map((module) => (
+        <SettingRow key={module.key} label={module.label} data={module.description}>
+          <Switch
+            size="sm"
+            aria-label={module.label}
+            isSelected={enabled[module.key]}
+            onChange={(on) => setEnabled(module.key, on)}
+          >
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch>
+        </SettingRow>
+      ))}
+    </>
+  );
+}
+
 function ResetLayoutRow() {
   const sidebar = useSidebarStore();
   const panelWidth = useDetailPanel((state) => state.width);

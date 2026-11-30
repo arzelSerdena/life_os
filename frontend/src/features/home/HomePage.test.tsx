@@ -42,7 +42,7 @@ test("first run lists what to set up, with a check for what exists", async () =>
   home = emptyHome({ setup: { life_area: "Career", routine: null, task: null } });
   renderApp("/home");
 
-  expect(await screen.findByRole("heading", { name: "Set up Life OS" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Set up Evern" })).toBeInTheDocument();
   const rows = within(screen.getByRole("list", { name: "Setup" })).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
     "Life areaCareer",

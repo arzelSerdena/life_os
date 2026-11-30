@@ -34,7 +34,7 @@ test("the overview shows the stats, timeline, Next up and the board", async ({ p
   const empty = await createProject(request, area, unique("Portfolio"));
 
   await page.goto("/areas");
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("link", { name: "All projects", exact: true }).click();
   await expect(page).toHaveURL(/\/areas\/projects$/);
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 
@@ -80,7 +80,7 @@ test("the overview shows the stats, timeline, Next up and the board", async ({ p
   await expect(board.getByRole("region", { name: "No due date" })).toContainText(empty.title);
 
   await board.getByRole("link", { name: new RegExp(due.title) }).click();
-  await expect(page).toHaveURL(new RegExp(`/areas/projects/${due.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${due.id}$`));
   await expect(page.getByRole("heading", { level: 1, name: due.title })).toBeVisible();
 
   // Put the menu back for other tests sharing this browser storage.

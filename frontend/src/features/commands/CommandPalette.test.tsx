@@ -131,7 +131,7 @@ test("clicking a project opens its page", async () => {
   await user.type(await screen.findByRole("combobox"), "mara");
   await user.click(await screen.findByRole("option", { name: /^Run a marathon/ }));
 
-  expect(screen.getByTestId("path")).toHaveTextContent("/areas/projects/7");
+  expect(screen.getByTestId("path")).toHaveTextContent("/projects/7");
 });
 
 test("says so when nothing matches", async () => {

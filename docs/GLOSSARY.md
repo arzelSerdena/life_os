@@ -9,10 +9,12 @@ This document is the source of truth for user-facing names, internal database ta
 * **Deployment:** Pure Cloud SaaS — managed PostgreSQL + shared multi-tenancy (`user_id`), retiring local SQLite/desktop codepaths and local filesystem backups.
 * **Identifiers:** **UUIDv7** primary keys across all tables (time-sortable, URL-safe, no IDOR enumeration).
 * **Time & Settings:** Per-user `settings` row with IANA `timezone`, `day_ends_at`, and `week_starts_on`, injected per-request (no process-global clock state).
-* **Deletion & Recovery:** Cascade-delete with clear confirmation (no `409` dead-ends) + **30-day server-side Trash** (`deleted_at` soft delete).
-* **Inbox & Capture:** Inbox holds strictly unfiled items (no Life Area/Project). Events can be captured without a Life Area.
-* **Recurring Rollover:** Per-recurring-task **"Roll over if missed"** toggle.
-* **Routines vs. Blocks:** Kept separate with clear roles (*Routines = daily habit checklists & streaks; Blocks = timed focus sessions*), with future support for launching a Routine in the Block Timer.
+* **Deletion & Recovery:** Two-option confirmation when deleting containers with children (**Cascade to 30-day Trash** OR **Delete container & unlink children**; no `409` dead-ends) + **30-day server-side Trash** (`deleted_at` soft delete).
+* **Ownership Flexibility:** **Projects**, **Events**, and **Routine Steps** all have **optional** Life Area / Project owners (standalone Projects, quick-captured Events, and unowned Routine Steps are allowed). **Project Metrics** remain opt-in (`metrics_enabled`) on top-level Projects.
+* **Inbox & Capture:** **Inbox** holds strictly unfiled items (no Life Area/Project — Tasks & Events), paired with a **Needs details** tab for drag-and-drop triage of items missing dates or priority. Supports **Smart Typing** (natural-language parsing on titles) and **Expanded Keyboard Shortcuts**.
+* **Recurring Tasks (Templates Deferred):** Non-recurring Task Templates are deferred to v1.1+; v1 focuses on **Recurring Tasks** with a per-task **"Roll over if missed"** toggle.
+* **Tags & Attachments:** Flat colored **Tags** (filterable across views) and **Attachments** (files/images stored on Cloudflare R2) are included in v1 Core.
+* **Routines vs. Blocks:** Kept separate with clear roles (*Routines = daily habit checklists & streaks; Blocks = timed focus sessions*), with future support (v1.1+) for launching a Routine in the Block Timer.
 
 ---
 
@@ -51,3 +53,19 @@ All top-level and user-facing entities support **30-day soft-delete Trash** (`de
 | **Event** | `active` (`upcoming`/`past` derived), `cancelled` | Repeating events use `event_exceptions` for single-occurrence changes/cancellations. |
 | **Routine / Step** | `active`, `paused`, `archived` | Daily logs are `done` or `skipped` (+ implicit `todo`/`missed`). |
 | **Task Template / Block** | `active`, `paused`, `archived` | `paused` stops schedule generation without losing history. |
+
+---
+
+## 4. Operational & Edge-Case Rules (v1)
+
+* **Timed Task Rollover:** When a timed one-off task rolls over to a new day, clear `scheduled_time` / `scheduled_end_time` (keep it as an all-day task for Today) so it does not collide with the new day's schedule.
+* **Trash Restore with Missing Parent:** Restoring an item whose parent Project/Area is in Trash offers **Restore to Inbox** or **Restore with parent**; if the parent was permanently purged, restore directly to **Inbox** (never fail with `409`).
+* **Block Timer Multi-Tab Sync:** Keep `localStorage` for instant 0ms ticking, paired with `BroadcastChannel` / backend timestamp sync so refreshing or switching tabs never loses an active focus session.
+* **External `.ics` Caching:** Cache subscribed `.ics` feeds server-side (background refresh every 15–30 min + manual Refresh button) so Calendar loads stay instant.
+* **Timezone Detection:** Keep calendar dates as floating local dates; detect browser vs. saved `settings.timezone` mismatch on load and offer a non-intrusive prompt to update.
+* **Attachment Limits & Cleanup:** Enforce a **10 MB per-file limit** and per-user storage cap on Cloudflare R2; the 30-day Trash purge job deletes orphaned R2 objects.
+* **Import Deduplication:** Deduplicate `.ics` imports by `UID` and show a preview count before importing CSVs.
+* **Browser Reminders:** Reuse the Block alarm/notification utility to fire browser reminders for upcoming Events and timed Tasks.
+* **Full-Text Search:** `Ctrl K` searches across titles, notes, subtasks, and tags (using Postgres full-text search).
+* **Network Resilience & Optimistic UI:** Use optimistic updates for task check-offs/reorders and an explicit "Unsaved / Retry" indicator on Notes when offline or on flaky connections.
+* **Self-Serve Account Deletion & Rate Limiting:** Settings includes a full "Delete my account" flow (wipes DB rows, R2 files, and auth account); public/heavy endpoints (`.ics`, uploads, search) are rate-limited.

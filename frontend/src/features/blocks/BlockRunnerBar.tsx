@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { APP_NAME } from "../../brand";
 import { getBlockDayOptions } from "../../client/@tanstack/react-query.gen";
 import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
 import { useBlockTimer } from "../../stores/blockTimerStore";
@@ -71,6 +72,8 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
   const pip = useDocumentPiP();
   const hasPanel = useDetailPanel((state) => state.target !== null);
   const panelWidth = useDetailPanel((state) => state.width);
+  const [expanded, setExpanded] = useState(false);
+  useFocusTitle(run, now);
 
   // Time up: chime and notify once, then wait (or move on with auto-advance).
   useEffect(() => {
@@ -122,9 +125,30 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
       <section
         aria-label="Block timer"
         style={{ right: hasPanel ? panelWidth + 24 : 24 }}
-        className="fixed bottom-6 z-40 w-[400px] overflow-hidden rounded-(--radius-12) border border-(--border-default) bg-(--bg-surface) shadow-(--effect-overlay)"
+        className={`fixed bottom-6 z-40 overflow-hidden border border-(--border-default) bg-(--bg-surface) shadow-(--effect-overlay) ${
+          expanded ? "w-[400px] rounded-(--radius-12)" : "rounded-full"
+        }`}
       >
-        {controls(false)}
+        {expanded ? (
+          <>
+            {controls(false)}
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              className="w-full border-t border-(--border-default) py-1 type-meta text-(--text-tertiary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+            >
+              Show less
+            </button>
+          </>
+        ) : (
+          <FocusPill
+            run={run}
+            now={now}
+            actions={actions}
+            onExpand={() => setExpanded(true)}
+            onPopOut={pip.supported && !pip.pipWindow ? () => void pip.open() : undefined}
+          />
+        )}
       </section>
       {pip.pipWindow &&
         createPortal(
@@ -134,6 +158,103 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
           pip.pipWindow.document.body,
         )}
     </>
+  );
+}
+
+/** "14:32 · Focus · Evern" in the tab while a timer runs; the page's title comes back after. */
+function useFocusTitle(run: TimerRun, now: number) {
+  const left = remaining(run, now);
+  const clock = formatClock(left ?? elapsed(run, now));
+  const label = isRunning(run) ? "Focus" : "Paused";
+  useEffect(() => {
+    const before = document.title;
+    return () => {
+      document.title = before;
+    };
+  }, []);
+  useEffect(() => {
+    document.title = `${clock} · ${label} · ${APP_NAME}`;
+  }, [clock, label]);
+}
+
+/** The compact running timer: the step and its clock, Pause or Resume, +5m, +15m, the
+ * pop-out and Stop. Clicking the step shows the full controls. */
+function FocusPill({
+  run,
+  now,
+  actions,
+  onExpand,
+  onPopOut,
+}: {
+  run: TimerRun;
+  now: number;
+  actions: BlockTimerActions;
+  onExpand: () => void;
+  onPopOut?: () => void;
+}) {
+  const running = isRunning(run);
+  const left = remaining(run, now);
+  const over = left !== null && left <= 0;
+  return (
+    <div className="flex h-11 items-center gap-1 pr-1.5 pl-1.5">
+      <button
+        type="button"
+        aria-label={running ? "Pause" : "Resume"}
+        title={running ? "Pause" : "Resume"}
+        onClick={() => actions.toggle()}
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-700 text-white outline-none transition-transform hover:bg-brand-800 focus-visible:ring-2 focus-visible:ring-(--focus-ring) active:scale-[0.98]"
+      >
+        {running ? (
+          <Pause aria-hidden className="size-4" fill="currentColor" />
+        ) : (
+          <Play aria-hidden className="size-4" fill="currentColor" />
+        )}
+      </button>
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={onExpand}
+        title="Show all timer controls"
+        className="max-w-[180px] truncate rounded-full px-2 py-1 text-sm font-medium text-(--text-primary) outline-none hover:bg-(--bg-hover) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+      >
+        {run.stepTitle}
+      </button>
+      <span
+        role="timer"
+        aria-label={over ? "Over time" : left === null ? "Time spent" : "Time left"}
+        className={`px-1 text-sm font-semibold tabular-nums ${over ? "text-brand-700" : "text-(--text-primary)"} ${running ? "" : "opacity-60"}`}
+      >
+        {formatClock(left ?? elapsed(run, now))}
+      </span>
+      <PillText label="+5m" title="Add 5 minutes" onClick={() => actions.extend(5)} />
+      <PillText label="+15m" title="Add 15 minutes" onClick={() => actions.extend(15)} />
+      {onPopOut && (
+        <IconButton icon={PictureInPicture2} label="Pop out, always on top" onClick={onPopOut} />
+      )}
+      <IconButton icon={X} label="Stop the timer" onClick={() => actions.stop()} />
+    </div>
+  );
+}
+
+function PillText({
+  label,
+  title,
+  onClick,
+}: {
+  label: string;
+  title: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={title}
+      title={title}
+      onClick={onClick}
+      className="h-7 rounded-full px-2 text-xs font-medium text-(--text-secondary) tabular-nums outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring) active:scale-[0.98]"
+    >
+      {label}
+    </button>
   );
 }
 
@@ -221,7 +342,7 @@ function RunnerControls({
           )}
         </button>
         <TextButton icon={Check} label="Done" onClick={() => actions.advance(true)} />
-        <TextButton icon={Plus} label="5m" title="Add 5 minutes" onClick={actions.extend} />
+        <TextButton icon={Plus} label="5m" title="Add 5 minutes" onClick={() => actions.extend()} />
         <IconButton icon={SkipForward} label="Skip" onClick={() => actions.advance()} />
         <div className="flex-1" />
         <IconButton

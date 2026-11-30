@@ -11,7 +11,7 @@ import { daysBetween, plural, shortDate } from "../life-areas/overview/format";
 import { formatValue } from "../metrics/format";
 import { addDays, WEEKDAY_NAMES, weekdayIndex } from "../pickers/dates";
 
-/** Home shows "Set up Life OS" until there is a life area and at least one task or routine. */
+/** Home shows "Set up Evern" until there is a life area and at least one task or routine. */
 export function isFirstRun(home: HomeRead): boolean {
   const { setup } = home;
   return setup.life_area === null || (setup.routine === null && setup.task === null);

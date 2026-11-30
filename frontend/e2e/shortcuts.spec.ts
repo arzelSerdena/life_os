@@ -23,7 +23,7 @@ test("Ctrl K finds a project and a task and opens them", async ({ page, request 
     `${area.title} · ${project.title}`,
   );
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/areas/projects/${project.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
   await expect(palette(page)).toHaveCount(0);
 
   await page.keyboard.press("Control+k");

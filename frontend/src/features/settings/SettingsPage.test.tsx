@@ -94,7 +94,7 @@ test("the rail opens Settings with its sections", async () => {
     within(nav)
       .getAllByRole("button")
       .map((item) => item.textContent),
-  ).toEqual(["General", "Data", "About"]);
+  ).toEqual(["General", "Modules", "Data", "About"]);
   expect(within(nav).getByRole("button", { name: "General" })).toHaveAttribute(
     "aria-current",
     "true",
@@ -253,5 +253,7 @@ test("opening the app goes where Open on start says", async () => {
   settings.open_on_start = "tasks";
   renderApp("/");
 
-  expect(await screen.findByRole("complementary", { name: "Tasks" })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute("aria-current", "page"),
+  );
 });

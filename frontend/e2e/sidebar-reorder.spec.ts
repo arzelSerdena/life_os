@@ -25,7 +25,7 @@ async function dragRowAbove(
   await page.mouse.up();
 }
 
-test("life areas and projects are dragged into a new order in the Plan sidebar", async ({
+test("life areas and projects are dragged into a new order in the sidebar", async ({
   page,
   request,
 }) => {
@@ -37,7 +37,7 @@ test("life areas and projects are dragged into a new order in the Plan sidebar",
   await page.goto("/areas");
 
   // Drag life areas
-  const areasNav = page.getByRole("navigation", { name: "Life areas" });
+  const areasNav = page.getByRole("navigation", { name: "Areas & Projects" });
   const areaTitles = [areaA.title, areaB.title];
   await expect.poll(() => navOrder(areasNav, areaTitles)).toEqual(areaTitles);
 
@@ -46,7 +46,7 @@ test("life areas and projects are dragged into a new order in the Plan sidebar",
   await expect(page).toHaveURL(/\/areas$/);
 
   // Drag projects
-  const projectsNav = page.getByRole("navigation", { name: "Projects" });
+  const projectsNav = page.getByRole("navigation", { name: "Areas & Projects" });
   const projTitles = [projA.title, projB.title];
   await expect.poll(() => navOrder(projectsNav, projTitles)).toEqual(projTitles);
 

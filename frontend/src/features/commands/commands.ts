@@ -1,4 +1,6 @@
 import type { SearchHitRead } from "../../client/types.gen";
+import type { ModuleKey } from "../../stores/modulesStore";
+import { projectPath } from "../projects/paths";
 
 /** What a command does when it is run. */
 export type CommandAction =
@@ -15,6 +17,8 @@ export type Command = {
   keywords?: string;
   /** The shortcut it shows on the right. */
   keys?: string[];
+  /** The optional module it belongs to; hidden while that module is off. */
+  module?: ModuleKey;
   action: CommandAction;
 };
 
@@ -35,10 +39,16 @@ export const COMMANDS: Command[] = [
     action: { kind: "go", to: "/areas" },
   },
   { id: "projects", label: "Go to Projects", action: { kind: "go", to: "/areas/projects" } },
-  { id: "routines", label: "Go to Routines", action: { kind: "go", to: "/areas/routines" } },
+  {
+    id: "routines",
+    label: "Go to Routines",
+    module: "routines",
+    action: { kind: "go", to: "/areas/routines" },
+  },
   {
     id: "blocks",
     label: "Go to Blocks",
+    module: "blocks",
     keywords: "focus pomodoro time blocks",
     action: { kind: "go", to: "/areas/blocks" },
   },
@@ -126,8 +136,16 @@ const HIT_GROUPS: Record<SearchHitRead["kind"], PaletteGroup> = {
  * tasks, as the API orders them) and then the matching commands, except that a command
  * matching from its first letter (typing "inb" for Go to Inbox) comes first.
  */
-export function paletteRows(query: string, hits: SearchHitRead[]): PaletteRow[] {
-  const commands = filterCommands(query).map(
+export function paletteRows(
+  query: string,
+  hits: SearchHitRead[],
+  enabled: Partial<Record<ModuleKey, boolean>> = {},
+): PaletteRow[] {
+  const available = COMMANDS.filter(
+    (command) => !command.module || enabled[command.module] !== false,
+  );
+  const shownHits = hits.filter((hit) => hit.kind !== "routine" || enabled.routines !== false);
+  const commands = filterCommands(query, available).map(
     (command): PaletteRow => ({
       key: `command-${command.id}`,
       group: "Commands",
@@ -135,7 +153,7 @@ export function paletteRows(query: string, hits: SearchHitRead[]): PaletteRow[] 
       command,
     }),
   );
-  const items = hits.map(
+  const items = shownHits.map(
     (hit): PaletteRow => ({
       key: `${hit.kind}-${hit.id}`,
       group: HIT_GROUPS[hit.kind],
@@ -178,7 +196,7 @@ export function hitTarget(hit: SearchHitRead): HitTarget {
     case "life_area":
       return { kind: "go", to: `/areas/${hit.id}` };
     case "project":
-      return { kind: "go", to: `/areas/projects/${hit.id}` };
+      return { kind: "go", to: projectPath(hit.id) };
     case "routine":
       return { kind: "go", to: `/areas/routines/${hit.id}` };
     case "task":

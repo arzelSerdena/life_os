@@ -28,27 +28,29 @@ beforeEach(() => {
 test.each(["/", "/not-a-page"])("%s opens Home", async (path) => {
   renderApp(path);
 
-  expect(await screen.findByRole("heading", { name: "Set up Life OS" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Set up Evern" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 });
 
-test("the rail and the sidebar mark the current page", async () => {
+test("the unified sidebar marks the current page", async () => {
   renderApp();
 
-  expect(await screen.findByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("link", { name: "Life areas" })).toHaveAttribute("aria-current", "page");
+  expect(await screen.findByRole("link", { name: "Areas & Projects" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
-test("Ctrl + B hides the sidebar, and the open group's rail icon brings it back", async () => {
+test("Ctrl + B hides the sidebar, and the Show sidebar button brings it back", async () => {
   const user = userEvent.setup();
   renderApp("/areas");
-  expect(await screen.findByRole("complementary", { name: "Plan" })).toBeInTheDocument();
+  expect(await screen.findByRole("complementary", { name: "Main" })).toBeInTheDocument();
 
   await user.keyboard("{Control>}b{/Control}");
-  expect(screen.queryByRole("complementary", { name: "Plan" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Main" })).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole("link", { name: "Plan" }));
-  expect(screen.getByRole("complementary", { name: "Plan" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Show sidebar (Ctrl B)" }));
+  expect(screen.getByRole("complementary", { name: "Main" })).toBeInTheDocument();
   expect(useSidebarStore.getState().collapsed).toBe(false);
 });
 
@@ -72,7 +74,7 @@ test("the hide button hides the sidebar", async () => {
 
   await user.click(await screen.findByRole("button", { name: "Hide sidebar" }));
 
-  expect(screen.queryByRole("complementary", { name: "Plan" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Main" })).not.toBeInTheDocument();
 });
 
 test("in a narrow window the sidebar is shown and docked, not floating", async () => {
@@ -84,11 +86,11 @@ test("in a narrow window the sidebar is shown and docked, not floating", async (
   const user = userEvent.setup();
   renderApp("/areas");
 
-  const sidebar = await screen.findByRole("complementary", { name: "Plan" });
+  const sidebar = await screen.findByRole("complementary", { name: "Main" });
   expect(sidebar).not.toHaveClass("absolute");
   expect(screen.getByRole("separator", { name: "Resize sidebar" })).toBeInTheDocument();
 
   // A choice in the sidebar keeps it open.
-  await user.click(screen.getByRole("link", { name: "Finished & archived" }));
-  expect(screen.getByRole("complementary", { name: "Plan" })).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "Archive" }));
+  expect(screen.getByRole("complementary", { name: "Main" })).toBeInTheDocument();
 });

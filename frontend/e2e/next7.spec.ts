@@ -6,6 +6,8 @@ import { addDays, createArea, getTask, postTask, serverToday, unique } from "./a
 
 /** Drags with small steps, so dnd-kit's pointer sensor sees a drag, not a click. */
 async function dragTo(page: Page, source: Locator, target: Locator, offsetY = 0.5) {
+  // Other specs share the database, so a day can hold enough cards to push this one down.
+  await source.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();
   const to = await target.boundingBox();
   if (!from || !to) throw new Error("Nothing to drag");

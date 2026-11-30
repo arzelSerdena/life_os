@@ -2,7 +2,7 @@ import { Check, Flag, Inbox, List } from "lucide-react";
 import type { ReactNode } from "react";
 import type { LifeAreaRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
-import { SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE, Sidebar } from "../../components/Sidebar";
+import { PageSidebar, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from "../../components/Sidebar";
 import { type CalendarPanel, useCalendarStore } from "../../stores/calendarStore";
 import { areaDataAttribute } from "../life-areas/palette";
 import type { Priority } from "../tasks/board";
@@ -43,7 +43,8 @@ export function CalendarSidebar({
   inboxCount: number | undefined;
   view: CalendarView;
 }) {
-  const { panel, setPanel, filters, setFilters } = useCalendarStore();
+  const { panel, setPanel, filters, setFilters, filtersHidden, setFiltersHidden } =
+    useCalendarStore();
   const toggleIn = <T,>(list: T[], value: T) =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   const set = (change: Partial<CalendarFilters>) => setFilters({ ...filters, ...change });
@@ -87,7 +88,7 @@ export function CalendarSidebar({
   };
 
   return (
-    <Sidebar label="Calendar">
+    <PageSidebar label="Calendar" hidden={filtersHidden} onHiddenChange={setFiltersHidden}>
       <Scroll className="flex min-h-0 flex-1 flex-col pb-10">
         <Group title="Panel">
           <PanelRow
@@ -152,7 +153,7 @@ export function CalendarSidebar({
           ))}
         </Group>
       </Scroll>
-    </Sidebar>
+    </PageSidebar>
   );
 }
 

@@ -30,6 +30,7 @@ import type { SearchHitRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
 import { useCommands } from "../../stores/commandStore";
 import { PANEL_OPENER, useDetailPanel } from "../../stores/detailPanelStore";
+import { useModules } from "../../stores/modulesStore";
 import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { useSidebarStore } from "../../stores/sidebarStore";
@@ -94,7 +95,8 @@ function CommandPalette() {
     placeholderData: keepPreviousData,
   });
   const hits = query.trim() !== "" && q !== "" ? (search.data ?? []) : [];
-  const rows = useMemo(() => paletteRows(query, hits), [query, hits]);
+  const modules = useModules((state) => state.enabled);
+  const rows = useMemo(() => paletteRows(query, hits, modules), [query, hits, modules]);
   const isSearching = query.trim() !== "" && (q !== query.trim() || search.isFetching);
 
   // A new query starts at the first row.

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { LifeAreaRead } from "../../client/types.gen";
-import { emptyAreaPage, emptyOverview, lifeArea, renderApp } from "../../test-utils";
+import { chooseNew, emptyAreaPage, emptyOverview, lifeArea, renderApp } from "../../test-utils";
 
 type RecordedRequest = { method: string; path: string; body: unknown };
 
@@ -102,7 +102,7 @@ function writes(): RecordedRequest[] {
 }
 
 function sidebarAreas() {
-  return within(screen.getByRole("navigation", { name: "Life areas" }));
+  return within(screen.getByRole("navigation", { name: "Areas & Projects" }));
 }
 
 beforeEach(() => {
@@ -163,7 +163,7 @@ test("asks for a name before saving", async () => {
   const user = userEvent.setup();
   renderApp();
 
-  await user.click(await screen.findByRole("button", { name: "New life area" }));
+  await chooseNew(user, "Life area");
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "Create area" }));
 
@@ -227,7 +227,7 @@ test("archives an empty area at once with an undo toast, then restores it", asyn
   // The sidebar's drag-and-drop has its own (empty) status region.
   expect(await screen.findByText(/Archived “Health”/)).toBeInTheDocument();
 
-  await user.click(screen.getByRole("link", { name: "Finished & archived" }));
+  await user.click(screen.getByRole("link", { name: "Archive" }));
   await user.click(await screen.findByRole("button", { name: "Restore “Health”" }));
 
   expect(await screen.findByText("No archived areas.")).toBeInTheDocument();
@@ -266,7 +266,7 @@ test("explains why a delete was refused and keeps the area", async () => {
 });
 
 test("shows an error when the areas can't load, and can try again", async () => {
-  listFailures = 1;
+  listFailures = 2;
   const user = userEvent.setup();
   renderApp();
 
@@ -282,7 +282,7 @@ test("with no areas, offers a first area and quick starts that fill in the pop-u
   renderApp();
 
   expect(await screen.findByText("Set up your first life area")).toBeInTheDocument();
-  expect(screen.getByText("No life areas yet. Use + to add one.")).toBeInTheDocument();
+  expect(screen.getByText("No life areas yet. Use + New to add one.")).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Quarter" })).toBeDisabled();
 
   await user.click(screen.getByRole("button", { name: "Relationships" }));
@@ -326,6 +326,7 @@ test("reorders the areas by dragging them in the Reorder areas pop-up", async ()
     expect(
       sidebarAreas()
         .getAllByRole("link")
+        .filter((link) => /^\/areas\/\d+$/.test(link.getAttribute("href") ?? ""))
         .map((link) => link.textContent),
     ).toEqual(["Finance", "Career"]),
   );

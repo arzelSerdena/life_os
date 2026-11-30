@@ -17,7 +17,7 @@ import {
 
 async function openProject(page: Page, project: Project) {
   await page.goto("/areas");
-  const sidebar = page.getByRole("navigation", { name: "Projects" });
+  const sidebar = page.getByRole("navigation", { name: "Areas & Projects" });
   await sidebar.getByRole("link", { name: project.title }).click();
   await expect(page.getByRole("heading", { name: project.title, level: 1 })).toBeVisible();
 }
@@ -32,7 +32,8 @@ test("New project creates the project and opens it", async ({ page, request }) =
   const title = unique("Portfolio site");
   await page.goto("/areas");
 
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Project" }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   const create = dialog.getByRole("button", { name: "Create project" });
   await expect(create).toBeDisabled();
@@ -45,9 +46,9 @@ test("New project creates the project and opens it", async ({ page, request }) =
 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/\/areas\/projects\/\d+$/);
+  await expect(page).toHaveURL(/\/projects\/\d+$/);
   await expect(
-    page.getByRole("navigation", { name: "Projects" }).getByRole("link", { name: title }),
+    page.getByRole("navigation", { name: "Areas & Projects" }).getByRole("link", { name: title }),
   ).toBeVisible();
 
   const saved = (await listProjects(request)).find((project) => project.title === title);
@@ -59,7 +60,8 @@ test("New project won't save a due date before the start", async ({ page, reques
   const title = unique("5K training");
   await page.goto("/areas");
 
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Project" }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Name" }).fill(title);
   await dialog.getByText(area.title, { exact: true }).click();

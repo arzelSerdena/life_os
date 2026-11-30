@@ -21,7 +21,10 @@ test("the rail opens Home on today's date", async ({ page, request }) => {
 
   await page.goto("/");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   for (const card of ["Today", "Routines today", "Needs a push", "Coming up"]) {
     await expect(page.getByRole("region", { name: card, exact: true })).toBeVisible();
   }

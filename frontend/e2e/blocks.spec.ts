@@ -60,10 +60,7 @@ test("a parent block holds the same child block twice, one level deep", async ({
   const parent = unique("Morning deep work");
 
   await page.goto("/areas/blocks");
-  await page
-    .getByRole("complementary", { name: "Plan" })
-    .getByRole("button", { name: "New block" })
-    .click();
+  await page.getByRole("button", { name: "New block" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New block" });
   await dialog.getByRole("textbox", { name: "Name" }).fill(parent);
   await dialog.getByRole("button", { name: "Create block" }).click();
@@ -77,11 +74,11 @@ test("a parent block holds the same child block twice, one level deep", async ({
   const items = page.getByRole("list", { name: "Items" });
   await expect(items.getByRole("list", { name: `Inside ${child.title}` })).toHaveCount(2);
   await expect(page.getByTestId("block-total")).toHaveText("Total length 1h");
-  // The new block is selected in the left pane; the Plan sidebar lists no single blocks.
+  // The new block is selected in the left pane; the main sidebar lists no single blocks.
   const blocks = page.getByRole("navigation", { name: "Blocks" });
   await expect(blocks.getByRole("link", { name: parent })).toHaveAttribute("aria-current", "page");
   await expect(
-    page.getByRole("complementary", { name: "Plan" }).getByRole("link", { name: parent }),
+    page.getByRole("complementary", { name: "Main" }).getByRole("link", { name: parent }),
   ).toHaveCount(0);
 
   // The child is now used inside a parent, so it can't take child blocks of its own. Its old
@@ -208,7 +205,7 @@ test("a block's tasks sit inside its card on Tasks › All and the project's Boa
   await expect(onAll.getByRole("button", { name: task.title, exact: true })).toBeVisible();
   await expect(onAll.getByRole("button", { name: "+1 other step" })).toBeVisible();
 
-  await page.goto(`/areas/projects/${project.id}?view=board`);
+  await page.goto(`/projects/${project.id}?view=board`);
   const onBoard = page.getByRole("listitem", { name: template.title });
   await expect(onBoard.getByRole("button", { name: task.title, exact: true })).toBeVisible();
 
@@ -256,8 +253,11 @@ test("the block timer runs a step, waits when time is up, and records the time",
     const card = page.getByRole("listitem", { name: template.title });
     await card.getByRole("button", { name: `Start ${template.title}` }).click();
 
+    // The compact focus pill: the step, its clock in the tab title, and Pause.
     const bar = page.getByRole("region", { name: "Block timer" });
-    await expect(bar.getByText(warmUp)).toBeVisible();
+    await expect(bar.getByRole("button", { name: warmUp })).toBeVisible();
+    await expect(page).toHaveTitle(/ · Focus · Evern$/);
+    await bar.getByRole("button", { name: warmUp }).click();
     await expect(bar.getByText(`Next: ${recall} · 5m`)).toBeVisible();
     await expect(card.getByRole("button", { name: `Pause ${template.title}` })).toBeVisible();
 
@@ -287,6 +287,7 @@ test("the block timer runs a step, waits when time is up, and records the time",
     // under the fake clock, though it holds still; pressing it from the keyboard skips that.
     await bar.getByRole("button", { name: "Stop the timer" }).press("Enter");
     await expect(bar).toBeHidden();
+    await expect(page).not.toHaveTitle(/Focus/);
   } finally {
     await request.delete(`/api/blocks/templates/${template.id}`);
   }

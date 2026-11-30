@@ -4,7 +4,14 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ProjectRead } from "../../client/types.gen";
 import { today } from "../../period";
 import { useDetailPanel } from "../../stores/detailPanelStore";
-import { emptyAreaPage, emptyProjectPage, lifeArea, pickDate, renderApp } from "../../test-utils";
+import {
+  chooseNew,
+  emptyAreaPage,
+  emptyProjectPage,
+  lifeArea,
+  pickDate,
+  renderApp,
+} from "../../test-utils";
 import { dayDate } from "../pickers/dates";
 
 const career = lifeArea({ id: 1, title: "Career", color: "blue", sort_order: 0 });
@@ -80,27 +87,28 @@ afterEach(() => {
   act(() => useDetailPanel.getState().close());
 });
 
-test("the sidebar lists active projects in area order", async () => {
+test("the sidebar lists active projects under their areas, in area order", async () => {
   renderApp("/areas/archived");
-  const nav = await screen.findByRole("navigation", { name: "Projects" });
+  const nav = await screen.findByRole("navigation", { name: "Areas & Projects" });
 
   await waitFor(() =>
     expect(
       within(nav)
         .getAllByRole("link")
+        .filter((row) => row.getAttribute("href")?.startsWith("/projects/"))
         .map((row) => row.textContent),
     ).toEqual(["Resume & portfolio", "5K training"]),
   );
   expect(within(nav).getByRole("link", { name: "5K training" })).toHaveAttribute(
     "href",
-    "/areas/projects/8",
+    "/projects/8",
   );
 });
 
 test("New project needs a name and an area, starts today and opens the new project", async () => {
   renderApp("/areas/archived");
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "New project" }));
+  await chooseNew(user, "Project");
 
   const dialog = await screen.findByRole("dialog", { name: "New project" });
   const create = within(dialog).getByRole("button", { name: "Create project" });
@@ -139,7 +147,7 @@ test("New project needs a name and an area, starts today and opens the new proje
 test("the due date can't be before the start", async () => {
   renderApp("/areas/archived");
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "New project" }));
+  await chooseNew(user, "Project");
   const dialog = await screen.findByRole("dialog", { name: "New project" });
   await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Portfolio site");
   await user.click(within(dialog).getByRole("radio", { name: "Health" }));
