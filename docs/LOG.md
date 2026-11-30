@@ -1,9 +1,25 @@
 # Life OS — Log
 
+## 2026-11-30
+
+**Done**
+
+- Saved the single plain-English v1 launch roadmap in `docs/V1_CHECKLIST.md` and pointed `CLAUDE.md` to it as the active roadmap.
+- Locked the v2 Commercial Glossary and SaaS domain baseline in `docs/GLOSSARY.md` (pure Cloud SaaS on Postgres, UUIDv7 PKs, per-user timezone/settings, cascade-delete + 30-day Trash, strict Inbox + quick-capture Events, unified "Streak" + "Metrics & Goals" UI naming, Core vs. Optional Modules, per-recurring-task rollover).
+- Locked the simplified v2 Entity Status Model in `docs/GLOSSARY.md` (dropped `archived_at` on Tasks/Projects, added `on_hold` to Projects, simplified Subtasks to binary `todo`/`done`).
+
+**Next**
+
+- Continue through `docs/V1_CHECKLIST.md` (Stage 1: finalize v1 scope; Stage 2: UI declutter, consistency & UX polish).
+
 ## 2026-11-29
 
 **Done**
 
+- Formulated and documented the **Commercialization Roadmap** (`docs/COMMERCIALIZATION_ROADMAP.md`) and the concrete 5-slice **SaaS Migration Plan** (`docs/SAAS_MIGRATION_PLAN.md`):
+  - Evaluated zero-cost distribution paths to bypass OS Code Signing warnings (Windows SmartScreen / Apple Gatekeeper).
+  - Selected the standard **Hosted Web App (SaaS)** model: React on Cloudflare Pages ($0), FastAPI on Fly.io ($0), Clerk Auth ($0 up to 10k MAU), Lemon Squeezy MoR checkout ($0/mo), and PostgreSQL with shared multi-tenancy (`user_id`).
+  - Audited `app/db.py`, `app/clock.py`, and `app/main.py` to specify exact cloud migration requirements (replacing global `_day_ends_at` with per-request `ContextVar` + user timezone, disabling local disk backup scheduler, multi-tenant isolation tests, and deferring 2-way calendar sync in favor of post-launch 1-way `.ics` feeds).
 - Shipped the Nov 26–27 sub-projects, project-metrics toggle and board UX work (`feat/sub-projects-and-board-ux`), after fixing what kept it from passing CI: `ProjectPage` now declares `parent_project` and `sub_projects`; `ProjectUpdate` no longer declares `metrics_enabled` twice and `SectionUpdate` drops a stray one; the area page and overview tests again prove a project's metric isn't listed as the area's own; `NewProject.test.tsx` expects `parent_project_id`; the metric e2e enables metrics on its project; and the Unscheduled e2e (that view is gone) now covers only Completed.
 - Designed and documented the 4-slice implementation plan for **Blocks** in `docs/BLOCKS_PLAN.md` (reusable Block Templates with 1-level multi-child nesting, Reusable Block Steps & Named Duration Presets, recurring schedules/pauses, same-day time shifting, fixed-time event anchoring, all-views container projection, and Pomodoro Timer + Document PiP always-on-top widget).
 - Built **Blocks slice 1** (`feat/blocks-core`, stacked on `feat/sub-projects-and-board-ux`) from `docs/BLOCKS_PLAN.md`:

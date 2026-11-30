@@ -44,6 +44,7 @@ Add new commands to the `justfile` too. TypeScript stays on 6.x until Hey API su
 
 ## Source documents
 
+- `docs/V1_CHECKLIST.md` is the **single active v1 launch roadmap** (Cloud SaaS commercialization). Consult it first for current priorities.
 - `docs/project_details.md` is the spec: stack, phase roadmap, status rules, service-layer rules and a decision log. Read the relevant section before implementing a feature, and add new decisions to the log.
 - `docs/schema.sql` is the settled schema. It is the reference for writing the models in Phase 1. After that, **SQLAlchemy models are the source of truth**, and every model change needs an Alembic migration.
 - `docs/DOMAIN.md` holds the business rules and a list of open questions. Check those before implementing the behavior they cover.
