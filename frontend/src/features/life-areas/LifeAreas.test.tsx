@@ -43,7 +43,7 @@ async function fakeApi(request: Request): Promise<Response> {
     return json({ areas: archived, projects: [], routines: [] });
   }
   const [, , , idText, action] = url.pathname.split("/");
-  const id = Number(idText);
+  const id = idText;
   const index = areas.findIndex((area) => area.id === id);
 
   if (request.method === "GET" && idText === "overview") {
@@ -70,12 +70,12 @@ async function fakeApi(request: Request): Promise<Response> {
     return json(areas.filter((area) => includeArchived || area.archived_at === null));
   }
   if (request.method === "POST" && idText === "reorder") {
-    const ids = (body as { life_area_ids: number[] }).life_area_ids;
+    const ids = (body as { life_area_ids: string[] }).life_area_ids;
     areas.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return json(areas.filter((area) => area.archived_at === null));
   }
   if (request.method === "POST" && !idText) {
-    const created = lifeArea({ ...(body as Partial<LifeAreaRead>), id: areas.length + 1 });
+    const created = lifeArea({ ...(body as Partial<LifeAreaRead>), id: String(areas.length + 1) });
     areas.push(created);
     return json(created, 201);
   }
@@ -115,8 +115,8 @@ beforeEach(() => {
 
 test("lists the active areas in the sidebar", async () => {
   areas = [
-    lifeArea({ id: 1, title: "Career" }),
-    lifeArea({ id: 2, title: "Old hobby", archived_at: "2026-11-10T01:00:00Z" }),
+    lifeArea({ id: "1", title: "Career" }),
+    lifeArea({ id: "2", title: "Old hobby", archived_at: "2026-11-10T01:00:00Z" }),
   ];
   renderApp();
 
@@ -128,7 +128,7 @@ test("lists the active areas in the sidebar", async () => {
 });
 
 test("creates an area with the first free color, then opens its page", async () => {
-  areas = [lifeArea({ id: 1, title: "Career", color: "blue" })];
+  areas = [lifeArea({ id: "1", title: "Career", color: "blue" })];
   const user = userEvent.setup();
   renderApp();
 
@@ -292,7 +292,7 @@ test("with no areas, offers a first area and quick starts that fill in the pop-u
 });
 
 test("with areas but no data yet, each card says what will appear", async () => {
-  areas = [lifeArea({ id: 1, title: "Career", color: "blue" })];
+  areas = [lifeArea({ id: "1", title: "Career", color: "blue" })];
   renderApp();
 
   const outcomes = await screen.findByRole("region", { name: "Outcomes" });
@@ -303,8 +303,8 @@ test("with areas but no data yet, each card says what will appear", async () => 
 
 test("reorders the areas by dragging them in the Reorder areas pop-up", async () => {
   areas = [
-    lifeArea({ id: 1, title: "Career", color: "blue" }),
-    lifeArea({ id: 2, title: "Finance", color: "teal" }),
+    lifeArea({ id: "1", title: "Career", color: "blue" }),
+    lifeArea({ id: "2", title: "Finance", color: "teal" }),
   ];
   const user = userEvent.setup();
   renderApp();
@@ -320,7 +320,7 @@ test("reorders the areas by dragging them in the Reorder areas pop-up", async ()
 
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(writes()).toEqual([
-    { method: "POST", path: "/api/life-areas/reorder", body: { life_area_ids: [2, 1] } },
+    { method: "POST", path: "/api/life-areas/reorder", body: { life_area_ids: ["2", "1"] } },
   ]);
   await waitFor(() =>
     expect(

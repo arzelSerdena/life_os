@@ -1,3 +1,4 @@
+import { isId } from "../../ids";
 import type { PanelTarget } from "../../stores/detailPanelStore";
 import { projectPath } from "../projects/paths";
 
@@ -7,8 +8,8 @@ import { projectPath } from "../projects/paths";
  */
 export type ItemTarget =
   | PanelTarget
-  | { kind: "routine"; id: number }
-  | { kind: "step"; id: number; routineId: number };
+  | { kind: "routine"; id: string }
+  | { kind: "step"; id: string; routineId: string };
 
 /** The attribute a right-click looks for. */
 export const ITEM_MENU_ATTRIBUTE = "data-item-menu";
@@ -30,12 +31,12 @@ const SIMPLE = ["area", "project", "task", "template", "metric", "routine"] as c
 export function decodeItem(value: string | null | undefined): ItemTarget | null {
   if (!value) return null;
   const [kind, rawId, extra] = value.split(":");
-  const id = Number(rawId);
-  if (!Number.isInteger(id) || id <= 0) return null;
+  const id = rawId;
+  if (!isId(id)) return null;
   if (kind === "event") return { kind, id, day: extra || null };
   if (kind === "step") {
-    const routineId = Number(extra);
-    return Number.isInteger(routineId) && routineId > 0 ? { kind, id, routineId } : null;
+    const routineId = extra;
+    return isId(routineId) ? { kind, id, routineId } : null;
   }
   const simple = SIMPLE.find((name) => name === kind);
   return simple ? { kind: simple, id } : null;

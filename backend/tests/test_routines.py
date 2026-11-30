@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import RoutineLog, RoutinePause
-from tests.factories import make_life_area, make_project
+from tests.factories import MISSING, make_life_area, make_project
 
 TODAY = date(2026, 11, 18)  # a Wednesday
 
@@ -21,7 +22,7 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
@@ -36,7 +37,7 @@ def _routine(client: TestClient, title: str = "Morning", **fields: Any) -> dict[
 
 
 def _step(
-    client: TestClient, routine: dict[str, Any], area: int, title: str = "Stretch", **fields: Any
+    client: TestClient, routine: dict[str, Any], area: UUID, title: str = "Stretch", **fields: Any
 ) -> dict[str, Any]:
     body = {"title": title, "life_area_id": area, **fields}
     response = client.post(f"/api/routines/{routine['id']}/steps", json=body)
@@ -77,7 +78,7 @@ def test_invalid_rules_are_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_steps_are_due_on_the_schedules_days(client: TestClient, area: int) -> None:
+def test_steps_are_due_on_the_schedules_days(client: TestClient, area: UUID) -> None:
     routine = _routine(client, rrule="FREQ=WEEKLY;BYDAY=MO,WE", starts_on="2026-11-01")
     _step(client, routine, area, starts_on="2026-11-01")
 
@@ -86,7 +87,7 @@ def test_steps_are_due_on_the_schedules_days(client: TestClient, area: int) -> N
     assert _day(client, "2026-11-16") == {"Stretch": "missed"}  # a past Monday, unchecked
 
 
-def test_a_step_is_not_due_before_it_starts(client: TestClient, area: int) -> None:
+def test_a_step_is_not_due_before_it_starts(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-01")
     _step(client, routine, area)  # starts today
 
@@ -95,7 +96,7 @@ def test_a_step_is_not_due_before_it_starts(client: TestClient, area: int) -> No
 
 
 def test_changing_the_schedule_from_a_date_keeps_the_past(
-    client: TestClient, area: int, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, area: UUID, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     _step(client, routine, area, starts_on="2026-11-16")
@@ -126,7 +127,7 @@ def test_changing_the_schedule_again_on_the_same_date_replaces_it(client: TestCl
     ]
 
 
-def test_changing_the_whole_schedule_rewrites_the_past(client: TestClient, area: int) -> None:
+def test_changing_the_whole_schedule_rewrites_the_past(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     _step(client, routine, area, starts_on="2026-11-16")
 
@@ -142,7 +143,7 @@ def test_changing_the_whole_schedule_rewrites_the_past(client: TestClient, area:
 # ---------- Checking off ----------
 
 
-def test_checking_a_step_done_skipped_and_back(client: TestClient, area: int) -> None:
+def test_checking_a_step_done_skipped_and_back(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
 
@@ -161,7 +162,7 @@ def test_checking_a_step_done_skipped_and_back(client: TestClient, area: int) ->
     [("2026-11-19", "done", 422), ("2026-11-15", "done", 422), ("2026-11-19", "skipped", 200)],
 )
 def test_checking_is_validated(
-    client: TestClient, area: int, day: str, status: str, code: int
+    client: TestClient, area: UUID, day: str, status: str, code: int
 ) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
@@ -170,7 +171,7 @@ def test_checking_is_validated(
     assert _check(client, step, day, status).status_code == code
 
 
-def test_skipping_a_day_skips_every_unchecked_step(client: TestClient, area: int) -> None:
+def test_skipping_a_day_skips_every_unchecked_step(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     stretch = _step(client, routine, area, "Stretch", starts_on="2026-11-16")
     _step(client, routine, area, "Meditate", starts_on="2026-11-16")
@@ -187,7 +188,7 @@ def test_skipping_a_day_skips_every_unchecked_step(client: TestClient, area: int
 # ---------- Undoing check-offs and skips ----------
 
 
-def test_checking_a_step_off_can_be_undone(client: TestClient, area: int) -> None:
+def test_checking_a_step_off_can_be_undone(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
 
@@ -197,7 +198,7 @@ def test_checking_a_step_off_can_be_undone(client: TestClient, area: int) -> Non
     assert _day(client) == {"Stretch": "todo"}
 
 
-def test_changing_a_check_off_undoes_to_the_old_status(client: TestClient, area: int) -> None:
+def test_changing_a_check_off_undoes_to_the_old_status(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     _check(client, step, "2026-11-18")
@@ -208,7 +209,7 @@ def test_changing_a_check_off_undoes_to_the_old_status(client: TestClient, area:
     assert _day(client) == {"Stretch": "done"}
 
 
-def test_checking_the_same_status_again_has_nothing_to_undo(client: TestClient, area: int) -> None:
+def test_checking_the_same_status_again_has_nothing_to_undo(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     _check(client, step, "2026-11-18")
@@ -216,7 +217,7 @@ def test_checking_the_same_status_again_has_nothing_to_undo(client: TestClient, 
     assert _check(client, step, "2026-11-18").json()["batch_id"] is None
 
 
-def test_a_check_off_changed_since_cant_be_undone(client: TestClient, area: int) -> None:
+def test_a_check_off_changed_since_cant_be_undone(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     change = _check(client, step, "2026-11-18", "skipped").json()
@@ -226,7 +227,7 @@ def test_a_check_off_changed_since_cant_be_undone(client: TestClient, area: int)
     assert _day(client) == {"Stretch": "done"}
 
 
-def test_undoing_a_check_off_cleared_since_changes_nothing(client: TestClient, area: int) -> None:
+def test_undoing_a_check_off_cleared_since_changes_nothing(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     change = _check(client, step, "2026-11-18").json()
@@ -236,7 +237,7 @@ def test_undoing_a_check_off_cleared_since_changes_nothing(client: TestClient, a
     assert _day(client) == {"Stretch": "todo"}
 
 
-def test_skipping_a_day_can_be_undone(client: TestClient, area: int) -> None:
+def test_skipping_a_day_can_be_undone(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     stretch = _step(client, routine, area, "Stretch", starts_on="2026-11-16")
     _step(client, routine, area, "Meditate", starts_on="2026-11-16")
@@ -250,7 +251,7 @@ def test_skipping_a_day_can_be_undone(client: TestClient, area: int) -> None:
 
 
 def test_skipping_a_day_with_nothing_left_has_nothing_to_undo(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     stretch = _step(client, routine, area, starts_on="2026-11-16")
@@ -262,7 +263,7 @@ def test_skipping_a_day_with_nothing_left_has_nothing_to_undo(
 
 
 def test_day_view_filters_and_hides_archived(
-    client: TestClient, session: Session, area: int
+    client: TestClient, session: Session, area: UUID
 ) -> None:
     project = make_project(session, make_life_area(session, "Career"))
     routine = _routine(client, starts_on="2026-11-16")
@@ -283,7 +284,7 @@ def test_day_view_filters_and_hides_archived(
 
 
 def test_paused_days_are_never_missed(
-    client: TestClient, area: int, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, area: UUID, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
@@ -303,7 +304,7 @@ def test_paused_days_are_never_missed(
     assert _get_step(client, routine, step)["current_streak"] == 2  # the pause didn't break it
 
 
-def test_resuming_a_routine_resumes_its_steps(client: TestClient, area: int) -> None:
+def test_resuming_a_routine_resumes_its_steps(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     client.post(f"/api/routine-steps/{step['id']}/pause")
@@ -314,7 +315,7 @@ def test_resuming_a_routine_resumes_its_steps(client: TestClient, area: int) -> 
     assert _get_step(client, routine, step)["is_paused"] is False
 
 
-def test_a_resumed_step_waits_for_its_paused_routine(client: TestClient, area: int) -> None:
+def test_a_resumed_step_waits_for_its_paused_routine(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     step = _step(client, routine, area, starts_on="2026-11-16")
     client.post(f"/api/routine-steps/{step['id']}/pause")
@@ -328,7 +329,7 @@ def test_a_resumed_step_waits_for_its_paused_routine(client: TestClient, area: i
 # ---------- Streaks ----------
 
 
-def test_streaks_count_done_days_and_reset_on_a_miss(client: TestClient, area: int) -> None:
+def test_streaks_count_done_days_and_reset_on_a_miss(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-10")
     step = _step(client, routine, area, starts_on="2026-11-10")
     for day in ("2026-11-10", "2026-11-11", "2026-11-12"):  # 3 in a row
@@ -363,7 +364,7 @@ def test_a_step_needs_an_owner_and_inherits_a_projects_area(
     assert in_project.json()["life_area_id"] == project.life_area_id
 
 
-def test_archiving_a_routine_can_be_undone(client: TestClient, area: int) -> None:
+def test_archiving_a_routine_can_be_undone(client: TestClient, area: UUID) -> None:
     routine = _routine(client)
     _step(client, routine, area)
 
@@ -374,7 +375,7 @@ def test_archiving_a_routine_can_be_undone(client: TestClient, area: int) -> Non
     assert [item["id"] for item in client.get("/api/routines").json()] == [routine["id"]]
 
 
-def test_moving_a_step_can_be_undone(client: TestClient, session: Session, area: int) -> None:
+def test_moving_a_step_can_be_undone(client: TestClient, session: Session, area: UUID) -> None:
     project = make_project(session, make_life_area(session))
     routine = _routine(client)
     step = _step(client, routine, area)
@@ -392,7 +393,7 @@ def test_moving_a_step_can_be_undone(client: TestClient, session: Session, area:
     assert (back["life_area_id"], back["project_id"]) == (area, None)
 
 
-def test_an_archived_routine_cant_get_new_steps(client: TestClient, area: int) -> None:
+def test_an_archived_routine_cant_get_new_steps(client: TestClient, area: UUID) -> None:
     routine = _routine(client)
     client.post(f"/api/routines/{routine['id']}/archive")
 
@@ -403,7 +404,7 @@ def test_an_archived_routine_cant_get_new_steps(client: TestClient, area: int) -
     assert response.status_code == 409
 
 
-def test_deleting_a_routine_deletes_its_steps(client: TestClient, area: int) -> None:
+def test_deleting_a_routine_deletes_its_steps(client: TestClient, area: UUID) -> None:
     routine = _routine(client)
     step = _step(client, routine, area)
 
@@ -438,7 +439,7 @@ def test_a_closed_pause_doesnt_block_a_new_one(client: TestClient, session: Sess
     session.commit()
 
 
-def test_one_log_per_step_per_day(client: TestClient, session: Session, area: int) -> None:
+def test_one_log_per_step_per_day(client: TestClient, session: Session, area: UUID) -> None:
     step = _step(client, _routine(client), area)
     session.add_all(
         [
@@ -464,7 +465,7 @@ def _states(step: dict[str, Any]) -> list[str]:
     return [item["state"] for item in step["days"]]
 
 
-def test_history_shows_the_last_seven_days_of_each_step(client: TestClient, area: int) -> None:
+def test_history_shows_the_last_seven_days_of_each_step(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-10")
     step = _step(client, routine, area, starts_on="2026-11-13")
     _check(client, step, "2026-11-13")
@@ -486,7 +487,7 @@ def test_history_shows_the_last_seven_days_of_each_step(client: TestClient, area
     assert row["next_due"] == "2026-11-18"
 
 
-def test_history_marks_days_not_due_and_the_next_due_day(client: TestClient, area: int) -> None:
+def test_history_marks_days_not_due_and_the_next_due_day(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-01", rrule="FREQ=WEEKLY;BYDAY=SU")
     step = _step(client, routine, area, starts_on="2026-11-01")
     _check(client, step, "2026-11-15")
@@ -506,7 +507,7 @@ def test_history_marks_days_not_due_and_the_next_due_day(client: TestClient, are
     assert row["next_due"] == "2026-11-22"
 
 
-def test_history_shows_paused_days_and_upcoming_days(client: TestClient, area: int) -> None:
+def test_history_shows_paused_days_and_upcoming_days(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     _step(client, routine, area, starts_on="2026-11-16")
     client.post(f"/api/routines/{routine['id']}/pause")  # from today, the 18th
@@ -523,7 +524,7 @@ def test_history_shows_paused_days_and_upcoming_days(client: TestClient, area: i
     assert row["next_due"] == "2026-11-18"
 
 
-def test_history_leaves_out_archived_routines_and_steps(client: TestClient, area: int) -> None:
+def test_history_leaves_out_archived_routines_and_steps(client: TestClient, area: UUID) -> None:
     kept = _routine(client, "Evening")
     _step(client, kept, area, "Read")
     archived_step = _step(client, kept, area, "Stretch")
@@ -546,7 +547,7 @@ def test_history_range_is_limited(client: TestClient, count: int) -> None:
 # ---------- Creating with steps and reordering ----------
 
 
-def test_create_routine_with_its_steps(client: TestClient, session: Session, area: int) -> None:
+def test_create_routine_with_its_steps(client: TestClient, session: Session, area: UUID) -> None:
     project = make_project(session, make_life_area(session, "Career"))
 
     routine = _routine(
@@ -609,7 +610,7 @@ def test_reorder_routines_rejects_duplicates_and_missing_ones(client: TestClient
     morning = _routine(client)["id"]
 
     twice = client.post("/api/routines/reorder", json={"routine_ids": [morning, morning]})
-    missing = client.post("/api/routines/reorder", json={"routine_ids": [999]})
+    missing = client.post("/api/routines/reorder", json={"routine_ids": [MISSING]})
 
     assert twice.status_code == 422
     assert twice.json() == {"detail": "A routine can only appear once in the new order."}

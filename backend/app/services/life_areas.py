@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +17,7 @@ def list_life_areas(session: Session, *, include_archived: bool = False) -> Sequ
     return session.scalars(query).all()
 
 
-def get_life_area(session: Session, life_area_id: int) -> LifeArea:
+def get_life_area(session: Session, life_area_id: UUID) -> LifeArea:
     life_area = session.get(LifeArea, life_area_id)
     if life_area is None:
         raise NotFoundError(f"Life area {life_area_id} not found")
@@ -32,7 +33,7 @@ def create_life_area(session: Session, data: LifeAreaCreate) -> LifeArea:
     return _save(session, life_area)
 
 
-def update_life_area(session: Session, life_area_id: int, data: LifeAreaUpdate) -> LifeArea:
+def update_life_area(session: Session, life_area_id: UUID, data: LifeAreaUpdate) -> LifeArea:
     life_area = get_life_area(session, life_area_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(life_area, field, value)
@@ -55,7 +56,7 @@ def reorder_life_areas(session: Session, data: LifeAreaReorder) -> Sequence[Life
     return list_life_areas(session)
 
 
-def delete_life_area(session: Session, life_area_id: int) -> None:
+def delete_life_area(session: Session, life_area_id: UUID) -> None:
     life_area = get_life_area(session, life_area_id)
     session.delete(life_area)
     try:

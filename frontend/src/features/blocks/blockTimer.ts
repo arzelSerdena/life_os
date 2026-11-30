@@ -6,7 +6,7 @@ import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
  * reload never makes it drift. Every function here is pure and takes `now` in ms.
  */
 export type TimerRun = {
-  scheduleId: number;
+  scheduleId: string;
   day: string;
   blockTitle: string;
   /** The item being timed, by its position in the block's day. */

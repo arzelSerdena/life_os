@@ -21,11 +21,11 @@ const time = (value: string) => formatTime(value, "12h");
 
 let nextEventId = 1;
 function occurrence(overrides: Partial<OccurrenceRead>): OccurrenceRead {
-  const id = nextEventId++;
+  const id = String(nextEventId++);
   return {
     event_id: id,
     occurrence_date: overrides.start_date ?? TODAY,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     title: `Event ${id}`,
     notes: null,
@@ -42,10 +42,10 @@ function occurrence(overrides: Partial<OccurrenceRead>): OccurrenceRead {
   };
 }
 
-const step = (status: "todo" | "done" | "skipped" | "missed", id: number) => ({
+const step = (status: "todo" | "done" | "skipped" | "missed", id: string) => ({
   step_id: id,
   title: `Step ${id}`,
-  life_area_id: 1,
+  life_area_id: "1",
   project_id: null,
   status,
   streak: 0,
@@ -53,8 +53,8 @@ const step = (status: "todo" | "done" | "skipped" | "missed", id: number) => ({
 });
 
 const metric = {
-  metric_id: 1,
-  life_area_id: 1,
+  metric_id: "1",
+  life_area_id: "1",
   project_id: null,
   aggregation: "sum",
   direction: "higher",
@@ -77,9 +77,9 @@ test("the done count adds today's tasks and due steps, leaving skipped steps out
     completed: [taskRead({ status: "done" })],
     routines: [
       {
-        routine_id: 1,
+        routine_id: "1",
         title: "Evening",
-        steps: [step("done", 1), step("todo", 2), step("skipped", 3)],
+        steps: [step("done", "1"), step("todo", "2"), step("skipped", "3")],
       },
     ],
   });
@@ -106,7 +106,7 @@ test("the schedule puts all-day items first, then timed events around the now li
   });
   const home = emptyHome({
     events: [demo, weekend, brunch],
-    projects_due: [{ id: 3, life_area_id: 1, title: "Kitchen", due_date: TODAY }],
+    projects_due: [{ id: "3", life_area_id: "1", title: "Kitchen", due_date: TODAY }],
   });
 
   const items = scheduleItems(home, "14:40", time);
@@ -154,7 +154,9 @@ test("coming up groups by day, with an event that began earlier on the first day
           start_time: "09:00:00",
         }),
       ],
-      projects: [{ id: 3, life_area_id: 1, title: "Kitchen deep clean", due_date: "2026-11-15" }],
+      projects: [
+        { id: "3", life_area_id: "1", title: "Kitchen deep clean", due_date: "2026-11-15" },
+      ],
       deadlines: [],
     },
   });

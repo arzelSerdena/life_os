@@ -5,6 +5,7 @@ The routine is daily from Monday 16 November 2026; today is Wednesday the 18th.
 
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Metric, RoutineStep
-from tests.factories import make_life_area
+from tests.factories import MISSING, make_life_area
 
 TODAY = date(2026, 11, 18)
 
@@ -24,7 +25,7 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
@@ -36,14 +37,14 @@ def routine(client: TestClient) -> dict[str, Any]:
 
 
 @pytest.fixture
-def step(client: TestClient, routine: dict[str, Any], area: int) -> dict[str, Any]:
+def step(client: TestClient, routine: dict[str, Any], area: UUID) -> dict[str, Any]:
     body = {"title": "Run", "life_area_id": area, "starts_on": "2026-11-16"}
     response = client.post(f"/api/routines/{routine['id']}/steps", json=body)
     assert response.status_code == 201, response.text
     return response.json()
 
 
-def _create(client: TestClient, area: int | None, step: dict[str, Any], **fields: Any) -> Any:
+def _create(client: TestClient, area: UUID | None, step: dict[str, Any], **fields: Any) -> Any:
     body = {
         "title": "Runs",
         "aggregation": "sum",
@@ -56,7 +57,7 @@ def _create(client: TestClient, area: int | None, step: dict[str, Any], **fields
 
 
 def _metric(
-    client: TestClient, area: int | None, step: dict[str, Any], **fields: Any
+    client: TestClient, area: UUID | None, step: dict[str, Any], **fields: Any
 ) -> dict[str, Any]:
     response = _create(client, area, step, **fields)
     assert response.status_code == 201, response.text
@@ -89,7 +90,7 @@ def _weekly_target(client: TestClient, metric: dict[str, Any], value: float) -> 
 # ---------- Creating ----------
 
 
-def test_a_sum_counts_days_done(client: TestClient, area: int, step: dict[str, Any]) -> None:
+def test_a_sum_counts_days_done(client: TestClient, area: UUID, step: dict[str, Any]) -> None:
     metric = _metric(client, area, step)
 
     assert (metric["source"], metric["routine_step_id"]) == ("routine_step", step["id"])
@@ -97,7 +98,7 @@ def test_a_sum_counts_days_done(client: TestClient, area: int, step: dict[str, A
 
 
 def test_an_average_is_a_completion_rate(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step, aggregation="average")
 
@@ -112,13 +113,13 @@ def test_an_average_is_a_completion_rate(
         ({"format": "currency"}, 422),
         ({"unit": "runs"}, 422),
         ({"routine_step_id": None}, 422),
-        ({"routine_step_id": 999}, 422),
+        ({"routine_step_id": MISSING}, 422),
         ({"source": "manual"}, 422),  # a manual metric has no step
     ],
 )
 def test_create_is_validated(
     client: TestClient,
-    area: int,
+    area: UUID,
     step: dict[str, Any],
     fields: dict[str, Any],
     status_code: int,
@@ -127,13 +128,13 @@ def test_create_is_validated(
 
 
 def test_matching_format_and_unit_are_accepted(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     assert _create(client, area, step, format="number", unit="days").status_code == 201
 
 
 def test_an_archived_step_cant_feed_a_new_metric(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     client.post(f"/api/routine-steps/{step['id']}/archive")
 
@@ -155,7 +156,7 @@ def test_the_metric_may_have_another_owner_than_its_step(
 
 
 def test_entries_come_from_the_steps_days(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step)
     _check(client, step, "2026-11-16")
@@ -169,7 +170,7 @@ def test_entries_come_from_the_steps_days(
 def test_skipped_and_paused_days_are_left_out(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
-    area: int,
+    area: UUID,
     routine: dict[str, Any],
     step: dict[str, Any],
 ) -> None:
@@ -184,7 +185,7 @@ def test_skipped_and_paused_days_are_left_out(
 
 
 def test_an_average_reads_as_a_percentage(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step, aggregation="average")
     _check(client, step, "2026-11-16")
@@ -203,7 +204,7 @@ def test_an_average_reads_as_a_percentage(
 
 
 def test_a_weekly_target_counts_days_done(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step)
     for day in ("2026-11-16", "2026-11-17", "2026-11-18"):
@@ -222,7 +223,7 @@ def test_a_weekly_target_counts_days_done(
     assert (target["value"], target["state"]) == (3, "met")
 
 
-def test_entries_cant_be_typed_in(client: TestClient, area: int, step: dict[str, Any]) -> None:
+def test_entries_cant_be_typed_in(client: TestClient, area: UUID, step: dict[str, Any]) -> None:
     metric = _metric(client, area, step)
 
     response = client.post(f"/api/metrics/{metric['id']}/entries", json={"value": 1})
@@ -235,7 +236,7 @@ def test_archiving_the_step_keeps_the_history_and_stops_new_days(
     client: TestClient,
     session: Session,
     monkeypatch: pytest.MonkeyPatch,
-    area: int,
+    area: UUID,
     step: dict[str, Any],
 ) -> None:
     metric = _metric(client, area, step)
@@ -252,7 +253,7 @@ def test_archiving_the_step_keeps_the_history_and_stops_new_days(
 
 
 def test_the_overview_uses_the_derived_entries(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     _metric(client, area, step)
     _check(client, step, "2026-11-16")
@@ -269,7 +270,7 @@ def test_the_overview_uses_the_derived_entries(
 
 
 def test_changing_the_aggregation_changes_the_format(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step)
     url = f"/api/metrics/{metric['id']}"
@@ -286,7 +287,7 @@ def test_changing_the_aggregation_changes_the_format(
 
 
 def test_a_step_feeding_a_metric_cant_be_deleted(
-    client: TestClient, area: int, routine: dict[str, Any], step: dict[str, Any]
+    client: TestClient, area: UUID, routine: dict[str, Any], step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step)
 
@@ -304,7 +305,7 @@ def test_a_step_feeding_a_metric_cant_be_deleted(
 
 
 def test_an_archived_metric_still_blocks_the_delete(
-    client: TestClient, area: int, step: dict[str, Any]
+    client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     metric = _metric(client, area, step)
     client.post(f"/api/metrics/{metric['id']}/archive")
@@ -326,7 +327,7 @@ def test_an_archived_metric_still_blocks_the_delete(
     ],
 )
 def test_the_database_enforces_source_rules(
-    session: Session, area: int, step: dict[str, Any], fields: dict[str, Any], with_step: bool
+    session: Session, area: UUID, step: dict[str, Any], fields: dict[str, Any], with_step: bool
 ) -> None:
     values: dict[str, Any] = {"aggregation": "sum", "unit": "days", **fields}
     if with_step:
@@ -338,7 +339,7 @@ def test_the_database_enforces_source_rules(
 
 
 def test_the_database_refuses_to_delete_a_metrics_step(
-    session: Session, client: TestClient, area: int, step: dict[str, Any]
+    session: Session, client: TestClient, area: UUID, step: dict[str, Any]
 ) -> None:
     _metric(client, area, step)
 

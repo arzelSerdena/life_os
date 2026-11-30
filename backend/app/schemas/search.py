@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 from app.services.search import SearchHit, SearchKind
@@ -9,13 +11,13 @@ class SearchHitRead(BaseModel):
     has none. `project_*` is set for a task in a project."""
 
     kind: SearchKind
-    id: int
+    id: UUID
     title: str
     status: str | None
-    life_area_id: int | None
+    life_area_id: UUID | None
     life_area_title: str | None
     life_area_color: str | None
-    project_id: int | None
+    project_id: UUID | None
     project_title: str | None
 
     @classmethod

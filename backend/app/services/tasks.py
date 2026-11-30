@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
@@ -29,8 +30,8 @@ PRIORITY_RANK = case({"high": 0, "medium": 1, "low": 2, "none": 3}, value=Task.p
 
 @dataclass(frozen=True)
 class TaskFilters:
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
     inbox: bool = False
     with_life_area: bool = False
     status: TaskStatus | None = None
@@ -84,7 +85,7 @@ def list_tasks(session: Session, filters: TaskFilters) -> Sequence[Task]:
     return session.scalars(query).all()
 
 
-def get_task(session: Session, task_id: int) -> Task:
+def get_task(session: Session, task_id: UUID) -> Task:
     task = session.get(Task, task_id)
     if task is None:
         raise NotFoundError(f"Task {task_id} not found")
@@ -114,7 +115,7 @@ def create_task(session: Session, data: TaskCreate) -> Task:
     return _save(session, task)
 
 
-def update_task(session: Session, task_id: int, data: TaskUpdate) -> TaskChange:
+def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> TaskChange:
     """Change the fields sent. Every change but notes is recorded, so filing a task (a date,
     a priority) can be undone; notes are saved as they're typed and undone in the editor."""
     task = get_task(session, task_id)
@@ -190,7 +191,7 @@ def reorder_tasks(session: Session, data: TaskReorder) -> list[Task]:
     return listed
 
 
-def move_task(session: Session, task_id: int, data: TaskMove) -> TaskChange:
+def move_task(session: Session, task_id: UUID, data: TaskMove) -> TaskChange:
     """Give the task a new owner. Moving to another project clears its section."""
     task = get_task(session, task_id)
     owner = resolve_owner(
@@ -207,15 +208,15 @@ def move_task(session: Session, task_id: int, data: TaskMove) -> TaskChange:
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def complete_task(session: Session, task_id: int) -> TaskChange:
+def complete_task(session: Session, task_id: UUID) -> TaskChange:
     return _finish(session, task_id, status="done", timestamp_field="completed_at")
 
 
-def cancel_task(session: Session, task_id: int) -> TaskChange:
+def cancel_task(session: Session, task_id: UUID) -> TaskChange:
     return _finish(session, task_id, status="cancelled", timestamp_field="cancelled_at")
 
 
-def reopen_task(session: Session, task_id: int) -> TaskChange:
+def reopen_task(session: Session, task_id: UUID) -> TaskChange:
     """Back to to-do. Subtasks the task cancelled stay cancelled; undo restores them."""
     task = _get_unarchived(session, task_id)
     if task.status == "todo":
@@ -228,7 +229,7 @@ def reopen_task(session: Session, task_id: int) -> TaskChange:
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def archive_task(session: Session, task_id: int) -> TaskChange:
+def archive_task(session: Session, task_id: UUID) -> TaskChange:
     """Hide the task and cancel its open subtasks. Archiving twice changes nothing."""
     task = get_task(session, task_id)
     history = ChangeRecorder(session)
@@ -238,7 +239,7 @@ def archive_task(session: Session, task_id: int) -> TaskChange:
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def unarchive_task(session: Session, task_id: int) -> TaskChange:
+def unarchive_task(session: Session, task_id: UUID) -> TaskChange:
     task = get_task(session, task_id)
     history = ChangeRecorder(session)
     if task.archived_at is not None:
@@ -247,7 +248,7 @@ def unarchive_task(session: Session, task_id: int) -> TaskChange:
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def delete_task(session: Session, task_id: int) -> None:
+def delete_task(session: Session, task_id: UUID) -> None:
     task = get_task(session, task_id)
     if task.occurrence_date is not None:
         # A deleted occurrence would be generated again on the next visit to its week.
@@ -258,7 +259,7 @@ def delete_task(session: Session, task_id: int) -> None:
     session.commit()
 
 
-def create_subtask(session: Session, task_id: int, data: SubtaskCreate) -> Subtask:
+def create_subtask(session: Session, task_id: UUID, data: SubtaskCreate) -> Subtask:
     task = get_task(session, task_id)
     last_position = session.scalar(
         select(func.max(Subtask.sort_order)).where(Subtask.task_id == task.id)
@@ -272,7 +273,7 @@ def create_subtask(session: Session, task_id: int, data: SubtaskCreate) -> Subta
     return _save(session, subtask)
 
 
-def update_subtask(session: Session, subtask_id: int, data: SubtaskUpdate) -> Subtask:
+def update_subtask(session: Session, subtask_id: UUID, data: SubtaskUpdate) -> Subtask:
     subtask = _get_subtask(session, subtask_id)
     changes = data.model_dump(exclude_unset=True)
     new_status = changes.pop("status", None)
@@ -287,12 +288,12 @@ def update_subtask(session: Session, subtask_id: int, data: SubtaskUpdate) -> Su
     return _save(session, subtask)
 
 
-def delete_subtask(session: Session, subtask_id: int) -> None:
+def delete_subtask(session: Session, subtask_id: UUID) -> None:
     session.delete(_get_subtask(session, subtask_id))
     session.commit()
 
 
-def _finish(session: Session, task_id: int, *, status: str, timestamp_field: str) -> TaskChange:
+def _finish(session: Session, task_id: UUID, *, status: str, timestamp_field: str) -> TaskChange:
     """Mark the task done or cancelled, and cancel its open subtasks, as one undoable batch."""
     task = _get_unarchived(session, task_id)
     if task.status != "todo":
@@ -305,14 +306,14 @@ def _finish(session: Session, task_id: int, *, status: str, timestamp_field: str
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def _get_unarchived(session: Session, task_id: int) -> Task:
+def _get_unarchived(session: Session, task_id: UUID) -> Task:
     task = get_task(session, task_id)
     if task.archived_at is not None:
         raise ConflictError(f"Task {task_id} is archived. Restore it first.")
     return task
 
 
-def _get_subtask(session: Session, subtask_id: int) -> Subtask:
+def _get_subtask(session: Session, subtask_id: UUID) -> Subtask:
     subtask = session.get(Subtask, subtask_id)
     if subtask is None:
         raise NotFoundError(f"Subtask {subtask_id} not found")

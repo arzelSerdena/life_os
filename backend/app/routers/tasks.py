@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from datetime import date
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
@@ -42,8 +43,8 @@ def _change(session: SessionDep, change: service.TaskChange) -> TaskChange:
 @router.get("/tasks")
 def list_tasks(
     session: SessionDep,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     inbox: bool = False,
     with_life_area: bool = False,
     task_status: Annotated[TaskStatus | None, Query(alias="status")] = None,
@@ -89,43 +90,43 @@ def reorder_tasks(session: SessionDep, data: TaskReorder) -> list[TaskRead]:
 
 
 @router.get("/tasks/{task_id}", responses=NOT_FOUND)
-def get_task(session: SessionDep, task_id: int) -> TaskRead:
+def get_task(session: SessionDep, task_id: UUID) -> TaskRead:
     return _reads(session, [service.get_task(session, task_id)])[0]
 
 
 @router.patch("/tasks/{task_id}", responses=NOT_FOUND)
-def update_task(session: SessionDep, task_id: int, data: TaskUpdate) -> TaskChange:
+def update_task(session: SessionDep, task_id: UUID, data: TaskUpdate) -> TaskChange:
     """Change the fields sent. The batch undoes every change except to notes."""
     return _change(session, service.update_task(session, task_id, data))
 
 
 @router.post("/tasks/{task_id}/move", responses={**NOT_FOUND, **CONFLICT})
-def move_task(session: SessionDep, task_id: int, data: TaskMove) -> TaskChange:
+def move_task(session: SessionDep, task_id: UUID, data: TaskMove) -> TaskChange:
     return _change(session, service.move_task(session, task_id, data))
 
 
 @router.post("/tasks/{task_id}/complete", responses={**NOT_FOUND, **CONFLICT})
-def complete_task(session: SessionDep, task_id: int) -> TaskChange:
+def complete_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.complete_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/cancel", responses={**NOT_FOUND, **CONFLICT})
-def cancel_task(session: SessionDep, task_id: int) -> TaskChange:
+def cancel_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.cancel_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/reopen", responses={**NOT_FOUND, **CONFLICT})
-def reopen_task(session: SessionDep, task_id: int) -> TaskChange:
+def reopen_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.reopen_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/archive", responses=NOT_FOUND)
-def archive_task(session: SessionDep, task_id: int) -> TaskChange:
+def archive_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.archive_task(session, task_id))
 
 
 @router.post("/tasks/{task_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_task(session: SessionDep, task_id: int) -> TaskChange:
+def unarchive_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.unarchive_task(session, task_id))
 
 
@@ -134,29 +135,29 @@ def unarchive_task(session: SessionDep, task_id: int) -> TaskChange:
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_task(session: SessionDep, task_id: int) -> None:
+def delete_task(session: SessionDep, task_id: UUID) -> None:
     service.delete_task(session, task_id)
 
 
 @router.post("/tasks/{task_id}/subtasks", status_code=status.HTTP_201_CREATED, responses=NOT_FOUND)
-def create_subtask(session: SessionDep, task_id: int, data: SubtaskCreate) -> SubtaskRead:
+def create_subtask(session: SessionDep, task_id: UUID, data: SubtaskCreate) -> SubtaskRead:
     return SubtaskRead.model_validate(service.create_subtask(session, task_id, data))
 
 
 @router.patch("/subtasks/{subtask_id}", responses=NOT_FOUND)
-def update_subtask(session: SessionDep, subtask_id: int, data: SubtaskUpdate) -> SubtaskRead:
+def update_subtask(session: SessionDep, subtask_id: UUID, data: SubtaskUpdate) -> SubtaskRead:
     return SubtaskRead.model_validate(service.update_subtask(session, subtask_id, data))
 
 
 @router.delete(
     "/subtasks/{subtask_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_subtask(session: SessionDep, subtask_id: int) -> None:
+def delete_subtask(session: SessionDep, subtask_id: UUID) -> None:
     service.delete_subtask(session, subtask_id)
 
 
 @router.post("/tasks/{task_id}/series-edit", responses={**NOT_FOUND, **CONFLICT})
-def edit_task_series(session: SessionDep, task_id: int, data: SeriesEdit) -> TaskTemplateRead:
+def edit_task_series(session: SessionDep, task_id: UUID, data: SeriesEdit) -> TaskTemplateRead:
     """Change a recurring task from this occurrence: this and following, or all.
 
     To change only this occurrence, edit the task itself."""
@@ -164,7 +165,9 @@ def edit_task_series(session: SessionDep, task_id: int, data: SeriesEdit) -> Tas
 
 
 @router.post("/tasks/{task_id}/series-cancel", responses={**NOT_FOUND, **CONFLICT})
-def cancel_task_series(session: SessionDep, task_id: int, data: SeriesCancel) -> SeriesCancelResult:
+def cancel_task_series(
+    session: SessionDep, task_id: UUID, data: SeriesCancel
+) -> SeriesCancelResult:
     """Cancel a recurring task from this occurrence: this and following, or all.
 
     To cancel only this occurrence, cancel the task itself."""

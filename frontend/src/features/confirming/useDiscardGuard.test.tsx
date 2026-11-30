@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { chooseNew, emptyAreaPage, lifeArea, renderApp } from "../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

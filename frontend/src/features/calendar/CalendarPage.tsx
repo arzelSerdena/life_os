@@ -77,7 +77,7 @@ import { DragOverlay, useLinearDrag } from "./useLinearDrag";
  * bars Year had no room for, or the add menu of a day.
  */
 type Open =
-  | { kind: "routine"; day: string; routineId: number | null; anchor: HTMLElement }
+  | { kind: "routine"; day: string; routineId: string | null; anchor: HTMLElement }
   | { kind: "day"; day: string; anchor: HTMLElement }
   | { kind: "entry"; entry: Entry; anchor: HTMLElement }
   | { kind: "hidden"; row: MonthRow; anchor: HTMLElement }
@@ -188,7 +188,7 @@ export function CalendarPage() {
       mode,
     );
 
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     lifeAreas.data?.find((area) => area.id === lifeAreaId)?.color ?? null;
   const onRoutine = (routine: RoutineDay, element: HTMLElement) =>
     setOpen({ kind: "routine", day: routine.day, routineId: routine.routineId, anchor: element });
@@ -330,7 +330,7 @@ export function CalendarPage() {
   };
 
   /** A task from the Inbox panel dropped on a day: Scheduled sets its date, Due its due date. */
-  const dropFromInbox = (taskId: number, day: string, startTime?: string) => {
+  const dropFromInbox = (taskId: string, day: string, startTime?: string) => {
     setFailed(null);
     const task = openTasks.data?.find((item) => item.id === taskId);
     if (!task) return;

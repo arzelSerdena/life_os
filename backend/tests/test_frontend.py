@@ -90,7 +90,7 @@ def test_unknown_api_paths_stay_json_404s(client: TestClient, path: str) -> None
 @pytest.mark.usefixtures("dist")
 def test_api_routes_still_answer(client: TestClient) -> None:
     assert client.get("/api/health").json() == {"status": "ok"}
-    assert client.get("/api/life-areas/999999").status_code == 404
+    assert client.get("/api/life-areas/00000000-0000-7000-8000-000000000000").status_code == 404
 
 
 @pytest.mark.usefixtures("dist")

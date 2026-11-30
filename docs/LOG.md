@@ -72,10 +72,21 @@
   - Tests: `TaskList.test.tsx` (keys, settle, P/D, pills), calendar key and `startHour` tests, Settings column test, e2e List view in `tasks.spec.ts`.
   - Not done in 2A.4 (moved to 2B): the anchored quick-create popover on slot drag in the Calendar, Week all-day header scrolling, the Timeline/Table, and a 250 ms touch drag delay.
 
+- **Slice 4.1 (PostgreSQL + UUIDv7)** on `feat/postgres-uuidv7`:
+  - The app runs on PostgreSQL only (`psycopg[binary]`). `app/db.py`'s `create_db_engine` refuses anything else, pools (`pool_pre_ping`, `pool_recycle=300`, `pool_size=5`, `max_overflow=10`) and runs every connection in UTC (`_at` columns stay naive UTC). Locally: PostgreSQL 19 installed on the machine with `evern_dev` and `evern_test` owned by an `evern` role (credentials only in the git-ignored `backend/.env`); `docker-compose.yml` (`just db-up`) gives the same setup with Docker, and `backend/.env.example` documents the variables.
+  - `app/config.py` gains `app_env`, `test_database_url`, `direct_database_url` (used by migrations when set), `cors_origins`, `clerk_jwks_url`, `dev_auth_bypass` (refused in production), `storage_backend`/`local_storage_dir`, `r2_*` and `cron_secret` for the later slices.
+  - Every primary and foreign key is a native `UUID`, made in Python as a UUIDv7 (`new_id` in `models/base.py`; `uuid.uuid7` is stdlib in 3.14), so ids still sort by creation time. `settings` keeps its single integer row. `AUTOINCREMENT` is gone; SQLite-only SQL became Postgres (boolean CHECKs, `GLOB` → `~`, partial indexes get `postgresql_where`).
+  - The 22 SQLite migrations are squashed into `0001_initial_postgres_uuidv7.py` (also enables `unaccent`). Search drops the SQLite FTS5 table for accent- and case-insensitive `unaccent(title) ILIKE` until 2B.2's `tsvector`.
+  - **Your data moved over:** `app/legacy_import.py` (`just import-sqlite`) copied `backend/data/life_os.db` into `evern_dev` (7 areas, 6 projects, 10 sections, 70 tasks, 120 subtasks, 36 events, routines, metrics, blocks, settings) with new UUIDv7s in old-id order and every foreign key rewritten. The SQLite file is opened read-only and kept as a backup. The 102 rows of undo history were left out (Undo is only offered right after a change).
+  - Backups retired early (planned for 4.3): with the data in Postgres the file copies, Restore, the backup folder and the scheduler no longer apply. Settings › Data keeps Export; About shows the database as `evern_dev on 127.0.0.1:5432`.
+  - pytest runs on `evern_test`: the schema is built once per run and each test runs in a transaction that is rolled back (`join_transaction_mode="create_savepoint"`). Migration and import tests use their own scratch databases. The test client sends and reads ids as `UUID`s. Playwright's API runs on a fresh `evern_e2e` (`app/dev_db.py reset`); `just demo` seeds `evern_demo`. CI runs a `postgres:16` service for the backend and e2e jobs.
+  - Frontend: the regenerated client has string ids; every id type, `Number(...)` parse and `a.id - b.id` sort became string-based (`compareIds`, `isId`, `ID_PATTERN` in `src/ids.ts`). `?item=` links parse UUIDs (they contain hyphens). A block timer saved with an old integer id is dropped once on load (`legacyStorage.ts`).
+  - Checks: pytest 668, Vitest 391, Playwright 85 (the two specs that matched `\d+` ids now match UUIDs).
+
 **Next**
 
-- Stage 4, Slice `4.1` (`feat/postgres-uuidv7`): Postgres engine + Docker Compose, UUIDv7 primary keys, squashed baseline migration, client regenerated with string IDs.
-- Settings still uses a sections panel; 2A.4 turns it into one centred column.
+- Slice `4.2` (`feat/domain-v2-and-trash`): simplified statuses, optional owners, `deleted_at` + 30-day Trash with two-option delete.
+- Restart `just app` (or `just dev`) to switch the running app from the SQLite file to `evern_dev`.
 - After Slice `3.3` merges (Stop Gate), review and finalize **Stage 5** (Evern favicon package, OpenGraph card, tagline/voice), **Stage 6** (onboarding seed, legal pages, Free vs. Pro & Lemon Squeezy), and **Stage 7** (production deploy & Sentry).
 
 ## 2026-11-29

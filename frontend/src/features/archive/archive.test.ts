@@ -22,7 +22,7 @@ const YEAR = 2026;
 
 function area(fields: Partial<ArchivedAreaRead> = {}): ArchivedAreaRead {
   return {
-    id: 1,
+    id: "1",
     title: "Language learning",
     color: "ochre",
     archived_at: "2026-10-02T09:00:00Z",
@@ -37,8 +37,8 @@ function area(fields: Partial<ArchivedAreaRead> = {}): ArchivedAreaRead {
 
 function project(fields: Partial<FinishedProjectRead> = {}): FinishedProjectRead {
   return {
-    id: 1,
-    life_area_id: 1,
+    id: "1",
+    life_area_id: "1",
     title: "Couch to 5K",
     status: "done",
     archived_at: null,
@@ -50,14 +50,14 @@ function project(fields: Partial<FinishedProjectRead> = {}): FinishedProjectRead
   };
 }
 
-function lifeArea(id: number, title: string, fields: Partial<LifeAreaRead> = {}): LifeAreaRead {
+function lifeArea(id: string, title: string, fields: Partial<LifeAreaRead> = {}): LifeAreaRead {
   return {
     id,
     title,
     vision: null,
     notes: null,
     color: "blue",
-    sort_order: id,
+    sort_order: Number(id),
     archived_at: null,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
@@ -67,7 +67,7 @@ function lifeArea(id: number, title: string, fields: Partial<LifeAreaRead> = {})
 
 function routine(fields: Partial<ArchivedRoutineRead> = {}): ArchivedRoutineRead {
   return {
-    id: 1,
+    id: "1",
     title: "Study sprint",
     archived_at: "2026-11-01T09:00:00Z",
     archived_on: "2026-11-01",
@@ -129,27 +129,27 @@ describe("projects", () => {
 
   it("groups by Done, Cancelled and Archived, leaving out empty groups and hidden areas", () => {
     const projects = [
-      project({ id: 1, status: "active", archived_at: "2026-11-10T00:00:00Z" }),
-      project({ id: 2, status: "done", archived_at: "2026-11-09T00:00:00Z" }),
-      project({ id: 3, status: "done" }),
-      project({ id: 4, status: "done", life_area_id: 2 }),
+      project({ id: "1", status: "active", archived_at: "2026-11-10T00:00:00Z" }),
+      project({ id: "2", status: "done", archived_at: "2026-11-09T00:00:00Z" }),
+      project({ id: "3", status: "done" }),
+      project({ id: "4", status: "done", life_area_id: "2" }),
     ];
 
-    const groups = groupProjects(projects, [2]);
+    const groups = groupProjects(projects, ["2"]);
 
     expect(groups.map((group) => [group.key, group.projects.map((p) => p.id)])).toEqual([
-      ["done", [3]],
-      ["archived", [1, 2]],
+      ["done", ["3"]],
+      ["archived", ["1", "2"]],
     ]);
   });
 
   it("lists filter areas with a project here, in the sidebar's order", () => {
     const areas = [
-      lifeArea(1, "Career", { sort_order: 2 }),
-      lifeArea(2, "Home", { sort_order: 1 }),
-      lifeArea(3, "Health", { sort_order: 0 }),
+      lifeArea("1", "Career", { sort_order: 2 }),
+      lifeArea("2", "Home", { sort_order: 1 }),
+      lifeArea("3", "Health", { sort_order: 0 }),
     ];
-    const projects = [project({ life_area_id: 1 }), project({ id: 2, life_area_id: 2 })];
+    const projects = [project({ life_area_id: "1" }), project({ id: "2", life_area_id: "2" })];
 
     expect(filterAreas(projects, areas).map((row) => [row.area.title, row.count])).toEqual([
       ["Home", 1],
@@ -158,9 +158,9 @@ describe("projects", () => {
   });
 
   it("can't be restored while its area is archived", () => {
-    const areas = [lifeArea(1, "Freelance", { archived_at: "2026-08-14T00:00:00Z" })];
+    const areas = [lifeArea("1", "Freelance", { archived_at: "2026-08-14T00:00:00Z" })];
     expect(restoreBlocker(project(), areas)).toBe("Freelance");
-    expect(restoreBlocker(project(), [lifeArea(1, "Career")])).toBeNull();
+    expect(restoreBlocker(project(), [lifeArea("1", "Career")])).toBeNull();
   });
 });
 

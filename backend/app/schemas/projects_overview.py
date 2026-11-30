@@ -1,4 +1,5 @@
 import datetime as dt
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -36,8 +37,8 @@ class OverviewProjectRead(BaseModel):
     day it was created; done and total count as project progress does; pace_status is null
     without a due date, without tasks, and for finished projects."""
 
-    id: int
-    life_area_id: int
+    id: UUID
+    life_area_id: UUID
     title: str
     status: ProjectStatus
     start: dt.date
@@ -51,12 +52,12 @@ class OverviewProjectRead(BaseModel):
 
 
 class StalledProjectRead(BaseModel):
-    project_id: int
+    project_id: UUID
     days: int
 
 
 class NoNextStepRead(BaseModel):
-    project_id: int
+    project_id: UUID
     open: int
 
 
@@ -77,6 +78,6 @@ class ProjectsOverviewRead(BaseModel):
     overdue_projects: int
     buckets: list[ProjectsBucketRead]
     projects: list[OverviewProjectRead]
-    due_next: list[int]
+    due_next: list[UUID]
     stalled: list[StalledProjectRead]
     no_next_step: list[NoNextStepRead]

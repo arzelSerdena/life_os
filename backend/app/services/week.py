@@ -8,6 +8,7 @@ in Unscheduled.
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -18,8 +19,8 @@ from app.services import block_instances, events, rollover, routines, tasks, tem
 
 @dataclass(frozen=True)
 class WeekFilters:
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
     include_cancelled: bool = False
     include_routines: bool = True
     include_blocks: bool = True

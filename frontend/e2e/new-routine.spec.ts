@@ -72,7 +72,7 @@ test("New routine creates a routine with its steps and opens it", async ({ page,
   await expect(create).toBeEnabled();
   await create.click();
 
-  await expect(page).toHaveURL(/\/areas\/routines\/\d+$/);
+  await expect(page).toHaveURL(/\/areas\/routines\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText(/Every weekday/)).toBeVisible();
   const heatmap = page.getByRole("region", { name: "Steps" });

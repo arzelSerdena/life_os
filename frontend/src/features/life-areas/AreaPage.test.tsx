@@ -4,12 +4,17 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { AreaPageRead, RoutineRead, TaskRead } from "../../client/types.gen";
 import { emptyAreaPage, lifeArea, pickDate, renderApp } from "../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue", notes: "Aim for a senior role." });
+const career = lifeArea({
+  id: "1",
+  title: "Career",
+  color: "blue",
+  notes: "Aim for a senior role.",
+});
 
 function task(overrides: Partial<TaskRead>): TaskRead {
   return {
-    id: 1,
-    life_area_id: 1,
+    id: "1",
+    life_area_id: "1",
     project_id: null,
     section_id: null,
     template_id: null,
@@ -34,23 +39,23 @@ function task(overrides: Partial<TaskRead>): TaskRead {
 }
 
 const resumeTask = task({
-  id: 2,
+  id: "2",
   title: "Update resume",
   due_date: "2026-11-04",
-  project_id: 7,
-  section_id: 5,
+  project_id: "7",
+  section_id: "5",
   priority: "high",
   notes: "Bring the PDF",
   subtasks: [
-    { id: 21, task_id: 2, title: "Add projects section", status: "done" },
-    { id: 22, task_id: 2, title: "Fix formatting", status: "todo" },
+    { id: "21", task_id: "2", title: "Add projects section", status: "done" },
+    { id: "22", task_id: "2", title: "Fix formatting", status: "todo" },
   ] as TaskRead["subtasks"],
 });
 const resumeProject = {
-  id: 7,
-  life_area_id: 1,
+  id: "7",
+  life_area_id: "1",
   title: "Resume & portfolio",
-  sections: [{ id: 5, project_id: 7, title: "Resume" }],
+  sections: [{ id: "5", project_id: "7", title: "Resume" }],
   progress: { done: 3, total: 5 },
 };
 
@@ -58,7 +63,7 @@ let page: AreaPageRead;
 let requests: { method: string; path: string; body: unknown }[];
 
 const morningRoutine: RoutineRead = {
-  id: 4,
+  id: "4",
   title: "Morning",
   notes: null,
   sort_order: 0,
@@ -69,9 +74,9 @@ const morningRoutine: RoutineRead = {
   schedules: [],
   steps: [
     {
-      id: 1,
-      routine_id: 4,
-      life_area_id: 1,
+      id: "1",
+      routine_id: "4",
+      life_area_id: "1",
       project_id: null,
       title: "Practice LeetCode",
       notes: null,
@@ -107,7 +112,7 @@ beforeEach(() => {
     },
     projects: [
       {
-        id: 7,
+        id: "7",
         title: "Resume & portfolio",
         status: "active",
         start: "2026-10-01",
@@ -119,13 +124,13 @@ beforeEach(() => {
     ],
     routines: [
       {
-        routine_id: 1,
+        routine_id: "1",
         title: "Evening routine",
         rrule: "FREQ=DAILY",
         total_steps: 5,
         steps: [
           {
-            step_id: 1,
+            step_id: "1",
             title: "Practice LeetCode",
             project_id: null,
             days: Array(92).fill("done"),
@@ -133,8 +138,10 @@ beforeEach(() => {
         ],
       },
     ],
-    overdue_tasks: [task({ id: 2, title: "Update resume", due_date: "2026-11-04", project_id: 7 })],
-    agenda_tasks: [task({ id: 3, title: "Draft the pitch", scheduled_date: "2026-11-14" })],
+    overdue_tasks: [
+      task({ id: "2", title: "Update resume", due_date: "2026-11-04", project_id: "7" }),
+    ],
+    agenda_tasks: [task({ id: "3", title: "Draft the pitch", scheduled_date: "2026-11-14" })],
   });
   vi.stubGlobal(
     "fetch",
@@ -147,7 +154,7 @@ beforeEach(() => {
       if (url.pathname === "/api/life-areas/1") return json(career);
       if (url.pathname === "/api/life-areas/1/page") return json(page);
       if (url.pathname === "/api/life-areas/1/archive/preview") return json(archivePreview);
-      if (url.pathname === "/api/metrics") return json({ id: 9, ...(body as object) }, 201);
+      if (url.pathname === "/api/metrics") return json({ id: "9", ...(body as object) }, 201);
       if (url.pathname === "/api/routines") return json([morningRoutine]);
       if (url.pathname === "/api/tasks/2" && request.method === "GET") return json(resumeTask);
       if (url.pathname === "/api/projects/7") return json(resumeProject);
@@ -257,7 +264,7 @@ const archivePreview = {
       rows: [
         {
           kind: "project",
-          id: 7,
+          id: "7",
           title: "Resume & portfolio",
           color: "blue",
           counts: [
@@ -266,7 +273,7 @@ const archivePreview = {
             { of: "metrics", count: 2 },
           ],
         },
-        { kind: "routine_step", id: 1, title: "Study 30 minutes", context: "Morning routine" },
+        { kind: "routine_step", id: "1", title: "Study 30 minutes", context: "Morning routine" },
       ],
     },
   ],
@@ -320,7 +327,7 @@ test("New metric creates the metric and its target", async () => {
       unit: null,
       aggregation: "sum",
       direction: "higher",
-      life_area_id: 1,
+      life_area_id: "1",
     },
   });
   const target = requests.find((r) => r.path === "/api/metrics/9/targets");
@@ -364,7 +371,7 @@ test("New metric's presets set the format and unit, and the current value is sen
       aggregation: "sum",
       direction: "higher",
       current_value: 12500,
-      life_area_id: 1,
+      life_area_id: "1",
     },
   });
   const target = requests.find((r) => r.path === "/api/metrics/9/targets");
@@ -404,10 +411,10 @@ test("New metric can count a routine step's days, once a step is chosen", async 
     body: {
       title: "Daily job search",
       source: "routine_step",
-      routine_step_id: 1,
+      routine_step_id: "1",
       aggregation: "average",
       direction: "higher",
-      life_area_id: 1,
+      life_area_id: "1",
     },
   });
 });

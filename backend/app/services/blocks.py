@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -64,7 +65,7 @@ def step_length(step: BlockStep) -> Length:
     return Length(None, None)
 
 
-def item_length(item: BlockTemplateItem, events: dict[int, Event] | None = None) -> Length:
+def item_length(item: BlockTemplateItem, events: dict[UUID, Event] | None = None) -> Length:
     """An item's length: its own minutes, its named duration, then its step's length. A
     child block's is the total of its items; a repeating event without either falls back
     to its own times when they are on one day."""
@@ -77,7 +78,12 @@ def item_length(item: BlockTemplateItem, events: dict[int, Event] | None = None)
         return Length(item.duration_preset.minutes, item.duration_preset.name)
     if item.block_step is not None:
         return step_length(item.block_step)
-    if item.kind == "event_series" and events is not None and item.event_id in events:
+    if (
+        item.kind == "event_series"
+        and events is not None
+        and item.event_id is not None
+        and item.event_id in events
+    ):
         return Length(event_minutes(events[item.event_id]), None)
     return Length(None, None)
 
@@ -92,7 +98,7 @@ def event_minutes(event: Event) -> int | None:
     return minutes if minutes > 0 else None
 
 
-def template_minutes(template: BlockTemplate, events: dict[int, Event] | None = None) -> int:
+def template_minutes(template: BlockTemplate, events: dict[UUID, Event] | None = None) -> int:
     """The total length of a template's items; items without a length count as nothing."""
     return sum(item_length(item, events).minutes or 0 for item in template.items)
 
@@ -121,7 +127,7 @@ def list_presets(session: Session, *, include_archived: bool = False) -> Sequenc
     return session.scalars(query.order_by(DurationPreset.sort_order, DurationPreset.id)).all()
 
 
-def get_preset(session: Session, preset_id: int) -> DurationPreset:
+def get_preset(session: Session, preset_id: UUID) -> DurationPreset:
     preset = session.get(DurationPreset, preset_id)
     if preset is None:
         raise NotFoundError(f"Named duration {preset_id} not found")
@@ -136,30 +142,30 @@ def create_preset(session: Session, data: DurationPresetCreate) -> DurationPrese
     return _save(session, preset)
 
 
-def update_preset(session: Session, preset_id: int, data: DurationPresetUpdate) -> DurationPreset:
+def update_preset(session: Session, preset_id: UUID, data: DurationPresetUpdate) -> DurationPreset:
     preset = get_preset(session, preset_id)
     for name, value in data.model_dump(exclude_unset=True).items():
         setattr(preset, name, value)
     return _save(session, preset)
 
 
-def reorder_presets(session: Session, ids: list[int]) -> Sequence[DurationPreset]:
+def reorder_presets(session: Session, ids: list[UUID]) -> Sequence[DurationPreset]:
     _reorder(session, DurationPreset, ids, "named duration")
     return list_presets(session)
 
 
-def archive_preset(session: Session, preset_id: int) -> tuple[DurationPreset, str | None]:
+def archive_preset(session: Session, preset_id: UUID) -> tuple[DurationPreset, str | None]:
     """Hidden from pickers; steps and items that use it keep its length."""
     preset = get_preset(session, preset_id)
     return _set_archived(session, preset, archived=True)
 
 
-def unarchive_preset(session: Session, preset_id: int) -> tuple[DurationPreset, str | None]:
+def unarchive_preset(session: Session, preset_id: UUID) -> tuple[DurationPreset, str | None]:
     preset = get_preset(session, preset_id)
     return _set_archived(session, preset, archived=False)
 
 
-def delete_preset(session: Session, preset_id: int) -> None:
+def delete_preset(session: Session, preset_id: UUID) -> None:
     """Delete it. Steps and items that used it lose that length (archive to keep it)."""
     session.delete(get_preset(session, preset_id))
     session.commit()
@@ -175,14 +181,14 @@ def list_steps(session: Session, *, include_archived: bool = False) -> Sequence[
     return session.scalars(query.order_by(BlockStep.sort_order, BlockStep.id)).all()
 
 
-def get_step(session: Session, step_id: int) -> BlockStep:
+def get_step(session: Session, step_id: UUID) -> BlockStep:
     step = session.get(BlockStep, step_id)
     if step is None:
         raise NotFoundError(f"Block step {step_id} not found")
     return step
 
 
-def template_counts(session: Session, step_ids: list[int]) -> dict[int, int]:
+def template_counts(session: Session, step_ids: list[UUID]) -> dict[UUID, int]:
     """How many templates use each step."""
     rows = session.execute(
         select(
@@ -209,7 +215,7 @@ def create_step(session: Session, data: BlockStepCreate) -> BlockStep:
     return _save(session, step)
 
 
-def update_step(session: Session, step_id: int, data: BlockStepUpdate) -> BlockStep:
+def update_step(session: Session, step_id: UUID, data: BlockStepUpdate) -> BlockStep:
     step = get_step(session, step_id)
     changes = data.model_dump(exclude_unset=True)
     if changes.get("duration_preset_id") is not None:
@@ -222,21 +228,21 @@ def update_step(session: Session, step_id: int, data: BlockStepUpdate) -> BlockS
     return _save(session, step)
 
 
-def reorder_steps(session: Session, ids: list[int]) -> Sequence[BlockStep]:
+def reorder_steps(session: Session, ids: list[UUID]) -> Sequence[BlockStep]:
     _reorder(session, BlockStep, ids, "block step")
     return list_steps(session)
 
 
-def archive_step(session: Session, step_id: int) -> tuple[BlockStep, str | None]:
+def archive_step(session: Session, step_id: UUID) -> tuple[BlockStep, str | None]:
     """Hidden from pickers; templates that use it keep it."""
     return _set_archived(session, get_step(session, step_id), archived=True)
 
 
-def unarchive_step(session: Session, step_id: int) -> tuple[BlockStep, str | None]:
+def unarchive_step(session: Session, step_id: UUID) -> tuple[BlockStep, str | None]:
     return _set_archived(session, get_step(session, step_id), archived=False)
 
 
-def delete_step(session: Session, step_id: int) -> None:
+def delete_step(session: Session, step_id: UUID) -> None:
     """Delete the step. Refused while a template uses it; the message names them."""
     step = get_step(session, step_id)
     using = _templates_where(session, BlockTemplateItem.block_step_id == step.id)
@@ -278,7 +284,7 @@ def list_templates(session: Session, *, include_archived: bool = False) -> Seque
     return session.scalars(query.order_by(BlockTemplate.sort_order, BlockTemplate.id)).all()
 
 
-def get_template(session: Session, template_id: int) -> BlockTemplate:
+def get_template(session: Session, template_id: UUID) -> BlockTemplate:
     template = session.scalar(
         select(BlockTemplate)
         .options(*template_options())
@@ -294,7 +300,7 @@ def is_parent(template: BlockTemplate) -> bool:
     return any(item.kind == "child_block" for item in template.items)
 
 
-def parents_of(session: Session, template_ids: list[int]) -> dict[int, list[BlockTemplate]]:
+def parents_of(session: Session, template_ids: list[UUID]) -> dict[UUID, list[BlockTemplate]]:
     """The templates that contain each of these as a child block."""
     rows = session.execute(
         select(BlockTemplateItem.child_block_template_id, BlockTemplate)
@@ -302,7 +308,7 @@ def parents_of(session: Session, template_ids: list[int]) -> dict[int, list[Bloc
         .where(BlockTemplateItem.child_block_template_id.in_(template_ids))
         .order_by(BlockTemplate.sort_order, BlockTemplate.id)
     ).all()
-    found: dict[int, list[BlockTemplate]] = {template_id: [] for template_id in template_ids}
+    found: dict[UUID, list[BlockTemplate]] = {template_id: [] for template_id in template_ids}
     for child_id, parent in rows:
         if child_id is not None and parent not in found[child_id]:
             found[child_id].append(parent)
@@ -313,8 +319,8 @@ def parents_of(session: Session, template_ids: list[int]) -> dict[int, list[Bloc
 class Targets:
     """The recurring tasks and events that template items point at, loaded once."""
 
-    task_templates: dict[int, TaskTemplate] = field(default_factory=dict)
-    events: dict[int, Event] = field(default_factory=dict)
+    task_templates: dict[UUID, TaskTemplate] = field(default_factory=dict)
+    events: dict[UUID, Event] = field(default_factory=dict)
 
 
 def load_targets(session: Session, templates: Sequence[BlockTemplate]) -> Targets:
@@ -346,7 +352,9 @@ def create_template(session: Session, data: BlockTemplateCreate) -> BlockTemplat
     return get_template(session, template.id)
 
 
-def update_template(session: Session, template_id: int, data: BlockTemplateUpdate) -> BlockTemplate:
+def update_template(
+    session: Session, template_id: UUID, data: BlockTemplateUpdate
+) -> BlockTemplate:
     template = get_template(session, template_id)
     for name, value in data.model_dump(exclude_unset=True).items():
         setattr(template, name, value)
@@ -354,24 +362,24 @@ def update_template(session: Session, template_id: int, data: BlockTemplateUpdat
     return get_template(session, template_id)
 
 
-def reorder_templates(session: Session, ids: list[int]) -> Sequence[BlockTemplate]:
+def reorder_templates(session: Session, ids: list[UUID]) -> Sequence[BlockTemplate]:
     """Set the order used by the Plan sidebar and the library, in one step."""
     _reorder(session, BlockTemplate, ids, "block")
     return list_templates(session)
 
 
-def archive_template(session: Session, template_id: int) -> tuple[BlockTemplate, str | None]:
+def archive_template(session: Session, template_id: UUID) -> tuple[BlockTemplate, str | None]:
     """Hidden, and its schedules put nothing on days until it is restored."""
     template, batch_id = _set_archived(session, get_template(session, template_id), archived=True)
     return get_template(session, template.id), batch_id
 
 
-def unarchive_template(session: Session, template_id: int) -> tuple[BlockTemplate, str | None]:
+def unarchive_template(session: Session, template_id: UUID) -> tuple[BlockTemplate, str | None]:
     template, batch_id = _set_archived(session, get_template(session, template_id), archived=False)
     return get_template(session, template.id), batch_id
 
 
-def delete_template(session: Session, template_id: int) -> None:
+def delete_template(session: Session, template_id: UUID) -> None:
     """Delete it with its items, schedules and stored days. Refused while another block
     contains it as a child block."""
     template = get_template(session, template_id)
@@ -388,14 +396,14 @@ def delete_template(session: Session, template_id: int) -> None:
 # ---------- Template items ----------
 
 
-def get_item(session: Session, item_id: int) -> BlockTemplateItem:
+def get_item(session: Session, item_id: UUID) -> BlockTemplateItem:
     item = session.get(BlockTemplateItem, item_id)
     if item is None:
         raise NotFoundError(f"Block item {item_id} not found")
     return item
 
 
-def add_item(session: Session, template_id: int, data: BlockTemplateItemCreate) -> BlockTemplate:
+def add_item(session: Session, template_id: UUID, data: BlockTemplateItemCreate) -> BlockTemplate:
     """Add an item at the end of the template."""
     template = _active_template(session, template_id)
     if data.kind == "block_step":
@@ -419,7 +427,7 @@ def add_item(session: Session, template_id: int, data: BlockTemplateItemCreate) 
     return get_template(session, template_id)
 
 
-def update_item(session: Session, item_id: int, data: BlockTemplateItemUpdate) -> BlockTemplate:
+def update_item(session: Session, item_id: UUID, data: BlockTemplateItemUpdate) -> BlockTemplate:
     item = get_item(session, item_id)
     _active_template(session, item.block_template_id)
     changes = data.model_dump(exclude_unset=True)
@@ -440,7 +448,7 @@ def update_item(session: Session, item_id: int, data: BlockTemplateItemUpdate) -
     return get_template(session, item.block_template_id)
 
 
-def delete_item(session: Session, item_id: int) -> BlockTemplate:
+def delete_item(session: Session, item_id: UUID) -> BlockTemplate:
     """Remove the item from its template. Stored days keep their copy."""
     item = get_item(session, item_id)
     template_id = item.block_template_id
@@ -450,7 +458,7 @@ def delete_item(session: Session, item_id: int) -> BlockTemplate:
     return get_template(session, template_id)
 
 
-def reorder_items(session: Session, template_id: int, item_ids: list[int]) -> BlockTemplate:
+def reorder_items(session: Session, template_id: UUID, item_ids: list[UUID]) -> BlockTemplate:
     """Set the template's item order in one step. Items not listed follow, in order."""
     template = _active_template(session, template_id)
     if len(set(item_ids)) != len(item_ids):
@@ -466,7 +474,7 @@ def reorder_items(session: Session, template_id: int, item_ids: list[int]) -> Bl
     return get_template(session, template_id)
 
 
-def _check_child(session: Session, parent: BlockTemplate, child_id: int) -> None:
+def _check_child(session: Session, parent: BlockTemplate, child_id: UUID) -> None:
     """Blocks nest one level: a parent's children have no children of their own."""
     if child_id == parent.id:
         raise UnprocessableError("A block can't contain itself.")
@@ -484,7 +492,7 @@ def _check_child(session: Session, parent: BlockTemplate, child_id: int) -> None
         )
 
 
-def _check_recurring_task(session: Session, task_template_id: int) -> None:
+def _check_recurring_task(session: Session, task_template_id: UUID) -> None:
     template = session.get(TaskTemplate, task_template_id)
     if template is None:
         raise UnprocessableError(f"Task template {task_template_id} not found")
@@ -494,7 +502,7 @@ def _check_recurring_task(session: Session, task_template_id: int) -> None:
         raise ConflictError(f'"{template.title}" is archived. Restore it first.')
 
 
-def _check_repeating_event(session: Session, event_id: int) -> None:
+def _check_repeating_event(session: Session, event_id: UUID) -> None:
     event = session.get(Event, event_id)
     if event is None:
         raise UnprocessableError(f"Event {event_id} not found")
@@ -512,7 +520,7 @@ def _next_item_position(template: BlockTemplate) -> int:
 
 
 def list_schedules(
-    session: Session, *, block_template_id: int | None = None, include_archived: bool = False
+    session: Session, *, block_template_id: UUID | None = None, include_archived: bool = False
 ) -> Sequence[BlockSchedule]:
     """Schedules of templates that aren't archived (all of them with include_archived),
     soonest start first."""
@@ -530,7 +538,7 @@ def list_schedules(
     return session.scalars(query.order_by(BlockSchedule.starts_on, BlockSchedule.id)).all()
 
 
-def get_schedule(session: Session, schedule_id: int) -> BlockSchedule:
+def get_schedule(session: Session, schedule_id: UUID) -> BlockSchedule:
     schedule = session.get(BlockSchedule, schedule_id)
     if schedule is None:
         raise NotFoundError(f"Block schedule {schedule_id} not found")
@@ -561,7 +569,9 @@ def create_schedule(session: Session, data: BlockScheduleCreate) -> BlockSchedul
     return _save(session, schedule)
 
 
-def update_schedule(session: Session, schedule_id: int, data: BlockScheduleUpdate) -> BlockSchedule:
+def update_schedule(
+    session: Session, schedule_id: UUID, data: BlockScheduleUpdate
+) -> BlockSchedule:
     """Change the schedule's days or time. Removing the rule makes it a one-off on its
     start date (and drops the end date); clearing the start time turns the alarm off."""
     schedule = _active_schedule(session, schedule_id)
@@ -585,7 +595,7 @@ def update_schedule(session: Session, schedule_id: int, data: BlockScheduleUpdat
     return _save(session, schedule)
 
 
-def pause_schedule(session: Session, schedule_id: int) -> BlockSchedule:
+def pause_schedule(session: Session, schedule_id: UUID) -> BlockSchedule:
     """Pause a repeating schedule from today. Pausing twice changes nothing."""
     schedule = _active_schedule(session, schedule_id)
     if schedule.rrule is None:
@@ -595,25 +605,25 @@ def pause_schedule(session: Session, schedule_id: int) -> BlockSchedule:
     return _save(session, schedule)
 
 
-def resume_schedule(session: Session, schedule_id: int) -> BlockSchedule:
+def resume_schedule(session: Session, schedule_id: UUID) -> BlockSchedule:
     """Resume from today."""
     schedule = _active_schedule(session, schedule_id)
     _end_open_pause(schedule)
     return _save(session, schedule)
 
 
-def archive_schedule(session: Session, schedule_id: int) -> tuple[BlockSchedule, str | None]:
+def archive_schedule(session: Session, schedule_id: UUID) -> tuple[BlockSchedule, str | None]:
     return _set_archived(session, get_schedule(session, schedule_id), archived=True)
 
 
-def unarchive_schedule(session: Session, schedule_id: int) -> tuple[BlockSchedule, str | None]:
+def unarchive_schedule(session: Session, schedule_id: UUID) -> tuple[BlockSchedule, str | None]:
     schedule = get_schedule(session, schedule_id)
     if schedule.archived_at is not None:
         _active_template(session, schedule.block_template_id)
     return _set_archived(session, schedule, archived=False)
 
 
-def delete_schedule(session: Session, schedule_id: int) -> None:
+def delete_schedule(session: Session, schedule_id: UUID) -> None:
     """Delete the schedule with its pauses and stored days."""
     session.delete(get_schedule(session, schedule_id))
     session.commit()
@@ -657,14 +667,14 @@ def _end_open_pause(schedule: BlockSchedule) -> None:
 # ---------- Helpers ----------
 
 
-def _active_template(session: Session, template_id: int) -> BlockTemplate:
+def _active_template(session: Session, template_id: UUID) -> BlockTemplate:
     template = get_template(session, template_id)
     if template.archived_at is not None:
         raise ConflictError(f'"{template.title}" is archived. Restore it first.')
     return template
 
 
-def _active_schedule(session: Session, schedule_id: int) -> BlockSchedule:
+def _active_schedule(session: Session, schedule_id: UUID) -> BlockSchedule:
     schedule = get_schedule(session, schedule_id)
     if schedule.archived_at is not None:
         raise ConflictError(f"Block schedule {schedule_id} is archived. Restore it first.")
@@ -672,7 +682,7 @@ def _active_schedule(session: Session, schedule_id: int) -> BlockSchedule:
     return schedule
 
 
-def _active_step(session: Session, step_id: int) -> BlockStep:
+def _active_step(session: Session, step_id: UUID) -> BlockStep:
     step = session.get(BlockStep, step_id)
     if step is None:
         raise UnprocessableError(f"Block step {step_id} not found")
@@ -681,7 +691,7 @@ def _active_step(session: Session, step_id: int) -> BlockStep:
     return step
 
 
-def _active_preset(session: Session, preset_id: int) -> DurationPreset:
+def _active_preset(session: Session, preset_id: UUID) -> DurationPreset:
     preset = session.get(DurationPreset, preset_id)
     if preset is None:
         raise UnprocessableError(f"Named duration {preset_id} not found")
@@ -716,7 +726,7 @@ def _next_position(
 def _reorder(
     session: Session,
     model: type[DurationPreset | BlockStep | BlockTemplate],
-    ids: list[int],
+    ids: list[UUID],
     noun: str,
 ) -> None:
     """Listed rows first, in that order; the rest keep their order after them."""

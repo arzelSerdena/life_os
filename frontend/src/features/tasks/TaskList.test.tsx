@@ -14,7 +14,7 @@ import { resolveFilters } from "./filters";
 import { TaskList } from "./TaskList";
 import { SETTLE_MS } from "./TaskRow";
 
-const health = lifeArea({ id: 1, title: "Health", color: "teal" });
+const health = lifeArea({ id: "1", title: "Health", color: "teal" });
 let calls: string[];
 
 beforeEach(() => {
@@ -60,8 +60,8 @@ function renderList(tasks: TaskRead[]) {
 }
 
 test("J and K move between rows, Enter opens the task, Space completes it after a settle", async () => {
-  const stretch = taskRead({ title: "Stretch", life_area_id: 1 });
-  const run = taskRead({ title: "Run 5k", life_area_id: 1 });
+  const stretch = taskRead({ title: "Stretch", life_area_id: "1" });
+  const run = taskRead({ title: "Run 5k", life_area_id: "1" });
   renderList([stretch, run]);
   const user = userEvent.setup();
   const rows = screen.getAllByRole("listitem");
@@ -86,7 +86,7 @@ test("J and K move between rows, Enter opens the task, Space completes it after 
 });
 
 test("D opens the row's date picker and P its priority menu", async () => {
-  renderList([taskRead({ title: "Stretch", life_area_id: 1 })]);
+  renderList([taskRead({ title: "Stretch", life_area_id: "1" })]);
   const user = userEvent.setup();
   screen.getByRole("listitem").focus();
 

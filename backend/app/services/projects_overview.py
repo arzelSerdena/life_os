@@ -5,6 +5,7 @@ Derived on read; nothing is stored (docs/DOMAIN.md, section 8)."""
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -108,7 +109,7 @@ def get_overview(session: Session, period: str, day: date) -> ProjectsOverview:
         else []
     )
     one_off = [task for task in tasks if task.occurrence_date is None]
-    by_project: dict[int, list[Task]] = {}
+    by_project: dict[UUID, list[Task]] = {}
     for task in tasks:
         assert task.project_id is not None
         by_project.setdefault(task.project_id, []).append(task)

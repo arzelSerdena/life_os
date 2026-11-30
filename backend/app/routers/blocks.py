@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy.orm import Session
@@ -210,21 +211,21 @@ def reorder_duration_presets(session: SessionDep, data: Reorder) -> list[Duratio
 
 @router.patch("/durations/{preset_id}", responses=NOT_FOUND)
 def update_duration_preset(
-    session: SessionDep, preset_id: int, data: DurationPresetUpdate
+    session: SessionDep, preset_id: UUID, data: DurationPresetUpdate
 ) -> DurationPresetRead:
     """Steps and items that use it follow the new length."""
     return _preset(service.update_preset(session, preset_id, data))
 
 
 @router.post("/durations/{preset_id}/archive", responses=NOT_FOUND)
-def archive_duration_preset(session: SessionDep, preset_id: int) -> DurationPresetChange:
+def archive_duration_preset(session: SessionDep, preset_id: UUID) -> DurationPresetChange:
     """Hidden from pickers; steps and items using it keep its length. Recorded for undo."""
     preset, batch_id = service.archive_preset(session, preset_id)
     return DurationPresetChange(duration_preset=_preset(preset), batch_id=batch_id)
 
 
 @router.post("/durations/{preset_id}/unarchive", responses=NOT_FOUND)
-def unarchive_duration_preset(session: SessionDep, preset_id: int) -> DurationPresetChange:
+def unarchive_duration_preset(session: SessionDep, preset_id: UUID) -> DurationPresetChange:
     preset, batch_id = service.unarchive_preset(session, preset_id)
     return DurationPresetChange(duration_preset=_preset(preset), batch_id=batch_id)
 
@@ -232,7 +233,7 @@ def unarchive_duration_preset(session: SessionDep, preset_id: int) -> DurationPr
 @router.delete(
     "/durations/{preset_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_duration_preset(session: SessionDep, preset_id: int) -> None:
+def delete_duration_preset(session: SessionDep, preset_id: UUID) -> None:
     """Steps and items that used it lose that length; archive it to keep it."""
     service.delete_preset(session, preset_id)
 
@@ -257,20 +258,20 @@ def reorder_block_steps(session: SessionDep, data: Reorder) -> list[BlockStepRea
 
 
 @router.patch("/steps/{step_id}", responses=ALL_ERRORS)
-def update_block_step(session: SessionDep, step_id: int, data: BlockStepUpdate) -> BlockStepRead:
+def update_block_step(session: SessionDep, step_id: UUID, data: BlockStepUpdate) -> BlockStepRead:
     """Every block using the step shows the change."""
     return _steps(session, [service.update_step(session, step_id, data)])[0]
 
 
 @router.post("/steps/{step_id}/archive", responses=NOT_FOUND)
-def archive_block_step(session: SessionDep, step_id: int) -> BlockStepChange:
+def archive_block_step(session: SessionDep, step_id: UUID) -> BlockStepChange:
     """Hidden from pickers; blocks that use it keep it. Recorded for undo."""
     step, batch_id = service.archive_step(session, step_id)
     return BlockStepChange(block_step=_steps(session, [step])[0], batch_id=batch_id)
 
 
 @router.post("/steps/{step_id}/unarchive", responses=NOT_FOUND)
-def unarchive_block_step(session: SessionDep, step_id: int) -> BlockStepChange:
+def unarchive_block_step(session: SessionDep, step_id: UUID) -> BlockStepChange:
     step, batch_id = service.unarchive_step(session, step_id)
     return BlockStepChange(block_step=_steps(session, [step])[0], batch_id=batch_id)
 
@@ -280,7 +281,7 @@ def unarchive_block_step(session: SessionDep, step_id: int) -> BlockStepChange:
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_block_step(session: SessionDep, step_id: int) -> None:
+def delete_block_step(session: SessionDep, step_id: UUID) -> None:
     """Refused (409) while a block uses the step; the message names them."""
     service.delete_step(session, step_id)
 
@@ -309,19 +310,19 @@ def reorder_block_templates(session: SessionDep, data: Reorder) -> list[BlockTem
 
 
 @router.get("/templates/{template_id}", responses=NOT_FOUND)
-def get_block_template(session: SessionDep, template_id: int) -> BlockTemplateRead:
+def get_block_template(session: SessionDep, template_id: UUID) -> BlockTemplateRead:
     return _template(session, service.get_template(session, template_id))
 
 
 @router.patch("/templates/{template_id}", responses=NOT_FOUND)
 def update_block_template(
-    session: SessionDep, template_id: int, data: BlockTemplateUpdate
+    session: SessionDep, template_id: UUID, data: BlockTemplateUpdate
 ) -> BlockTemplateRead:
     return _template(session, service.update_template(session, template_id, data))
 
 
 @router.post("/templates/{template_id}/archive", responses=NOT_FOUND)
-def archive_block_template(session: SessionDep, template_id: int) -> BlockTemplateChange:
+def archive_block_template(session: SessionDep, template_id: UUID) -> BlockTemplateChange:
     """Hidden, and its schedules put nothing on days until it is restored. Recorded for
     undo."""
     template, batch_id = service.archive_template(session, template_id)
@@ -329,7 +330,7 @@ def archive_block_template(session: SessionDep, template_id: int) -> BlockTempla
 
 
 @router.post("/templates/{template_id}/unarchive", responses=NOT_FOUND)
-def unarchive_block_template(session: SessionDep, template_id: int) -> BlockTemplateChange:
+def unarchive_block_template(session: SessionDep, template_id: UUID) -> BlockTemplateChange:
     template, batch_id = service.unarchive_template(session, template_id)
     return BlockTemplateChange(block_template=_template(session, template), batch_id=batch_id)
 
@@ -339,7 +340,7 @@ def unarchive_block_template(session: SessionDep, template_id: int) -> BlockTemp
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_block_template(session: SessionDep, template_id: int) -> None:
+def delete_block_template(session: SessionDep, template_id: UUID) -> None:
     """Deletes it with its items, schedules and stored days. Refused (409) while another
     block contains it as a child block."""
     service.delete_template(session, template_id)
@@ -351,7 +352,7 @@ def delete_block_template(session: SessionDep, template_id: int) -> None:
     responses=ALL_ERRORS,
 )
 def add_block_template_item(
-    session: SessionDep, template_id: int, data: BlockTemplateItemCreate
+    session: SessionDep, template_id: UUID, data: BlockTemplateItemCreate
 ) -> BlockTemplateRead:
     """Add an item at the end; returns the whole template. Blocks nest one level: a child
     block can't contain child blocks, and a block used as a child can't add one (422)."""
@@ -360,21 +361,21 @@ def add_block_template_item(
 
 @router.post("/templates/{template_id}/items/reorder", responses=ALL_ERRORS)
 def reorder_block_template_items(
-    session: SessionDep, template_id: int, data: BlockTemplateItemReorder
+    session: SessionDep, template_id: UUID, data: BlockTemplateItemReorder
 ) -> BlockTemplateRead:
     return _template(session, service.reorder_items(session, template_id, data.item_ids))
 
 
 @router.patch("/templates/items/{item_id}", responses=ALL_ERRORS)
 def update_block_template_item(
-    session: SessionDep, item_id: int, data: BlockTemplateItemUpdate
+    session: SessionDep, item_id: UUID, data: BlockTemplateItemUpdate
 ) -> BlockTemplateRead:
     """Change a slot's label or an item's length; returns the whole template."""
     return _template(session, service.update_item(session, item_id, data))
 
 
 @router.delete("/templates/items/{item_id}", responses={**NOT_FOUND, **CONFLICT})
-def delete_block_template_item(session: SessionDep, item_id: int) -> BlockTemplateRead:
+def delete_block_template_item(session: SessionDep, item_id: UUID) -> BlockTemplateRead:
     """Remove the item; returns the whole template."""
     return _template(session, service.delete_item(session, item_id))
 
@@ -384,7 +385,7 @@ def delete_block_template_item(session: SessionDep, item_id: int) -> BlockTempla
 
 @router.get("/schedules")
 def list_block_schedules(
-    session: SessionDep, block_template_id: int | None = None, include_archived: bool = False
+    session: SessionDep, block_template_id: UUID | None = None, include_archived: bool = False
 ) -> list[BlockScheduleRead]:
     """Schedules of active blocks (one block's with block_template_id), soonest start first."""
     schedules = service.list_schedules(
@@ -410,30 +411,30 @@ def create_block_schedule(session: SessionDep, data: BlockScheduleCreate) -> Blo
 
 @router.patch("/schedules/{schedule_id}", responses=ALL_ERRORS)
 def update_block_schedule(
-    session: SessionDep, schedule_id: int, data: BlockScheduleUpdate
+    session: SessionDep, schedule_id: UUID, data: BlockScheduleUpdate
 ) -> BlockScheduleRead:
     return _schedule_read(session, service.update_schedule(session, schedule_id, data))
 
 
 @router.post("/schedules/{schedule_id}/pause", responses=ALL_ERRORS)
-def pause_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleRead:
+def pause_block_schedule(session: SessionDep, schedule_id: UUID) -> BlockScheduleRead:
     """Pause a repeating schedule from today; a one-off can't be paused (422)."""
     return _schedule_read(session, service.pause_schedule(session, schedule_id))
 
 
 @router.post("/schedules/{schedule_id}/resume", responses={**NOT_FOUND, **CONFLICT})
-def resume_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleRead:
+def resume_block_schedule(session: SessionDep, schedule_id: UUID) -> BlockScheduleRead:
     return _schedule_read(session, service.resume_schedule(session, schedule_id))
 
 
 @router.post("/schedules/{schedule_id}/archive", responses=NOT_FOUND)
-def archive_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleChange:
+def archive_block_schedule(session: SessionDep, schedule_id: UUID) -> BlockScheduleChange:
     schedule, batch_id = service.archive_schedule(session, schedule_id)
     return BlockScheduleChange(block_schedule=_schedule_read(session, schedule), batch_id=batch_id)
 
 
 @router.post("/schedules/{schedule_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_block_schedule(session: SessionDep, schedule_id: int) -> BlockScheduleChange:
+def unarchive_block_schedule(session: SessionDep, schedule_id: UUID) -> BlockScheduleChange:
     schedule, batch_id = service.unarchive_schedule(session, schedule_id)
     return BlockScheduleChange(block_schedule=_schedule_read(session, schedule), batch_id=batch_id)
 
@@ -441,7 +442,7 @@ def unarchive_block_schedule(session: SessionDep, schedule_id: int) -> BlockSche
 @router.delete(
     "/schedules/{schedule_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_block_schedule(session: SessionDep, schedule_id: int) -> None:
+def delete_block_schedule(session: SessionDep, schedule_id: UUID) -> None:
     """Deletes the schedule with its pauses and stored days."""
     service.delete_schedule(session, schedule_id)
 
@@ -483,14 +484,14 @@ def list_block_eligible(session: SessionDep, day: date) -> EligibleRead:
 
 
 @router.get("/days/{schedule_id}/{day}", responses=NOT_FOUND)
-def get_block_day(session: SessionDep, schedule_id: int, day: date) -> BlockDayRead:
+def get_block_day(session: SessionDep, schedule_id: UUID, day: date) -> BlockDayRead:
     """One block's day, cancelled or not; 404 when the schedule doesn't put it there."""
     return BlockDayRead.from_block_day(days_service.get_block_day(session, schedule_id, day))
 
 
 @router.patch("/days/{schedule_id}/{day}", responses=ALL_ERRORS)
 def update_block_day(
-    session: SessionDep, schedule_id: int, day: date, data: BlockDayUpdate
+    session: SessionDep, schedule_id: UUID, day: date, data: BlockDayUpdate
 ) -> BlockDayRead:
     """Shift the block's start within its day (its open tasks follow), or cancel and restore
     the day. Stores the day if it wasn't yet."""
@@ -507,7 +508,7 @@ def update_block_day(
 
 @router.post("/days/{schedule_id}/{day}/attach", responses=ALL_ERRORS)
 def attach_to_block_day(
-    session: SessionDep, schedule_id: int, day: date, data: BlockAttach
+    session: SessionDep, schedule_id: UUID, day: date, data: BlockAttach
 ) -> BlockDayRead:
     """Put a task or an event occurrence in the block's day. It must be on that day (an
     unscheduled task lands on it), else 422; in another block's day, 409 unless `move`."""
@@ -526,7 +527,7 @@ def attach_to_block_day(
 
 @router.post("/days/{schedule_id}/{day}/items/{position}/detach", responses=ALL_ERRORS)
 def detach_from_block_day(
-    session: SessionDep, schedule_id: int, day: date, position: int
+    session: SessionDep, schedule_id: UUID, day: date, position: int
 ) -> BlockDayRead:
     """Take the task or event at `position` out: a slot goes back to empty. A task keeps
     its day and drops the block's times."""
@@ -535,7 +536,7 @@ def detach_from_block_day(
 
 @router.patch("/days/{schedule_id}/{day}/items/{position}", responses=ALL_ERRORS)
 def update_block_day_item(
-    session: SessionDep, schedule_id: int, day: date, position: int, data: BlockDayItemUpdate
+    session: SessionDep, schedule_id: UUID, day: date, position: int, data: BlockDayItemUpdate
 ) -> BlockDayChange:
     """Check a step or task off, skip it, or set it back to to-do, and/or add the seconds
     the block timer spent on it (recorded first; an empty slot takes none, 422). A task

@@ -65,7 +65,7 @@ export function buildProjectColumns(
 }
 
 /** What a drop changes: only the properties that differ from the task's own. */
-export type DropChange = { priority?: Priority; sectionId?: number | null };
+export type DropChange = { priority?: Priority; sectionId?: string | null };
 
 /** The change a drop on a column (and a subgroup in it) makes, or null when it changes nothing. */
 export function dropChange(

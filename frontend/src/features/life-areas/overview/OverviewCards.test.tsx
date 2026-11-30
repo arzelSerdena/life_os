@@ -4,18 +4,18 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { OverviewRead } from "../../../client/types.gen";
 import { emptyOverview, lifeArea, renderApp } from "../../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
-const health = lifeArea({ id: 2, title: "Health", color: "rose" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
+const health = lifeArea({ id: "2", title: "Health", color: "rose" });
 
 const overview: OverviewRead = emptyOverview([career, health], {
   effort: [
-    { life_area_id: 1, done: 3, previous_done: 1 },
-    { life_area_id: 2, done: 1, previous_done: 1 },
+    { life_area_id: "1", done: 3, previous_done: 1 },
+    { life_area_id: "2", done: 1, previous_done: 1 },
   ],
   outcomes: [
     {
-      metric_id: 10,
-      life_area_id: 1,
+      metric_id: "10",
+      life_area_id: "1",
       title: "Job applications",
       format: "number",
       unit: null,
@@ -23,7 +23,7 @@ const overview: OverviewRead = emptyOverview([career, health], {
       aggregation: "sum",
       direction: "higher",
       target: {
-        id: 1,
+        id: "1",
         kind: "per_period",
         target_value: 5,
         period: "month",
@@ -48,8 +48,8 @@ const overview: OverviewRead = emptyOverview([career, health], {
       finished_periods: 1,
     },
     {
-      metric_id: 11,
-      life_area_id: 2,
+      metric_id: "11",
+      life_area_id: "2",
       title: "Electricity use",
       format: "number",
       unit: "kWh",
@@ -71,19 +71,19 @@ const overview: OverviewRead = emptyOverview([career, health], {
   ],
   projects: [
     {
-      life_area_id: 1,
+      life_area_id: "1",
       active_projects: 1,
       done: 1,
       total: 4,
       pace: 0.48,
       pace_status: "behind",
     },
-    { life_area_id: 2, active_projects: 0, done: 0, total: 0, pace: null, pace_status: null },
+    { life_area_id: "2", active_projects: 0, done: 0, total: 0, pace: null, pace_status: null },
   ],
   routines: [
-    { life_area_id: 1, steps: 0, routines: 0, due: 0, done: 0, weeks: [] },
+    { life_area_id: "1", steps: 0, routines: 0, due: 0, done: 0, weeks: [] },
     {
-      life_area_id: 2,
+      life_area_id: "2",
       steps: 1,
       routines: 1,
       due: 10,
@@ -119,11 +119,11 @@ const overview: OverviewRead = emptyOverview([career, health], {
   wins: [
     {
       kind: "target_periods_met",
-      life_area_id: 1,
+      life_area_id: "1",
       title: "Calls",
       day: "2026-11-08",
       project_id: null,
-      metric_id: 12,
+      metric_id: "12",
       target_value: 2,
       format: "number",
       unit: null,
@@ -133,10 +133,10 @@ const overview: OverviewRead = emptyOverview([career, health], {
     },
     {
       kind: "project_finished",
-      life_area_id: 1,
+      life_area_id: "1",
       title: "Interview prep",
       day: "2026-10-30",
-      project_id: 3,
+      project_id: "3",
       metric_id: null,
       target_value: null,
       format: null,

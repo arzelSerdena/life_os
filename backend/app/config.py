@@ -1,12 +1,16 @@
 import tomllib
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DATABASE_PATH = BACKEND_DIR / "data" / "life_os.db"
 DEFAULT_FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
+# Matches docker-compose.yml, so a fresh checkout runs with `docker compose up -d`.
+LOCAL_DATABASE_URL = "postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_dev"
+LOCAL_TEST_DATABASE_URL = "postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_test"
 
 
 class Settings(BaseSettings):
@@ -16,11 +20,35 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
-    # The daily automatic backup. Tests turn it off.
-    backup_scheduler: bool = True
+    app_env: Literal["development", "test", "production"] = "development"
+    database_url: str = LOCAL_DATABASE_URL
+    # pytest's database; each test runs inside a transaction that is rolled back.
+    test_database_url: str = LOCAL_TEST_DATABASE_URL
+    # Migrations run against this when set (a direct, unpooled connection, as Neon needs).
+    direct_database_url: str | None = None
+    cors_origins: list[str] = []
+    clerk_jwks_url: str | None = None
+    # Skips sign-in for local development and tests. Never allowed in production.
+    dev_auth_bypass: bool = False
+    storage_backend: Literal["local", "r2"] = "local"
+    local_storage_dir: Path = BACKEND_DIR / "data" / "uploads"
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_bucket: str | None = None
+    cron_secret: str | None = None
     # The built frontend the API serves outside /api (`pnpm build` writes it).
     frontend_dist: Path = DEFAULT_FRONTEND_DIST
+
+    @model_validator(mode="after")
+    def _no_bypass_in_production(self) -> Settings:
+        if self.app_env == "production" and self.dev_auth_bypass:
+            raise ValueError("dev_auth_bypass can't be on in production")
+        return self
+
+    @property
+    def migration_database_url(self) -> str:
+        return self.direct_database_url or self.database_url
 
 
 @lru_cache

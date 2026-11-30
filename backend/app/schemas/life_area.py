@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -39,7 +40,7 @@ class LifeAreaUpdate(BaseModel):
 class LifeAreaRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     title: str
     vision: str | None
     notes: str | None
@@ -55,4 +56,4 @@ class LifeAreaReorder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    life_area_ids: Annotated[list[UUID], Field(min_length=1, max_length=500)]

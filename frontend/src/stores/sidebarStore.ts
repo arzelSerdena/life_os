@@ -29,10 +29,10 @@ type SidebarState = {
   width: number;
   railOrder: string[];
   tasksNavOrder: string[];
-  tasksProjectOrder: number[];
-  collapsedProjects: number[];
+  tasksProjectOrder: string[];
+  collapsedProjects: string[];
   /** Areas whose projects are folded away in the sidebar tree. */
-  collapsedAreas: number[];
+  collapsedAreas: string[];
   /** The routines list under the Routines module row is folded away. */
   routinesFolded: boolean;
   setRoutinesFolded: (folded: boolean) => void;
@@ -40,12 +40,12 @@ type SidebarState = {
   setWidth: (width: number) => void;
   setRailOrder: (order: string[]) => void;
   setTasksNavOrder: (order: string[]) => void;
-  setTasksProjectOrder: (order: number[]) => void;
-  toggleProjectCollapsed: (id: number) => void;
-  toggleAreaCollapsed: (id: number) => void;
+  setTasksProjectOrder: (order: string[]) => void;
+  toggleProjectCollapsed: (id: string) => void;
+  toggleAreaCollapsed: (id: string) => void;
 };
 
-const toggled = (list: number[], id: number) =>
+const toggled = (list: string[], id: string) =>
   list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 
 export const useSidebarStore = create<SidebarState>()(

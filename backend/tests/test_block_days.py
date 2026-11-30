@@ -134,7 +134,7 @@ def test_a_board_filtered_to_an_area_with_nothing_in_blocks_or_without_blocks_ha
     _learning(client)
     area = make_life_area(session)
 
-    filtered = _ok(client.get("/api/week", params={"life_area_id": area.id}))
+    filtered = _ok(client.get("/api/week", params={"life_area_id": str(area.id)}))
     no_blocks = _ok(client.get("/api/days", params={"include_blocks": "false"}))
 
     assert all(day["blocks"] == [] for day in filtered["days"])

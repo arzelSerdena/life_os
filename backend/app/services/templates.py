@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, selectinload
@@ -55,7 +56,7 @@ def list_templates(
     return session.scalars(query.order_by(TaskTemplate.title, TaskTemplate.id)).all()
 
 
-def get_template(session: Session, template_id: int) -> TaskTemplate:
+def get_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = session.get(TaskTemplate, template_id)
     if template is None:
         raise NotFoundError(f"Template {template_id} not found")
@@ -85,7 +86,7 @@ def create_template(session: Session, data: TaskTemplateCreate) -> TaskTemplate:
     return _save(session, template)
 
 
-def update_template(session: Session, template_id: int, data: TaskTemplateUpdate) -> TaskTemplate:
+def update_template(session: Session, template_id: UUID, data: TaskTemplateUpdate) -> TaskTemplate:
     """Change the template only. Tasks already created from it don't change."""
     template = get_template(session, template_id)
     changes = data.model_dump(exclude_unset=True)
@@ -104,7 +105,7 @@ def update_template(session: Session, template_id: int, data: TaskTemplateUpdate
 
 
 def move_template(
-    session: Session, template_id: int, data: TaskMove
+    session: Session, template_id: UUID, data: TaskMove
 ) -> tuple[TaskTemplate, str | None]:
     """Give the template a new owner, recorded for undo. Tasks already created keep theirs."""
     template = get_template(session, template_id)
@@ -122,7 +123,7 @@ def move_template(
     return _save(session, template), history.batch_id
 
 
-def pause_template(session: Session, template_id: int) -> TaskTemplate:
+def pause_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = get_template(session, template_id)
     if not template.is_repeating:
         raise UnprocessableError("Only a recurring task can be paused.")
@@ -131,21 +132,21 @@ def pause_template(session: Session, template_id: int) -> TaskTemplate:
     return _save(session, template)
 
 
-def resume_template(session: Session, template_id: int) -> TaskTemplate:
+def resume_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = get_template(session, template_id)
     template.paused_at = None
     _ensure_open_occurrence(session, template)
     return _save(session, template)
 
 
-def archive_template(session: Session, template_id: int) -> TaskTemplate:
+def archive_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = get_template(session, template_id)
     if template.archived_at is None:
         template.archived_at = utc_now()
     return _save(session, template)
 
 
-def unarchive_template(session: Session, template_id: int) -> TaskTemplate:
+def unarchive_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = get_template(session, template_id)
     if template.archived_at is not None:
         ensure_owner_open(session, template.life_area_id, template.project_id)
@@ -154,7 +155,7 @@ def unarchive_template(session: Session, template_id: int) -> TaskTemplate:
     return _save(session, template)
 
 
-def delete_template(session: Session, template_id: int) -> None:
+def delete_template(session: Session, template_id: UUID) -> None:
     """Delete a template, its checklist and its open occurrences. This can't be undone.
 
     Done and cancelled occurrences stay as plain tasks: template_id and occurrence_date
@@ -179,7 +180,7 @@ def delete_template(session: Session, template_id: int) -> None:
     session.expire_all()
 
 
-def create_task_from_template(session: Session, template_id: int, data: TaskFromTemplate) -> Task:
+def create_task_from_template(session: Session, template_id: UUID, data: TaskFromTemplate) -> Task:
     """A new task copied from the template. Its due-date offset counts from today."""
     template = get_template(session, template_id)
     if template.archived_at is not None:
@@ -278,7 +279,7 @@ def after_occurrence_finished(session: Session, task: Task, history: ChangeRecor
 # ---------- This and following / All ----------
 
 
-def edit_series(session: Session, task_id: int, data: SeriesEdit) -> TaskTemplate:
+def edit_series(session: Session, task_id: UUID, data: SeriesEdit) -> TaskTemplate:
     """Change a recurring task from one of its occurrences.
 
     "following" ends the series the day before this occurrence and starts a new one from
@@ -312,7 +313,7 @@ def edit_series(session: Session, task_id: int, data: SeriesEdit) -> TaskTemplat
     return _save(session, target)
 
 
-def cancel_series(session: Session, task_id: int, scope: str) -> tuple[TaskTemplate, str | None]:
+def cancel_series(session: Session, task_id: UUID, scope: str) -> tuple[TaskTemplate, str | None]:
     """Cancel a recurring task from one of its occurrences, as one undoable batch.
 
     "following" ends the series the day before; "all" archives it. Unfinished occurrences
@@ -401,7 +402,7 @@ def _ensure_open_occurrence(session: Session, template: TaskTemplate) -> None:
 
 
 def _has_open_occurrence(
-    session: Session, template: TaskTemplate, *, excluding: int | None = None
+    session: Session, template: TaskTemplate, *, excluding: UUID | None = None
 ) -> bool:
     query = select(Task.id).where(
         Task.template_id == template.id,
@@ -427,7 +428,7 @@ def _owner_is_open(session: Session, template: TaskTemplate) -> bool:
     return True
 
 
-def _occurrence_and_template(session: Session, task_id: int) -> tuple[Task, TaskTemplate]:
+def _occurrence_and_template(session: Session, task_id: UUID) -> tuple[Task, TaskTemplate]:
     task = session.get(Task, task_id)
     if task is None:
         raise NotFoundError(f"Task {task_id} not found")

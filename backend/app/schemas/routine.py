@@ -1,5 +1,6 @@
 from datetime import date, time
 from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -29,10 +30,10 @@ class ScheduleRead(BaseModel):
 
 
 class RoutineStepRead(BaseModel):
-    id: int
-    routine_id: int
-    life_area_id: int
-    project_id: int | None
+    id: UUID
+    routine_id: UUID
+    life_area_id: UUID
+    project_id: UUID | None
     title: str
     notes: str | None
     starts_on: date
@@ -46,7 +47,7 @@ class RoutineStepRead(BaseModel):
 
 
 class RoutineRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     notes: str | None
     start_time: time | None = None
@@ -67,8 +68,8 @@ class NewRoutineStep(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Title
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class RoutineCreate(BaseModel):
@@ -99,7 +100,7 @@ class RoutineReorder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    routine_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    routine_ids: Annotated[list[UUID], Field(min_length=1, max_length=500)]
 
 
 class RoutineUpdate(BaseModel):
@@ -138,8 +139,8 @@ class RoutineStepCreate(BaseModel):
 
     title: Title
     notes: Notes | None = None
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
     starts_on: date | None = None
 
 
@@ -159,8 +160,8 @@ class RoutineStepMove(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class RoutineLogSet(BaseModel):
@@ -172,14 +173,14 @@ class RoutineLogSet(BaseModel):
 class RoutineStepDay(BaseModel):
     """A step due on a given day, and how it went."""
 
-    step_id: int
-    routine_id: int
+    step_id: UUID
+    routine_id: UUID
     routine_title: str
     routine_start_time: time | None = None
     routine_end_time: time | None = None
     title: str
-    life_area_id: int
-    project_id: int | None
+    life_area_id: UUID
+    project_id: UUID | None
     day: date
     status: DayStatus
 
@@ -229,7 +230,7 @@ class RoutineStepChange(BaseModel):
 class MetricRef(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     title: str
 
 
@@ -245,10 +246,10 @@ class StepDayState(BaseModel):
 
 
 class StepHistoryRead(BaseModel):
-    id: int
+    id: UUID
     title: str
-    life_area_id: int
-    project_id: int | None
+    life_area_id: UUID
+    project_id: UUID | None
     # The first due day from today on (today when it is due); None while paused.
     next_due: date | None
     paused_since: date | None
@@ -256,7 +257,7 @@ class StepHistoryRead(BaseModel):
 
 
 class RoutineHistoryRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     # The schedule in force today.
     rrule: str
@@ -346,10 +347,10 @@ class RoutinePageRead(BaseModel):
 
 
 class OverviewStepRead(BaseModel):
-    id: int
+    id: UUID
     title: str
-    life_area_id: int
-    project_id: int | None
+    life_area_id: UUID
+    project_id: UUID | None
     days: list[StepDayState]
 
 
@@ -357,7 +358,7 @@ class OverviewRoutineRead(BaseModel):
     """One routine in the Routines overview: its totals over the period, today's due steps
     (skipped ones left out) and how many are done, and each active step's days."""
 
-    id: int
+    id: UUID
     title: str
     # The schedule in force today, and the day it began.
     rrule: str
@@ -373,15 +374,15 @@ class LongestRunRead(BaseModel):
     """The longest current run across routines (at the period's end, or today)."""
 
     length: int
-    routine_id: int
+    routine_id: UUID
     routine_title: str
 
 
 class OverviewStepRef(BaseModel):
-    step_id: int
+    step_id: UUID
     title: str
-    life_area_id: int
-    routine_id: int
+    life_area_id: UUID
+    routine_id: UUID
     routine_title: str
 
 

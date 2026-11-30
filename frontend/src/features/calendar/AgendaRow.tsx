@@ -25,7 +25,7 @@ export type RowContext = {
   today: string;
   colorOf: ColorOf;
   projects: readonly ProjectRead[];
-  areaName: (lifeAreaId: number | null) => string | null;
+  areaName: (lifeAreaId: string | null) => string | null;
   onRoutine: (routine: RoutineDay, anchor: HTMLElement) => void;
 };
 

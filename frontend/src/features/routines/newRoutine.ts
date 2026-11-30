@@ -14,7 +14,7 @@ export function newRoutineMissing(title: string, steps: readonly StepDraft[]): s
 }
 
 /** The routine ids in their new order after dragging one onto another's place. */
-export function moveRoutine(ids: readonly number[], from: number, to: number): number[] {
+export function moveRoutine(ids: readonly string[], from: string, to: string): string[] {
   const order = ids.filter((id) => id !== from);
   const at = order.indexOf(to);
   if (at === -1 || !ids.includes(from)) return [...ids];

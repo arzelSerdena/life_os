@@ -14,14 +14,14 @@ const WEEK = [
 ];
 
 function step(
-  id: number,
+  id: string,
   states: StepDayState["state"][],
   fields: Partial<StepHistoryRead> = {},
 ): StepHistoryRead {
   return {
     id,
     title: `Step ${id}`,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     next_due: TODAY,
     paused_since: null,
@@ -31,13 +31,13 @@ function step(
 }
 
 function routine(steps: StepHistoryRead[], fields: Partial<RoutineHistoryRead> = {}) {
-  return { id: 1, title: "Evening", rrule: "FREQ=DAILY", paused_since: null, steps, ...fields };
+  return { id: "1", title: "Evening", rrule: "FREQ=DAILY", paused_since: null, steps, ...fields };
 }
 
 describe("stepView", () => {
   it("counts done days out of due days, skipped ones included", () => {
     const view = stepView(
-      step(1, ["done", "missed", "done", "skipped", "done", "done", "todo"]),
+      step("1", ["done", "missed", "done", "skipped", "done", "done", "todo"]),
       TODAY,
     );
     expect(view).toMatchObject({ doneCount: 4, dueCount: 7, dueToday: true, done: false });
@@ -46,7 +46,7 @@ describe("stepView", () => {
 
   it("leaves out days the step wasn't due, and shows the next due day", () => {
     const view = stepView(
-      step(1, ["done", "not_due", "not_due", "not_due", "not_due", "not_due", "not_due"], {
+      step("1", ["done", "not_due", "not_due", "not_due", "not_due", "not_due", "not_due"], {
         next_due: "2026-11-22",
       }),
       TODAY,
@@ -57,7 +57,7 @@ describe("stepView", () => {
 
   it("shows no next day while paused", () => {
     const view = stepView(
-      step(1, ["done", "done", "paused", "paused", "paused", "paused", "paused"], {
+      step("1", ["done", "done", "paused", "paused", "paused", "paused", "paused"], {
         next_due: null,
       }),
       TODAY,
@@ -70,9 +70,9 @@ describe("routineColumn", () => {
   it("counts today's done steps out of those due today", () => {
     const column = routineColumn(
       routine([
-        step(1, ["done", "done", "done", "done", "done", "done", "done"]),
-        step(2, ["done", "done", "done", "done", "done", "done", "todo"]),
-        step(3, ["none", "none", "none", "none", "none", "none", "not_due"]),
+        step("1", ["done", "done", "done", "done", "done", "done", "done"]),
+        step("2", ["done", "done", "done", "done", "done", "done", "todo"]),
+        step("3", ["none", "none", "none", "none", "none", "none", "not_due"]),
       ]),
       TODAY,
     );

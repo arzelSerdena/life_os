@@ -6,7 +6,7 @@ import { chipClass, PickerRow, PickerSeparator, PopoverChip } from "../pickers/c
 import { useTimeFormat } from "../tasks/format";
 import { formatMinutes, formatTimeRange } from "./blocks";
 
-export type Length = { duration_preset_id: number | null; duration_minutes: number | null };
+export type Length = { duration_preset_id: string | null; duration_minutes: number | null };
 
 /**
  * The length chip: pick a named duration, type minutes, or go back to the default (the

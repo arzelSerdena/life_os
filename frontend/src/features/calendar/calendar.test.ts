@@ -37,9 +37,9 @@ function day(date: string, overrides: Partial<DayRead> = {}): DayRead {
 
 function event(overrides: Partial<OccurrenceRead>): OccurrenceRead {
   return {
-    event_id: 1,
+    event_id: "1",
     occurrence_date: TODAY,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     title: "Brunch",
     notes: null,
@@ -58,11 +58,11 @@ function event(overrides: Partial<OccurrenceRead>): OccurrenceRead {
 
 function step(overrides: Partial<RoutineStepDay>): RoutineStepDay {
   return {
-    step_id: 1,
-    routine_id: 1,
+    step_id: "1",
+    routine_id: "1",
     routine_title: "Evening routine",
     title: "Read",
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     day: TODAY,
     status: "todo",
@@ -72,9 +72,9 @@ function step(overrides: Partial<RoutineStepDay>): RoutineStepDay {
 
 const project = (overrides: Partial<ProjectRead>) =>
   ({
-    id: 1,
+    id: "1",
     title: "Hackathon prep",
-    life_area_id: 1,
+    life_area_id: "1",
     due_date: TODAY,
     ...overrides,
   }) as ProjectRead;
@@ -185,14 +185,14 @@ test("a day lists timed events by time, then routines, project due dates and tas
   const days = [
     day(TODAY, {
       events: [
-        event({ event_id: 2, title: "Dinner", start_time: "18:00:00" }),
-        event({ event_id: 1, title: "Brunch", start_time: "11:00:00" }),
+        event({ event_id: "2", title: "Dinner", start_time: "18:00:00" }),
+        event({ event_id: "1", title: "Brunch", start_time: "11:00:00" }),
       ],
       routine_steps: [step({})],
       tasks: [
-        task({ id: 3, title: "Done", status: "done", scheduled_date: TODAY }),
-        task({ id: 2, title: "Second", sort_order: 1, scheduled_date: TODAY }),
-        task({ id: 1, title: "First", sort_order: 0, scheduled_date: TODAY }),
+        task({ id: "3", title: "Done", status: "done", scheduled_date: TODAY }),
+        task({ id: "2", title: "Second", sort_order: 1, scheduled_date: TODAY }),
+        task({ id: "1", title: "First", sort_order: 0, scheduled_date: TODAY }),
       ],
     }),
   ];
@@ -228,17 +228,17 @@ test("an event over several days is one entry, though every day it covers lists 
 test("the sidebar's filters hide areas, priorities and kinds", () => {
   const days = [
     day(TODAY, {
-      events: [event({ life_area_id: 2 })],
-      routine_steps: [step({ life_area_id: 1 })],
+      events: [event({ life_area_id: "2" })],
+      routine_steps: [step({ life_area_id: "1" })],
       tasks: [
-        task({ id: 1, life_area_id: 1, priority: "high", scheduled_date: TODAY }),
-        task({ id: 2, life_area_id: null, priority: "none", scheduled_date: TODAY }),
-        task({ id: 3, life_area_id: 1, status: "cancelled", scheduled_date: TODAY }),
+        task({ id: "1", life_area_id: "1", priority: "high", scheduled_date: TODAY }),
+        task({ id: "2", life_area_id: null, priority: "none", scheduled_date: TODAY }),
+        task({ id: "3", life_area_id: "1", status: "cancelled", scheduled_date: TODAY }),
       ],
     }),
   ];
 
-  expect(keys(buildEntries(days, [], filters({ hiddenAreas: [2, "none"] })))).toEqual([
+  expect(keys(buildEntries(days, [], filters({ hiddenAreas: ["2", "none"] })))).toEqual([
     `routine:1:${TODAY}`,
     "task:1",
   ]);
@@ -258,7 +258,12 @@ test("the sidebar's filters hide areas, priorities and kinds", () => {
 
 test("weekends off hide weekend days' entries, but not a bar that crosses them", () => {
   const sunday = "2026-11-15";
-  const bar = event({ event_id: 2, start_date: "2026-11-13", end_date: sunday, start_time: null });
+  const bar = event({
+    event_id: "2",
+    start_date: "2026-11-13",
+    end_date: sunday,
+    start_time: null,
+  });
   const days = [
     day(sunday, {
       events: [bar, event({ start_date: sunday, end_date: sunday })],
@@ -273,13 +278,15 @@ test("weekends off hide weekend days' entries, but not a bar that crosses them",
 
 test("Month's routine ring counts every step due that day", () => {
   const days = [
-    day(TODAY, { routine_steps: [step({ status: "done" }), step({ step_id: 2, routine_id: 2 })] }),
+    day(TODAY, {
+      routine_steps: [step({ status: "done" }), step({ step_id: "2", routine_id: "2" })],
+    }),
   ];
 
   const ring = routineTotals(days, filters()).get(TODAY);
 
   expect(ring).toMatchObject({ done: 1, total: 2 });
-  expect(ring?.routines.map((routine) => routine.routineId)).toEqual([1, 2]);
+  expect(ring?.routines.map((routine) => routine.routineId)).toEqual(["1", "2"]);
   expect(routineTotals(days, filters({}, { routines: false })).size).toBe(0);
 });
 
@@ -309,12 +316,17 @@ test("the agenda lists each day's entries, bars first, a bar from before on the 
   const days = [
     day("2026-11-13", {
       events: [
-        event({ event_id: 9, start_date: "2026-11-05", end_date: "2026-11-13", start_time: null }),
+        event({
+          event_id: "9",
+          start_date: "2026-11-05",
+          end_date: "2026-11-13",
+          start_time: null,
+        }),
       ],
     }),
     day(TODAY, {
-      tasks: [task({ id: 1, scheduled_date: TODAY })],
-      events: [event({ event_id: 2, start_time: null })],
+      tasks: [task({ id: "1", scheduled_date: TODAY })],
+      events: [event({ event_id: "2", start_time: null })],
     }),
   ];
 
@@ -343,14 +355,14 @@ test("filters count as hiding something unless only Cancelled or Weekends change
 
 test("the Inbox panel lists open tasks with no scheduled date, or no due date, oldest first", () => {
   const tasks = [
-    task({ id: 1, created_at: "2026-11-02T00:00:00Z", due_date: TODAY }),
-    task({ id: 2, created_at: "2026-11-01T00:00:00Z", scheduled_date: TODAY }),
-    task({ id: 3, created_at: "2026-11-03T00:00:00Z" }),
-    task({ id: 4, status: "done" }),
+    task({ id: "1", created_at: "2026-11-02T00:00:00Z", due_date: TODAY }),
+    task({ id: "2", created_at: "2026-11-01T00:00:00Z", scheduled_date: TODAY }),
+    task({ id: "3", created_at: "2026-11-03T00:00:00Z" }),
+    task({ id: "4", status: "done" }),
   ];
 
-  expect(inboxPanelTasks(tasks, "scheduled").map((item) => item.id)).toEqual([1, 3]);
-  expect(inboxPanelTasks(tasks, "due").map((item) => item.id)).toEqual([2, 3]);
+  expect(inboxPanelTasks(tasks, "scheduled").map((item) => item.id)).toEqual(["1", "3"]);
+  expect(inboxPanelTasks(tasks, "due").map((item) => item.id)).toEqual(["2", "3"]);
 });
 
 // ---------------------------------------------------------------- moving things
@@ -360,13 +372,13 @@ test("open tasks and events can be dragged; cancelled events and routines can't"
     [
       day(TODAY, {
         tasks: [
-          task({ id: 1, scheduled_date: TODAY }),
-          task({ id: 2, status: "done", scheduled_date: TODAY }),
+          task({ id: "1", scheduled_date: TODAY }),
+          task({ id: "2", status: "done", scheduled_date: TODAY }),
         ],
         events: [
-          event({ event_id: 1 }),
-          event({ event_id: 2, is_repeating: true }),
-          event({ event_id: 3, is_cancelled: true }),
+          event({ event_id: "1" }),
+          event({ event_id: "2", is_repeating: true }),
+          event({ event_id: "3", is_cancelled: true }),
         ],
         routine_steps: [step({})],
       }),
@@ -399,7 +411,7 @@ test("a dragged event keeps its length; a one-day event keeps no end date", () =
 
 test("a move shows at once: the task on its new day, the event on every day it covers", () => {
   const brunch = event({});
-  const todo = task({ id: 5, scheduled_date: TODAY });
+  const todo = task({ id: "5", scheduled_date: TODAY });
   const days = [
     day(TODAY, { tasks: [todo], events: [brunch] }),
     day("2026-11-15"),
@@ -426,8 +438,8 @@ test("a span in the toast: one day, a run inside a month, or across months", () 
 
 function blockDay(overrides: Partial<BlockDayRead> = {}): BlockDayRead {
   return {
-    schedule_id: 3,
-    block_template_id: 2,
+    schedule_id: "3",
+    block_template_id: "2",
     title: "Deep work",
     day: TODAY,
     instance_id: null,
@@ -447,13 +459,13 @@ function blockDay(overrides: Partial<BlockDayRead> = {}): BlockDayRead {
 }
 
 test("a block is one entry, and its tasks show inside it rather than on their own", () => {
-  const inside = task({ id: 5, scheduled_date: TODAY });
-  const outside = task({ id: 6, scheduled_date: TODAY });
+  const inside = task({ id: "5", scheduled_date: TODAY });
+  const outside = task({ id: "6", scheduled_date: TODAY });
   const block = blockDay({
     items: [
       {
         position: 0,
-        id: 1,
+        id: "1",
         template_item_id: null,
         group: null,
         kind: "task_slot",

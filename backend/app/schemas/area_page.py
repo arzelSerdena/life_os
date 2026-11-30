@@ -1,5 +1,6 @@
 import datetime as dt
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -19,7 +20,7 @@ class AreaProjectRead(BaseModel):
     """An active project, or one finished in the period. start is its start date, or the
     day it was created if it has none."""
 
-    id: int
+    id: UUID
     title: str
     status: ProjectStatus
     start: dt.date
@@ -30,14 +31,14 @@ class AreaProjectRead(BaseModel):
 
 
 class StepRowRead(BaseModel):
-    step_id: int
+    step_id: UUID
     title: str
-    project_id: int | None
+    project_id: UUID | None
     days: list[StepDayStatus]  # one per day of the range
 
 
 class RoutineGroupRead(BaseModel):
-    routine_id: int
+    routine_id: UUID
     title: str
     rrule: str
     total_steps: int
@@ -45,7 +46,7 @@ class RoutineGroupRead(BaseModel):
 
 
 class DeadlineRead(BaseModel):
-    metric_id: int
+    metric_id: UUID
     title: str
     day: dt.date
     target_value: float

@@ -4,6 +4,7 @@ import type {
   FinishedProjectRead,
   LifeAreaRead,
 } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 import { plural, shortDate } from "../life-areas/overview/format";
 import { describeRepeat, parseRRule } from "../pickers/repeat";
 
@@ -94,7 +95,7 @@ export function projectGroup(project: FinishedProjectRead): ProjectGroupKey {
  * (the API's order); empty groups are left out. */
 export function groupProjects(
   projects: readonly FinishedProjectRead[],
-  hiddenAreas: readonly number[],
+  hiddenAreas: readonly string[],
 ): { key: ProjectGroupKey; label: string; projects: FinishedProjectRead[] }[] {
   const shown = projects.filter((project) => !hiddenAreas.includes(project.life_area_id));
   return PROJECT_GROUPS.map((group) => ({
@@ -110,7 +111,7 @@ export function filterAreas(
   lifeAreas: readonly LifeAreaRead[],
 ): { area: LifeAreaRead; count: number }[] {
   return [...lifeAreas]
-    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+    .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id))
     .map((area) => ({
       area,
       count: projects.filter((project) => project.life_area_id === area.id).length,

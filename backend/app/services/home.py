@@ -5,6 +5,7 @@ stored (docs/DOMAIN.md, section 8)."""
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -234,11 +235,11 @@ def _routines(session: Session, today: date) -> list[HomeRoutine]:
     """Each routine with steps due today, with every due step's status, streak and the
     metric it feeds."""
     due = routines.steps_for_day(session, today)
-    fed: dict[int, Metric] = {}
+    fed: dict[UUID, Metric] = {}
     for metric in routines.metrics_using(session, [item.step.id for item in due]):
         if metric.archived_at is None and metric.routine_step_id is not None:
             fed.setdefault(metric.routine_step_id, metric)
-    groups: dict[int, HomeRoutine] = {}
+    groups: dict[UUID, HomeRoutine] = {}
     for item in due:
         group = groups.setdefault(item.routine.id, HomeRoutine(item.routine, []))
         streak = routines.streaks(item.routine, item.step).current

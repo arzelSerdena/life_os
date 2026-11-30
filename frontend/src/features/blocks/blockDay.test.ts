@@ -26,8 +26,8 @@ function item(overrides: Partial<BlockDayItemRead> = {}): BlockDayItemRead {
 
 function block(items: BlockDayItemRead[], overrides: Partial<BlockDayRead> = {}): BlockDayRead {
   return {
-    schedule_id: 1,
-    block_template_id: 1,
+    schedule_id: "1",
+    block_template_id: "1",
     title: "Learning block",
     day: "2026-11-18",
     instance_id: null,
@@ -46,16 +46,16 @@ function block(items: BlockDayItemRead[], overrides: Partial<BlockDayRead> = {})
   };
 }
 
-const task = (id: number) => ({ id, title: `Task ${id}` }) as TaskRead;
-const event = { event_id: 4, occurrence_date: "2026-11-18" } as BlockDayItemRead["event"];
+const task = (id: string) => ({ id, title: `Task ${id}` }) as TaskRead;
+const event = { event_id: "4", occurrence_date: "2026-11-18" } as BlockDayItemRead["event"];
 
 describe("blockMembers", () => {
   it("collects the tasks and event occurrences inside blocks, not cancelled ones", () => {
     const members = blockMembers([
-      block([item({ kind: "task_slot", task: task(7) }), item({ kind: "event", event })]),
-      block([item({ kind: "task", task: task(8) })], { is_cancelled: true }),
+      block([item({ kind: "task_slot", task: task("7") }), item({ kind: "event", event })]),
+      block([item({ kind: "task", task: task("8") })], { is_cancelled: true }),
     ]);
-    expect([...members.tasks]).toEqual([7]);
+    expect([...members.tasks]).toEqual(["7"]);
     expect([...members.events]).toEqual(["4:2026-11-18"]);
   });
 });
@@ -64,13 +64,13 @@ describe("daysOutsideBlocks", () => {
   it("takes a block's tasks and events out of the day lists", () => {
     const day = {
       day: "2026-11-18",
-      tasks: [task(7), task(9)],
+      tasks: [task("7"), task("9")],
       events: [event],
       routine_steps: [],
-      blocks: [block([item({ kind: "task", task: task(7) }), item({ kind: "event", event })])],
+      blocks: [block([item({ kind: "task", task: task("7") }), item({ kind: "event", event })])],
     } as unknown as DayRead;
     const [shown] = daysOutsideBlocks([day]);
-    expect(shown.tasks.map((t) => t.id)).toEqual([9]);
+    expect(shown.tasks.map((t) => t.id)).toEqual(["9"]);
     expect(shown.events).toEqual([]);
   });
 });
@@ -94,7 +94,7 @@ describe("groupItems", () => {
 describe("isEmptySlot", () => {
   it("is a slot with nothing in it that didn't roll over", () => {
     expect(isEmptySlot(item({ kind: "task_slot" }))).toBe(true);
-    expect(isEmptySlot(item({ kind: "task_slot", task: task(1) }))).toBe(false);
+    expect(isEmptySlot(item({ kind: "task_slot", task: task("1") }))).toBe(false);
     expect(isEmptySlot(item({ kind: "task_slot", rolled_out: true }))).toBe(false);
     expect(isEmptySlot(item())).toBe(false);
   });

@@ -12,6 +12,7 @@ import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
 import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
+import { compareIds } from "../../ids";
 import { today as localToday } from "../../period";
 import { useNewTask } from "../../stores/newTaskStore";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
@@ -129,7 +130,7 @@ export function NewTaskModal({
 
   const project = projects.find((p) => p.id === values.projectId);
   const sections = [...(project?.sections ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order || a.id - b.id,
+    (a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id),
   );
   const section = sections.find((s) => s.id === values.sectionId);
   const anchor = repeatAnchor(values, today);
@@ -212,7 +213,7 @@ export function NewTaskModal({
                         { id: "none", label: "No section" },
                         ...sections.map((s) => ({ id: String(s.id), label: s.title })),
                       ]}
-                      onChange={(id) => set({ sectionId: id === "none" ? null : Number(id) })}
+                      onChange={(id) => set({ sectionId: id === "none" ? null : String(id) })}
                     >
                       {section?.title ?? "Section"}
                     </MenuChip>

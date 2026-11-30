@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,7 +32,7 @@ def _template(client: TestClient, **fields: Any) -> dict[str, Any]:
     return response.json()
 
 
-def _occurrences(session: Session, template_id: int) -> list[Task]:
+def _occurrences(session: Session, template_id: UUID) -> list[Task]:
     session.expire_all()
     return list(
         session.scalars(
@@ -40,7 +41,7 @@ def _occurrences(session: Session, template_id: int) -> list[Task]:
     )
 
 
-def _dates(session: Session, template_id: int) -> list[str]:
+def _dates(session: Session, template_id: UUID) -> list[str]:
     return [str(task.occurrence_date) for task in _occurrences(session, template_id)]
 
 

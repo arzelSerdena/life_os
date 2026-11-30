@@ -125,18 +125,18 @@ export function ProjectBoard({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
   const [deletingSection, setDeletingSection] = useState<{
-    id: number;
+    id: string;
     title: string;
     count: number;
   } | null>(null);
   const [sectionMenu, setSectionMenu] = useState<{
-    id: number;
+    id: string;
     title: string;
     count: number;
     x: number;
     y: number;
   } | null>(null);
-  const [renamingSectionId, setRenamingSectionId] = useState<number | null>(null);
+  const [renamingSectionId, setRenamingSectionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sectionMenu) return;
@@ -206,7 +206,7 @@ export function ProjectBoard({
       (column.marker.kind === "priority"
         ? !filters.hiddenPriorities.includes(column.marker.priority)
         : !filters.hiddenSections.includes(
-            column.key === "no-section" ? "none" : Number(column.key.slice("section-".length)),
+            column.key === "no-section" ? "none" : column.key.slice("section-".length),
           )) &&
       (filters.show.emptyColumns || column.subgroups.some((s) => s.tasks.length > 0)),
   );
@@ -248,7 +248,7 @@ export function ProjectBoard({
       const newIndex = keys.indexOf(String(over.id));
       if (oldIndex !== -1 && newIndex !== -1) {
         const reorderedIds = arrayMove(sectionCols, oldIndex, newIndex).map((c) =>
-          Number(c.key.slice("section-".length)),
+          c.key.slice("section-".length),
         );
         void reorderSections
           .mutateAsync({ path: { project_id: project.id }, body: { section_ids: reorderedIds } })
@@ -283,7 +283,7 @@ export function ProjectBoard({
       const openTasks = entryTasks(groupByBlock(shown)).filter((t) => t.status === "todo");
       const ids = openTasks.map((t) => t.id);
       const oldIndex = ids.indexOf(ended.task.id);
-      const newIndex = ids.indexOf(Number(overId.slice("task:".length)));
+      const newIndex = ids.indexOf(overId.slice("task:".length));
       if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
       const reordered = arrayMove(openTasks, oldIndex, newIndex).map((t) => t.id);
       const key = listTasksQueryKey({ query });
@@ -399,9 +399,7 @@ export function ProjectBoard({
                     : 0;
                 const isEditableSection =
                   group === "section" && canAdd && column.key.startsWith("section-");
-                const sectionId = isEditableSection
-                  ? Number(column.key.slice("section-".length))
-                  : null;
+                const sectionId = isEditableSection ? column.key.slice("section-".length) : null;
                 return (
                   <BoardColumn
                     key={column.key}

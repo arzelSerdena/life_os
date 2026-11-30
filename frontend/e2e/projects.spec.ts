@@ -46,7 +46,7 @@ test("New project creates the project and opens it", async ({ page, request }) =
 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/\/projects\/\d+$/);
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   await expect(
     page.getByRole("navigation", { name: "Areas & Projects" }).getByRole("link", { name: title }),
   ).toBeVisible();

@@ -14,7 +14,7 @@ import {
 
 const TODAY = "2026-11-16";
 const base = (changes: Partial<NewEventValues> = {}): NewEventValues => ({
-  ...initialValues({ lifeAreaId: 3 }, TODAY, { hours: 9, minutes: 20 }),
+  ...initialValues({ lifeAreaId: "3" }, TODAY, { hours: 9, minutes: 20 }),
   title: "Coffee with Mia",
   ...changes,
 });
@@ -120,7 +120,7 @@ describe("createEventRequest", () => {
   it("sends a timed one-day event with no end date", () => {
     expect(createEventRequest(base({ location: "  Blue Bottle " }))).toEqual({
       title: "Coffee with Mia",
-      life_area_id: 3,
+      life_area_id: "3",
       start_date: TODAY,
       end_date: null,
       start_time: "10:00:00",
@@ -133,10 +133,10 @@ describe("createEventRequest", () => {
 
   it("sends an all-day event over several days with no times, and a project alone", () => {
     const body = createEventRequest(
-      base({ allDay: true, endDate: "2026-11-18", lifeAreaId: 3, projectId: 7 }),
+      base({ allDay: true, endDate: "2026-11-18", lifeAreaId: "3", projectId: "7" }),
     );
     expect(body).toMatchObject({
-      project_id: 7,
+      project_id: "7",
       start_date: TODAY,
       end_date: "2026-11-18",
       start_time: null,

@@ -189,7 +189,7 @@ function HomeGrid({
     handle.addEventListener("pointercancel", stop);
   };
 
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     areas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const context: RowContext = {
     today: home.today,

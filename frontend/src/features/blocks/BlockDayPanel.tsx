@@ -34,7 +34,7 @@ import { formatMinutes } from "./blocks";
  * derived end, the items to check off and fill, and cancelling the day. The items of every
  * day are edited in Plan › Blocks.
  */
-export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: string }) {
+export function BlockDayPanel({ scheduleId, day }: { scheduleId: string; day: string }) {
   const navigate = useNavigate();
   const close = useDetailPanel((state) => state.close);
   const showToast = useChangeToast((state) => state.show);
@@ -59,7 +59,7 @@ export function BlockDayPanel({ scheduleId, day }: { scheduleId: number; day: st
     );
   }
   const path = { schedule_id: scheduleId, day };
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const start = block.start_time_override ?? block.schedule_start_time;
   const shifted = block.start_time_override !== null;

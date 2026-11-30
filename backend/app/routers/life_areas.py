@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, status
 
@@ -55,14 +56,14 @@ def reorder_life_areas(session: SessionDep, data: LifeAreaReorder) -> Sequence[L
 
 
 @router.get("/{life_area_id}", response_model=LifeAreaRead, responses=NOT_FOUND)
-def get_life_area(session: SessionDep, life_area_id: int) -> LifeArea:
+def get_life_area(session: SessionDep, life_area_id: UUID) -> LifeArea:
     return service.get_life_area(session, life_area_id)
 
 
 @router.get("/{life_area_id}/page", responses=NOT_FOUND)
 def get_area_page(
     session: SessionDep,
-    life_area_id: int,
+    life_area_id: UUID,
     period: OverviewPeriod = "quarter",
     date: date | None = None,
 ) -> AreaPageRead:
@@ -73,19 +74,19 @@ def get_area_page(
 
 
 @router.patch("/{life_area_id}", response_model=LifeAreaRead, responses=NOT_FOUND)
-def update_life_area(session: SessionDep, life_area_id: int, data: LifeAreaUpdate) -> LifeArea:
+def update_life_area(session: SessionDep, life_area_id: UUID, data: LifeAreaUpdate) -> LifeArea:
     return service.update_life_area(session, life_area_id, data)
 
 
 @router.get("/{life_area_id}/archive/preview", responses=NOT_FOUND)
-def preview_life_area_archive(session: SessionDep, life_area_id: int) -> ConfirmPreview:
+def preview_life_area_archive(session: SessionDep, life_area_id: UUID) -> ConfirmPreview:
     """What archiving the area would archive with it, to confirm first."""
     plan = cascades.plan_area_archive(session, life_area_id)
     return ConfirmPreview(groups=previews.cascade(session, plan))
 
 
 @router.post("/{life_area_id}/archive", responses=NOT_FOUND)
-def archive_life_area(session: SessionDep, life_area_id: int) -> LifeAreaChange:
+def archive_life_area(session: SessionDep, life_area_id: UUID) -> LifeAreaChange:
     """Archive the area and everything in it, as one change that undo restores."""
     result = cascades.archive_area(session, life_area_id)
     return LifeAreaChange(
@@ -94,7 +95,7 @@ def archive_life_area(session: SessionDep, life_area_id: int) -> LifeAreaChange:
 
 
 @router.post("/{life_area_id}/unarchive", responses=NOT_FOUND)
-def unarchive_life_area(session: SessionDep, life_area_id: int) -> LifeAreaChange:
+def unarchive_life_area(session: SessionDep, life_area_id: UUID) -> LifeAreaChange:
     """Restore the area and the items its last archive took with it."""
     result = cascades.restore_area(session, life_area_id)
     return LifeAreaChange(
@@ -107,5 +108,5 @@ def unarchive_life_area(session: SessionDep, life_area_id: int) -> LifeAreaChang
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_life_area(session: SessionDep, life_area_id: int) -> None:
+def delete_life_area(session: SessionDep, life_area_id: UUID) -> None:
     service.delete_life_area(session, life_area_id)

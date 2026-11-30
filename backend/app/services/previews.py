@@ -5,6 +5,7 @@ what the change does. Delete previews read what a hard delete removes and what i
 """
 
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -57,10 +58,10 @@ class _Rows:
     def __init__(self, session: Session) -> None:
         self.session = session
         self.today = clock.today()
-        self._areas: dict[int, LifeArea] | None = None
-        self._projects: dict[int, Project] = {}
+        self._areas: dict[UUID, LifeArea] | None = None
+        self._projects: dict[UUID, Project] = {}
 
-    def color(self, life_area_id: int | None) -> str | None:
+    def color(self, life_area_id: UUID | None) -> str | None:
         if life_area_id is None:
             return None
         if self._areas is None:
@@ -68,7 +69,7 @@ class _Rows:
         area = self._areas.get(life_area_id)
         return None if area is None else area.color
 
-    def owner_name(self, life_area_id: int | None, project_id: int | None) -> str | None:
+    def owner_name(self, life_area_id: UUID | None, project_id: UUID | None) -> str | None:
         if project_id is not None:
             if project_id not in self._projects:
                 project = self.session.get(Project, project_id)
@@ -77,7 +78,7 @@ class _Rows:
             if project_id in self._projects:
                 return self._projects[project_id].title
         self.color(life_area_id)  # loads the areas
-        area = (self._areas or {}).get(life_area_id or -1)
+        area = (self._areas or {}).get(life_area_id) if life_area_id is not None else None
         return None if area is None else area.title
 
     def task(self, task: Task) -> PreviewRow:
@@ -156,7 +157,7 @@ def _groups(groups: dict[GroupEffect, list[PreviewRow]]) -> list[PreviewGroup]:
     ]
 
 
-def _task_order(task: Task) -> tuple[bool, bool, date, int]:
+def _task_order(task: Task) -> tuple[bool, bool, date, UUID]:
     """Open tasks first, by day (undated last), then done and cancelled ones."""
     placement = task.placement_date
     return (task.status != "todo", placement is None, placement or date.max, task.id)
@@ -172,19 +173,19 @@ def cascade(session: Session, plan: Plan) -> list[PreviewGroup]:
     projects = {
         effect.item.id: effect.item for effect in plan.effects if isinstance(effect.item, Project)
     }
-    inside: dict[int, list[object]] = {project_id: [] for project_id in projects}
+    inside: dict[UUID, list[object]] = {project_id: [] for project_id in projects}
     listed: dict[GroupEffect, list[object]] = {}
-    effects: dict[int, str] = {}
+    effects: dict[int, str] = {}  # by Python object id
     for effect in plan.effects:
         item = effect.item
         project_id = getattr(item, "project_id", None)
-        if project_id in inside and not isinstance(item, Project):
+        if project_id is not None and project_id in inside and not isinstance(item, Project):
             inside[project_id].append(item)
             continue
         listed.setdefault(EFFECT_GROUPS[effect.effect], []).append(item)
         effects[id(item)] = effect.effect
 
-    def order(item: object) -> tuple[int, tuple[bool, bool, date, int] | int]:
+    def order(item: object) -> tuple[int, tuple[bool, bool, date, UUID] | int]:
         rank = KIND_ORDER[type(item)]  # type: ignore[index]
         return (rank, _task_order(item) if isinstance(item, Task) else item.id)  # type: ignore[attr-defined]
 
@@ -315,7 +316,7 @@ def step_delete(session: Session, step: RoutineStep) -> RoutineDeletePreview:
     )
 
 
-def _metric_refs(session: Session, step_ids: list[int]) -> list[MetricRef]:
+def _metric_refs(session: Session, step_ids: list[UUID]) -> list[MetricRef]:
     return [
         MetricRef(id=metric.id, title=metric.title) for metric in metrics_using(session, step_ids)
     ]

@@ -29,7 +29,7 @@ export function RoutinesPage() {
   const { data, error: tasksError } = useTasksContext();
   const history = useQuery(getRoutinesHistoryOptions());
   const error = tasksError ?? history.error;
-  const colorOf = (lifeAreaId: number) =>
+  const colorOf = (lifeAreaId: string) =>
     data?.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const panelOpen = useDetailPanel((state) => state.target !== null);
 
@@ -75,7 +75,7 @@ function RoutineColumnView({
 }: {
   column: RoutineColumn;
   today: string;
-  colorOf: (lifeAreaId: number) => string | null;
+  colorOf: (lifeAreaId: string) => string | null;
 }) {
   const { routine } = column;
   const headingId = `routine-${routine.id}`;
@@ -157,7 +157,7 @@ function StepCard({
 }: {
   view: StepView;
   today: string;
-  routineId: number;
+  routineId: string;
   color: string | null;
 }) {
   const check = useMutation(setRoutineStepDayMutation());

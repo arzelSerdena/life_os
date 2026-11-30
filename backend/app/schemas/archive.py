@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -7,7 +8,7 @@ from app.schemas.project import ProjectStatus
 
 
 class ArchivedAreaRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     color: str | None
     archived_at: UtcDatetime
@@ -22,8 +23,8 @@ class ArchivedAreaRead(BaseModel):
 
 
 class FinishedProjectRead(BaseModel):
-    id: int
-    life_area_id: int
+    id: UUID
+    life_area_id: UUID
     title: str
     status: ProjectStatus
     archived_at: UtcDatetime | None
@@ -36,7 +37,7 @@ class FinishedProjectRead(BaseModel):
 
 
 class ArchivedRoutineRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     archived_at: UtcDatetime
     archived_on: date

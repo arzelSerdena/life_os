@@ -19,7 +19,7 @@ import { blockTarget, groupItems, isEmptySlot } from "./blockDay";
 import { formatMinutes, formatTimeRange, lengthLabel } from "./blocks";
 import { othersLabel } from "./groupByBlock";
 
-export type ColorOf = (lifeAreaId: number | null) => string | null;
+export type ColorOf = (lifeAreaId: string | null) => string | null;
 
 /**
  * A block day's items in order, under their child blocks' titles: steps and tasks with

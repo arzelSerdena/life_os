@@ -22,11 +22,11 @@ const WEEK = ["14", "15", "16", "17", "18", "19", "20"].map((n) => day(`2026-11-
 
 function step(overrides: Partial<RoutineStepDay>): RoutineStepDay {
   return {
-    step_id: 1,
-    routine_id: 1,
+    step_id: "1",
+    routine_id: "1",
     routine_title: "Morning",
     title: "Water",
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     day: TODAY,
     status: "todo",
@@ -36,9 +36,9 @@ function step(overrides: Partial<RoutineStepDay>): RoutineStepDay {
 
 function event(overrides: Partial<OccurrenceRead>): OccurrenceRead {
   return {
-    event_id: 1,
+    event_id: "1",
     occurrence_date: TODAY,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     title: "Brunch",
     notes: null,
@@ -116,19 +116,19 @@ test("a day lists its routines, events in time order and projects due that day",
     item.day === TODAY
       ? day(TODAY, {
           routine_steps: [
-            step({ step_id: 1, status: "done" }),
-            step({ step_id: 2 }),
-            step({ step_id: 3, routine_id: 2, routine_title: "Evening" }),
+            step({ step_id: "1", status: "done" }),
+            step({ step_id: "2" }),
+            step({ step_id: "3", routine_id: "2", routine_title: "Evening" }),
           ],
           events: [
-            event({ event_id: 1, title: "Dinner", start_time: "19:00:00" }),
-            event({ event_id: 2, title: "Trip" }),
-            event({ event_id: 3, title: "Gone", is_cancelled: true }),
+            event({ event_id: "1", title: "Dinner", start_time: "19:00:00" }),
+            event({ event_id: "2", title: "Trip" }),
+            event({ event_id: "3", title: "Gone", is_cancelled: true }),
           ],
         })
       : item,
   );
-  const project = { id: 5, due_date: TODAY } as ProjectRead;
+  const project = { id: "5", due_date: TODAY } as ProjectRead;
 
   const [, today] = buildDayColumns([], days, [project], TODAY);
 

@@ -51,9 +51,9 @@ export function NewMetricModal({
 }: {
   lifeArea: LifeAreaRead;
   /** Opened on a project page: the project owns the metric. */
-  project?: { id: number; title: string };
+  project?: { id: string; title: string };
   /** Opened from a routine step's "Feeds metric": counts that step's days. */
-  stepId?: number;
+  stepId?: string;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -61,7 +61,7 @@ export function NewMetricModal({
   const [source, setSource] = useState<Source>(fedBy ? "routine_step" : "manual");
   const [preset, setPreset] = useState<Preset>(PRESETS[0]);
   const [unit, setUnit] = useState("");
-  const [stepId, setStepId] = useState<number | null>(fedBy ?? null);
+  const [stepId, setStepId] = useState<string | null>(fedBy ?? null);
   const [aggregation, setAggregation] = useState<Aggregation>("sum");
   const [direction, setDirection] = useState<"higher" | "lower">("higher");
   const [current, setCurrent] = useState("");
@@ -259,7 +259,7 @@ export function NewMetricModal({
                         <Dropdown.Popover placement="bottom start" className="min-w-[280px]">
                           <Dropdown.Menu
                             aria-label="Routine step"
-                            onAction={(key) => setStepId(Number(key))}
+                            onAction={(key) => setStepId(String(key))}
                             renderEmptyState={() => (
                               <p className="px-2 py-1.5 type-meta text-(--text-tertiary)">
                                 {routines.isPending ? "Loading…" : "No routine steps yet."}

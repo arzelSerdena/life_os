@@ -13,9 +13,9 @@ export type AboutRead = {
      */
     version: string;
     /**
-     * Database Path
+     * Database
      */
-    database_path: string;
+    database: string;
 };
 
 /**
@@ -46,7 +46,7 @@ export type ArchivedAreaRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -88,7 +88,7 @@ export type ArchivedRoutineRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -199,7 +199,7 @@ export type AreaProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -231,75 +231,6 @@ export type AreaProjectRead = {
 };
 
 /**
- * BackupFailureRead
- */
-export type BackupFailureRead = {
-    /**
-     * At
-     *
-     * Local wall-clock time
-     */
-    at: string;
-    /**
-     * Message
-     */
-    message: string;
-};
-
-/**
- * BackupRead
- *
- * A backup file in the backup folder. `created_at` is the local wall-clock time it was
- * taken, from its file name.
- */
-export type BackupRead = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Size
-     *
-     * Bytes
-     */
-    size: number;
-};
-
-/**
- * BackupsRead
- *
- * The backup folder and what is in it, newest first.
- */
-export type BackupsRead = {
-    /**
-     * Folder
-     */
-    folder: string;
-    /**
-     * Folder Found
-     */
-    folder_found: boolean;
-    /**
-     * Backups
-     */
-    backups: Array<BackupRead>;
-    /**
-     * The last backup that failed, if none has worked since
-     */
-    last_failure: BackupFailureRead | null;
-    /**
-     * Auto Backup Hour
-     *
-     * Automatic backups run daily from this hour
-     */
-    auto_backup_hour: number;
-};
-
-/**
  * BlockAttach
  *
  * Put a task, or an event occurrence, in the block's day: in the empty slot at
@@ -309,11 +240,11 @@ export type BlockAttach = {
     /**
      * Task Id
      */
-    task_id?: number | null;
+    task_id?: string | null;
     /**
      * Event Id
      */
-    event_id?: number | null;
+    event_id?: string | null;
     /**
      * Event Occurrence Date
      */
@@ -352,11 +283,11 @@ export type BlockDayItemRead = {
     /**
      * Id
      */
-    id: number | null;
+    id: string | null;
     /**
      * Template Item Id
      */
-    template_item_id: number | null;
+    template_item_id: string | null;
     /**
      * Group
      */
@@ -431,11 +362,11 @@ export type BlockDayRead = {
     /**
      * Schedule Id
      */
-    schedule_id: number;
+    schedule_id: string;
     /**
      * Block Template Id
      */
-    block_template_id: number;
+    block_template_id: string;
     /**
      * Title
      */
@@ -447,7 +378,7 @@ export type BlockDayRead = {
     /**
      * Instance Id
      */
-    instance_id: number | null;
+    instance_id: string | null;
     /**
      * Start Time
      */
@@ -520,7 +451,7 @@ export type BlockHomeRef = {
     /**
      * Schedule Id
      */
-    schedule_id: number;
+    schedule_id: string;
     /**
      * Day
      */
@@ -542,7 +473,7 @@ export type BlockRef = {
     /**
      * Schedule Id
      */
-    schedule_id: number;
+    schedule_id: string;
     /**
      * Occurrence Date
      */
@@ -586,7 +517,7 @@ export type BlockScheduleCreate = {
     /**
      * Block Template Id
      */
-    block_template_id: number;
+    block_template_id: string;
     /**
      * Starts On
      */
@@ -616,11 +547,11 @@ export type BlockScheduleRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Block Template Id
      */
-    block_template_id: number;
+    block_template_id: string;
     /**
      * Block Template Title
      */
@@ -731,7 +662,7 @@ export type BlockStepCreate = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id?: number | null;
+    duration_preset_id?: string | null;
     /**
      * Default Minutes
      */
@@ -745,7 +676,7 @@ export type BlockStepRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -757,7 +688,7 @@ export type BlockStepRead = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id: number | null;
+    duration_preset_id: string | null;
     /**
      * Default Minutes
      */
@@ -810,7 +741,7 @@ export type BlockStepUpdate = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id?: number | null;
+    duration_preset_id?: string | null;
     /**
      * Default Minutes
      */
@@ -857,19 +788,19 @@ export type BlockTemplateItemCreate = {
     /**
      * Block Step Id
      */
-    block_step_id?: number | null;
+    block_step_id?: string | null;
     /**
      * Child Block Template Id
      */
-    child_block_template_id?: number | null;
+    child_block_template_id?: string | null;
     /**
      * Task Template Id
      */
-    task_template_id?: number | null;
+    task_template_id?: string | null;
     /**
      * Event Id
      */
-    event_id?: number | null;
+    event_id?: string | null;
     /**
      * Slot Label
      */
@@ -877,7 +808,7 @@ export type BlockTemplateItemCreate = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id?: number | null;
+    duration_preset_id?: string | null;
     /**
      * Duration Minutes
      */
@@ -891,11 +822,11 @@ export type BlockTemplateItemRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Block Template Id
      */
-    block_template_id: number;
+    block_template_id: string;
     /**
      * Kind
      */
@@ -903,19 +834,19 @@ export type BlockTemplateItemRead = {
     /**
      * Block Step Id
      */
-    block_step_id: number | null;
+    block_step_id: string | null;
     /**
      * Child Block Template Id
      */
-    child_block_template_id: number | null;
+    child_block_template_id: string | null;
     /**
      * Task Template Id
      */
-    task_template_id: number | null;
+    task_template_id: string | null;
     /**
      * Event Id
      */
-    event_id: number | null;
+    event_id: string | null;
     /**
      * Slot Label
      */
@@ -923,7 +854,7 @@ export type BlockTemplateItemRead = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id: number | null;
+    duration_preset_id: string | null;
     /**
      * Duration Minutes
      */
@@ -969,7 +900,7 @@ export type BlockTemplateItemReorder = {
     /**
      * Item Ids
      */
-    item_ids: Array<number>;
+    item_ids: Array<string>;
 };
 
 /**
@@ -986,7 +917,7 @@ export type BlockTemplateItemUpdate = {
     /**
      * Duration Preset Id
      */
-    duration_preset_id?: number | null;
+    duration_preset_id?: string | null;
     /**
      * Duration Minutes
      */
@@ -1000,7 +931,7 @@ export type BlockTemplateRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -1050,7 +981,7 @@ export type BlockTemplateRef = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -1235,7 +1166,7 @@ export type DeadlineRead = {
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Title
      */
@@ -1290,7 +1221,7 @@ export type DurationPresetRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Name
      */
@@ -1346,7 +1277,7 @@ export type EffortAreaRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Done
      */
@@ -1437,11 +1368,11 @@ export type EntryRead = {
     /**
      * Id
      */
-    id: number | null;
+    id: string | null;
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Date
      */
@@ -1554,11 +1485,11 @@ export type EventCreate = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -1600,11 +1531,11 @@ export type EventMove = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -1614,15 +1545,15 @@ export type EventRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -1754,11 +1685,11 @@ export type FinishedProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -1818,15 +1749,15 @@ export type HomeDeadlineRead = {
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -1872,11 +1803,11 @@ export type HomeProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -1959,7 +1890,7 @@ export type HomeRoutineRead = {
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Title
      */
@@ -1998,7 +1929,7 @@ export type HomeStepRead = {
     /**
      * Step Id
      */
-    step_id: number;
+    step_id: string;
     /**
      * Title
      */
@@ -2006,11 +1937,11 @@ export type HomeStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Status
      */
@@ -2064,7 +1995,7 @@ export type LifeAreaRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -2108,7 +2039,7 @@ export type LifeAreaReorder = {
     /**
      * Life Area Ids
      */
-    life_area_ids: Array<number>;
+    life_area_ids: Array<string>;
 };
 
 /**
@@ -2150,15 +2081,15 @@ export type LogMetricRead = {
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -2218,7 +2149,7 @@ export type LongestRunRead = {
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Routine Title
      */
@@ -2282,7 +2213,7 @@ export type MetricCreate = {
     /**
      * Routine Step Id
      */
-    routine_step_id?: number | null;
+    routine_step_id?: string | null;
     /**
      * Current Value
      */
@@ -2290,11 +2221,11 @@ export type MetricCreate = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -2306,11 +2237,11 @@ export type MetricMove = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -2323,15 +2254,15 @@ export type MetricRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -2355,7 +2286,7 @@ export type MetricRead = {
     /**
      * Routine Step Id
      */
-    routine_step_id: number | null;
+    routine_step_id: string | null;
     /**
      * Aggregation
      */
@@ -2393,7 +2324,7 @@ export type MetricRef = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -2444,7 +2375,7 @@ export type MissedStepRead = {
     /**
      * Step Id
      */
-    step_id: number;
+    step_id: string;
     /**
      * Title
      */
@@ -2452,11 +2383,11 @@ export type MissedStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Routine Title
      */
@@ -2481,11 +2412,11 @@ export type NewRoutineStep = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -2495,7 +2426,7 @@ export type NoNextStepRead = {
     /**
      * Project Id
      */
-    project_id: number;
+    project_id: string;
     /**
      * Open
      */
@@ -2585,7 +2516,7 @@ export type OccurrenceRead = {
     /**
      * Event Id
      */
-    event_id: number;
+    event_id: string;
     /**
      * Occurrence Date
      */
@@ -2593,11 +2524,11 @@ export type OccurrenceRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -2645,16 +2576,6 @@ export type OccurrenceRead = {
 };
 
 /**
- * OpenFolderRequest
- */
-export type OpenFolderRequest = {
-    /**
-     * Folder
-     */
-    folder: 'backups' | 'database';
-};
-
-/**
  * OutcomeRead
  *
  * An area-owned metric over the period.
@@ -2666,11 +2587,11 @@ export type OutcomeRead = {
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -2733,7 +2654,7 @@ export type OutcomeTargetRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Kind
      */
@@ -2767,11 +2688,11 @@ export type OverviewProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -2867,7 +2788,7 @@ export type OverviewRoutineRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -2906,7 +2827,7 @@ export type OverviewStepRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -2914,11 +2835,11 @@ export type OverviewStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Days
      */
@@ -2972,7 +2893,7 @@ export type PickUpRead = {
     /**
      * Step Id
      */
-    step_id: number;
+    step_id: string;
     /**
      * Title
      */
@@ -2980,11 +2901,11 @@ export type PickUpRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Routine Title
      */
@@ -3040,7 +2961,7 @@ export type PreviewRow = {
     /**
      * Id
      */
-    id?: number | null;
+    id?: string | null;
     /**
      * Title
      */
@@ -3117,11 +3038,11 @@ export type ProjectCreate = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Parent Project Id
      */
-    parent_project_id?: number | null;
+    parent_project_id?: string | null;
     /**
      * Title
      */
@@ -3153,7 +3074,7 @@ export type ProjectMove = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
 };
 
 /**
@@ -3261,15 +3182,15 @@ export type ProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Parent Project Id
      */
-    parent_project_id: number | null;
+    parent_project_id: string | null;
     /**
      * Title
      */
@@ -3338,7 +3259,7 @@ export type ProjectReorder = {
     /**
      * Project Ids
      */
-    project_ids: Array<number>;
+    project_ids: Array<string>;
 };
 
 /**
@@ -3434,7 +3355,7 @@ export type ProjectsAreaRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Active Projects
      */
@@ -3533,7 +3454,7 @@ export type ProjectsOverviewRead = {
     /**
      * Due Next
      */
-    due_next: Array<number>;
+    due_next: Array<string>;
     /**
      * Stalled
      */
@@ -3554,15 +3475,15 @@ export type PushMetricRead = {
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -3615,11 +3536,11 @@ export type PushProjectRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -3651,28 +3572,7 @@ export type Reorder = {
     /**
      * Ids
      */
-    ids: Array<number>;
-};
-
-/**
- * RestoreRead
- */
-export type RestoreRead = {
-    restored: BackupRead;
-    /**
-     * The backup of the data the restore replaced
-     */
-    current_data_backup: BackupRead;
-};
-
-/**
- * RestoreRequest
- */
-export type RestoreRequest = {
-    /**
-     * Name
-     */
-    name: string;
+    ids: Array<string>;
 };
 
 /**
@@ -3786,7 +3686,7 @@ export type RoutineGroupRead = {
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Title
      */
@@ -3812,7 +3712,7 @@ export type RoutineHistoryRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -3929,7 +3829,7 @@ export type RoutineRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -3985,7 +3885,7 @@ export type RoutineReorder = {
     /**
      * Routine Ids
      */
-    routine_ids: Array<number>;
+    routine_ids: Array<string>;
 };
 
 /**
@@ -4016,11 +3916,11 @@ export type RoutineStepCreate = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
     /**
      * Starts On
      */
@@ -4036,11 +3936,11 @@ export type RoutineStepDay = {
     /**
      * Step Id
      */
-    step_id: number;
+    step_id: string;
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Routine Title
      */
@@ -4060,11 +3960,11 @@ export type RoutineStepDay = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Day
      */
@@ -4097,11 +3997,11 @@ export type RoutineStepMove = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
 };
 
 /**
@@ -4111,19 +4011,19 @@ export type RoutineStepRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Routine Id
      */
-    routine_id: number;
+    routine_id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Title
      */
@@ -4287,7 +4187,7 @@ export type RoutinesAreaRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Steps
      */
@@ -4454,7 +4354,7 @@ export type SearchHitRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -4466,7 +4366,7 @@ export type SearchHitRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number | null;
+    life_area_id: string | null;
     /**
      * Life Area Title
      */
@@ -4478,7 +4378,7 @@ export type SearchHitRead = {
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Project Title
      */
@@ -4502,11 +4402,11 @@ export type SectionRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Project Id
      */
-    project_id: number;
+    project_id: string;
     /**
      * Title
      */
@@ -4526,7 +4426,7 @@ export type SectionReorder = {
     /**
      * Section Ids
      */
-    section_ids: Array<number>;
+    section_ids: Array<string>;
 };
 
 /**
@@ -4625,18 +4525,6 @@ export type SettingsRead = {
      */
     day_ends_at: number;
     /**
-     * Auto Backup
-     */
-    auto_backup: boolean;
-    /**
-     * Keep Backups
-     */
-    keep_backups: 7 | 14 | 30;
-    /**
-     * Backup Folder
-     */
-    backup_folder: string | null;
-    /**
      * Theme
      */
     theme: 'system' | 'light' | 'dark';
@@ -4649,8 +4537,7 @@ export type SettingsRead = {
 /**
  * SettingsUpdate
  *
- * Only the fields sent are changed. Sending null for backup_folder means the default
- * folder next to the database.
+ * Only the fields sent are changed.
  */
 export type SettingsUpdate = {
     /**
@@ -4666,18 +4553,6 @@ export type SettingsUpdate = {
      */
     day_ends_at?: number | null;
     /**
-     * Auto Backup
-     */
-    auto_backup?: boolean | null;
-    /**
-     * Keep Backups
-     */
-    keep_backups?: 7 | 14 | 30 | null;
-    /**
-     * Backup Folder
-     */
-    backup_folder?: string | null;
-    /**
      * Theme
      */
     theme?: 'system' | 'light' | 'dark' | null;
@@ -4690,7 +4565,7 @@ export type StalledProjectRead = {
     /**
      * Project Id
      */
-    project_id: number;
+    project_id: string;
     /**
      * Days
      */
@@ -4721,7 +4596,7 @@ export type StepHistoryRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -4729,11 +4604,11 @@ export type StepHistoryRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Next Due
      */
@@ -4755,7 +4630,7 @@ export type StepRowRead = {
     /**
      * Step Id
      */
-    step_id: number;
+    step_id: string;
     /**
      * Title
      */
@@ -4763,7 +4638,7 @@ export type StepRowRead = {
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Days
      */
@@ -4787,11 +4662,11 @@ export type SubtaskRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Task Id
      */
-    task_id: number;
+    task_id: string;
     /**
      * Title
      */
@@ -4880,11 +4755,11 @@ export type TargetRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Metric Id
      */
-    metric_id: number;
+    metric_id: string;
     /**
      * Kind
      */
@@ -5004,15 +4879,15 @@ export type TaskCreate = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
     /**
      * Section Id
      */
-    section_id?: number | null;
+    section_id?: string | null;
     /**
      * Subtasks
      */
@@ -5039,15 +4914,15 @@ export type TaskMove = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
     /**
      * Section Id
      */
-    section_id?: number | null;
+    section_id?: string | null;
 };
 
 /**
@@ -5057,23 +4932,23 @@ export type TaskRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number | null;
+    life_area_id: string | null;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Section Id
      */
-    section_id: number | null;
+    section_id: string | null;
     /**
      * Template Id
      */
-    template_id: number | null;
+    template_id: string | null;
     /**
      * Occurrence Date
      */
@@ -5166,11 +5041,11 @@ export type TaskReorder = {
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
     /**
      * Task Ids
      */
-    task_ids: Array<number>;
+    task_ids: Array<string>;
 };
 
 /**
@@ -5234,15 +5109,15 @@ export type TaskTemplateCreate = {
     /**
      * Life Area Id
      */
-    life_area_id?: number | null;
+    life_area_id?: string | null;
     /**
      * Project Id
      */
-    project_id?: number | null;
+    project_id?: string | null;
     /**
      * Section Id
      */
-    section_id?: number | null;
+    section_id?: string | null;
     /**
      * Subtasks
      */
@@ -5256,19 +5131,19 @@ export type TaskTemplateRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Life Area Id
      */
-    life_area_id: number | null;
+    life_area_id: string | null;
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Section Id
      */
-    section_id: number | null;
+    section_id: string | null;
     /**
      * Title
      */
@@ -5429,7 +5304,7 @@ export type TemplateSubtaskRead = {
     /**
      * Id
      */
-    id: number;
+    id: string;
     /**
      * Title
      */
@@ -5521,7 +5396,7 @@ export type WinRead = {
     /**
      * Life Area Id
      */
-    life_area_id: number;
+    life_area_id: string;
     /**
      * Title
      */
@@ -5533,11 +5408,11 @@ export type WinRead = {
     /**
      * Project Id
      */
-    project_id: number | null;
+    project_id: string | null;
     /**
      * Metric Id
      */
-    metric_id: number | null;
+    metric_id: string | null;
     /**
      * Target Value
      */
@@ -5620,120 +5495,6 @@ export type GetArchiveResponses = {
 };
 
 export type GetArchiveResponse = GetArchiveResponses[keyof GetArchiveResponses];
-
-export type ListBackupsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/backups';
-};
-
-export type ListBackupsResponses = {
-    /**
-     * Successful Response
-     */
-    200: BackupsRead;
-};
-
-export type ListBackupsResponse = ListBackupsResponses[keyof ListBackupsResponses];
-
-export type BackUpNowData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/backups';
-};
-
-export type BackUpNowResponses = {
-    /**
-     * Successful Response
-     */
-    201: BackupRead;
-};
-
-export type BackUpNowResponse = BackUpNowResponses[keyof BackUpNowResponses];
-
-export type RestoreBackupData = {
-    body: RestoreRequest;
-    path?: never;
-    query?: never;
-    url: '/api/backups/restore';
-};
-
-export type RestoreBackupErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type RestoreBackupError = RestoreBackupErrors[keyof RestoreBackupErrors];
-
-export type RestoreBackupResponses = {
-    /**
-     * Successful Response
-     */
-    200: RestoreRead;
-};
-
-export type RestoreBackupResponse = RestoreBackupResponses[keyof RestoreBackupResponses];
-
-export type OpenFolderData = {
-    body: OpenFolderRequest;
-    path?: never;
-    query?: never;
-    url: '/api/folders/open';
-};
-
-export type OpenFolderErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type OpenFolderError = OpenFolderErrors[keyof OpenFolderErrors];
-
-export type OpenFolderResponses = {
-    /**
-     * Successful Response
-     */
-    204: void;
-};
-
-export type OpenFolderResponse = OpenFolderResponses[keyof OpenFolderResponses];
-
-export type ExportDataData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/export';
-};
-
-export type ExportDataResponses = {
-    /**
-     * A zip with one CSV per table
-     */
-    200: Blob | File;
-};
-
-export type ExportDataResponse = ExportDataResponses[keyof ExportDataResponses];
-
-export type GetAboutData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/about';
-};
-
-export type GetAboutResponses = {
-    /**
-     * Successful Response
-     */
-    200: AboutRead;
-};
-
-export type GetAboutResponse = GetAboutResponses[keyof GetAboutResponses];
 
 export type ListDurationPresetsData = {
     body?: never;
@@ -5829,7 +5590,7 @@ export type DeleteDurationPresetData = {
         /**
          * Preset Id
          */
-        preset_id: number;
+        preset_id: string;
     };
     query?: never;
     url: '/api/blocks/durations/{preset_id}';
@@ -5863,7 +5624,7 @@ export type UpdateDurationPresetData = {
         /**
          * Preset Id
          */
-        preset_id: number;
+        preset_id: string;
     };
     query?: never;
     url: '/api/blocks/durations/{preset_id}';
@@ -5897,7 +5658,7 @@ export type ArchiveDurationPresetData = {
         /**
          * Preset Id
          */
-        preset_id: number;
+        preset_id: string;
     };
     query?: never;
     url: '/api/blocks/durations/{preset_id}/archive';
@@ -5931,7 +5692,7 @@ export type UnarchiveDurationPresetData = {
         /**
          * Preset Id
          */
-        preset_id: number;
+        preset_id: string;
     };
     query?: never;
     url: '/api/blocks/durations/{preset_id}/unarchive';
@@ -6061,7 +5822,7 @@ export type DeleteBlockStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/blocks/steps/{step_id}';
@@ -6099,7 +5860,7 @@ export type UpdateBlockStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/blocks/steps/{step_id}';
@@ -6137,7 +5898,7 @@ export type ArchiveBlockStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/blocks/steps/{step_id}/archive';
@@ -6171,7 +5932,7 @@ export type UnarchiveBlockStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/blocks/steps/{step_id}/unarchive';
@@ -6293,7 +6054,7 @@ export type DeleteBlockTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}';
@@ -6331,7 +6092,7 @@ export type GetBlockTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}';
@@ -6365,7 +6126,7 @@ export type UpdateBlockTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}';
@@ -6399,7 +6160,7 @@ export type ArchiveBlockTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}/archive';
@@ -6433,7 +6194,7 @@ export type UnarchiveBlockTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}/unarchive';
@@ -6467,7 +6228,7 @@ export type AddBlockTemplateItemData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}/items';
@@ -6505,7 +6266,7 @@ export type ReorderBlockTemplateItemsData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/{template_id}/items/reorder';
@@ -6543,7 +6304,7 @@ export type DeleteBlockTemplateItemData = {
         /**
          * Item Id
          */
-        item_id: number;
+        item_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/items/{item_id}';
@@ -6581,7 +6342,7 @@ export type UpdateBlockTemplateItemData = {
         /**
          * Item Id
          */
-        item_id: number;
+        item_id: string;
     };
     query?: never;
     url: '/api/blocks/templates/items/{item_id}';
@@ -6620,7 +6381,7 @@ export type ListBlockSchedulesData = {
         /**
          * Block Template Id
          */
-        block_template_id?: number | null;
+        block_template_id?: string | null;
         /**
          * Include Archived
          */
@@ -6688,7 +6449,7 @@ export type DeleteBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}';
@@ -6722,7 +6483,7 @@ export type UpdateBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}';
@@ -6760,7 +6521,7 @@ export type PauseBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}/pause';
@@ -6798,7 +6559,7 @@ export type ResumeBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}/resume';
@@ -6836,7 +6597,7 @@ export type ArchiveBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}/archive';
@@ -6870,7 +6631,7 @@ export type UnarchiveBlockScheduleData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
     };
     query?: never;
     url: '/api/blocks/schedules/{schedule_id}/unarchive';
@@ -6978,7 +6739,7 @@ export type GetBlockDayData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
         /**
          * Day
          */
@@ -7016,7 +6777,7 @@ export type UpdateBlockDayData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
         /**
          * Day
          */
@@ -7058,7 +6819,7 @@ export type AttachToBlockDayData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
         /**
          * Day
          */
@@ -7100,7 +6861,7 @@ export type DetachFromBlockDayData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
         /**
          * Day
          */
@@ -7146,7 +6907,7 @@ export type UpdateBlockDayItemData = {
         /**
          * Schedule Id
          */
-        schedule_id: number;
+        schedule_id: string;
         /**
          * Day
          */
@@ -7185,6 +6946,38 @@ export type UpdateBlockDayItemResponses = {
 };
 
 export type UpdateBlockDayItemResponse = UpdateBlockDayItemResponses[keyof UpdateBlockDayItemResponses];
+
+export type ExportDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/export';
+};
+
+export type ExportDataResponses = {
+    /**
+     * A zip with one CSV per table
+     */
+    200: Blob | File;
+};
+
+export type ExportDataResponse = ExportDataResponses[keyof ExportDataResponses];
+
+export type GetAboutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/about';
+};
+
+export type GetAboutResponses = {
+    /**
+     * Successful Response
+     */
+    200: AboutRead;
+};
+
+export type GetAboutResponse = GetAboutResponses[keyof GetAboutResponses];
 
 export type GetHomeData = {
     body?: never;
@@ -7330,7 +7123,7 @@ export type DeleteLifeAreaData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}';
@@ -7368,7 +7161,7 @@ export type GetLifeAreaData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}';
@@ -7402,7 +7195,7 @@ export type UpdateLifeAreaData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}';
@@ -7436,7 +7229,7 @@ export type GetAreaPageData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: {
         /**
@@ -7479,7 +7272,7 @@ export type PreviewLifeAreaArchiveData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}/archive/preview';
@@ -7513,7 +7306,7 @@ export type ArchiveLifeAreaData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}/archive';
@@ -7547,7 +7340,7 @@ export type UnarchiveLifeAreaData = {
         /**
          * Life Area Id
          */
-        life_area_id: number;
+        life_area_id: string;
     };
     query?: never;
     url: '/api/life-areas/{life_area_id}/unarchive';
@@ -7582,7 +7375,7 @@ export type ListProjectsData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Include Archived
          */
@@ -7711,7 +7504,7 @@ export type DeleteProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}';
@@ -7749,7 +7542,7 @@ export type GetProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}';
@@ -7783,7 +7576,7 @@ export type UpdateProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}';
@@ -7817,7 +7610,7 @@ export type RescheduleProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/reschedule';
@@ -7855,7 +7648,7 @@ export type MoveProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/move';
@@ -7893,7 +7686,7 @@ export type CreateSectionData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/sections';
@@ -7931,7 +7724,7 @@ export type ReorderSectionsData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/sections/reorder';
@@ -7967,7 +7760,7 @@ export type DeleteSectionData = {
         /**
          * Section Id
          */
-        section_id: number;
+        section_id: string;
     };
     query?: never;
     url: '/api/sections/{section_id}';
@@ -8001,7 +7794,7 @@ export type UpdateSectionData = {
         /**
          * Section Id
          */
-        section_id: number;
+        section_id: string;
     };
     query?: never;
     url: '/api/sections/{section_id}';
@@ -8035,7 +7828,7 @@ export type GetProjectPageData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: {
         /**
@@ -8078,7 +7871,7 @@ export type PreviewProjectChangeData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query: {
         /**
@@ -8117,7 +7910,7 @@ export type CompleteProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/complete';
@@ -8155,7 +7948,7 @@ export type CancelProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/cancel';
@@ -8193,7 +7986,7 @@ export type ReopenProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/reopen';
@@ -8231,7 +8024,7 @@ export type ArchiveProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/archive';
@@ -8265,7 +8058,7 @@ export type UnarchiveProjectData = {
         /**
          * Project Id
          */
-        project_id: number;
+        project_id: string;
     };
     query?: never;
     url: '/api/projects/{project_id}/unarchive';
@@ -8304,11 +8097,11 @@ export type ListMetricsData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Include Archived
          */
@@ -8372,7 +8165,7 @@ export type DeleteMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}';
@@ -8406,7 +8199,7 @@ export type GetMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}';
@@ -8440,7 +8233,7 @@ export type UpdateMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}';
@@ -8474,7 +8267,7 @@ export type MoveMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/move';
@@ -8512,7 +8305,7 @@ export type ArchiveMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/archive';
@@ -8546,7 +8339,7 @@ export type UnarchiveMetricData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/unarchive';
@@ -8584,7 +8377,7 @@ export type PreviewMetricDeleteData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/delete-preview';
@@ -8618,7 +8411,7 @@ export type ListMetricEntriesData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: {
         /**
@@ -8663,7 +8456,7 @@ export type CreateMetricEntryData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/entries';
@@ -8701,7 +8494,7 @@ export type DeleteMetricEntryData = {
         /**
          * Entry Id
          */
-        entry_id: number;
+        entry_id: string;
     };
     query?: never;
     url: '/api/metric-entries/{entry_id}';
@@ -8735,7 +8528,7 @@ export type UpdateMetricEntryData = {
         /**
          * Entry Id
          */
-        entry_id: number;
+        entry_id: string;
     };
     query?: never;
     url: '/api/metric-entries/{entry_id}';
@@ -8773,7 +8566,7 @@ export type CreateMetricTargetData = {
         /**
          * Metric Id
          */
-        metric_id: number;
+        metric_id: string;
     };
     query?: never;
     url: '/api/metrics/{metric_id}/targets';
@@ -8811,7 +8604,7 @@ export type ReplaceMetricTargetData = {
         /**
          * Target Id
          */
-        target_id: number;
+        target_id: string;
     };
     query?: never;
     url: '/api/metric-targets/{target_id}/replace';
@@ -8849,7 +8642,7 @@ export type DeleteMetricTargetData = {
         /**
          * Target Id
          */
-        target_id: number;
+        target_id: string;
     };
     query?: never;
     url: '/api/metric-targets/{target_id}';
@@ -8884,11 +8677,11 @@ export type ListTasksData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Inbox
          */
@@ -9015,7 +8808,7 @@ export type DeleteTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}';
@@ -9053,7 +8846,7 @@ export type GetTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}';
@@ -9087,7 +8880,7 @@ export type UpdateTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}';
@@ -9121,7 +8914,7 @@ export type MoveTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/move';
@@ -9159,7 +8952,7 @@ export type CompleteTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/complete';
@@ -9197,7 +8990,7 @@ export type CancelTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/cancel';
@@ -9235,7 +9028,7 @@ export type ReopenTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/reopen';
@@ -9273,7 +9066,7 @@ export type ArchiveTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/archive';
@@ -9307,7 +9100,7 @@ export type UnarchiveTaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/unarchive';
@@ -9345,7 +9138,7 @@ export type CreateSubtaskData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/subtasks';
@@ -9379,7 +9172,7 @@ export type DeleteSubtaskData = {
         /**
          * Subtask Id
          */
-        subtask_id: number;
+        subtask_id: string;
     };
     query?: never;
     url: '/api/subtasks/{subtask_id}';
@@ -9413,7 +9206,7 @@ export type UpdateSubtaskData = {
         /**
          * Subtask Id
          */
-        subtask_id: number;
+        subtask_id: string;
     };
     query?: never;
     url: '/api/subtasks/{subtask_id}';
@@ -9447,7 +9240,7 @@ export type EditTaskSeriesData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/series-edit';
@@ -9485,7 +9278,7 @@ export type CancelTaskSeriesData = {
         /**
          * Task Id
          */
-        task_id: number;
+        task_id: string;
     };
     query?: never;
     url: '/api/tasks/{task_id}/series-cancel';
@@ -9588,7 +9381,7 @@ export type DeleteTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}';
@@ -9626,7 +9419,7 @@ export type GetTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}';
@@ -9660,7 +9453,7 @@ export type UpdateTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}';
@@ -9694,7 +9487,7 @@ export type MoveTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/move';
@@ -9732,7 +9525,7 @@ export type PauseTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/pause';
@@ -9766,7 +9559,7 @@ export type ResumeTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/resume';
@@ -9800,7 +9593,7 @@ export type ArchiveTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/archive';
@@ -9834,7 +9627,7 @@ export type UnarchiveTaskTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/unarchive';
@@ -9872,7 +9665,7 @@ export type PreviewTaskTemplateDeleteData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/delete-preview';
@@ -9906,7 +9699,7 @@ export type CreateTaskFromTemplateData = {
         /**
          * Template Id
          */
-        template_id: number;
+        template_id: string;
     };
     query?: never;
     url: '/api/task-templates/{template_id}/tasks';
@@ -9945,11 +9738,11 @@ export type ListEventsData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Include Cancelled
          */
@@ -10026,11 +9819,11 @@ export type ListEventOccurrencesData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Include Cancelled
          */
@@ -10065,7 +9858,7 @@ export type DeleteEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}';
@@ -10099,7 +9892,7 @@ export type GetEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}';
@@ -10133,7 +9926,7 @@ export type UpdateEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}';
@@ -10167,7 +9960,7 @@ export type PreviewEventDeleteData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: {
         /**
@@ -10210,7 +10003,7 @@ export type MoveEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/move';
@@ -10248,7 +10041,7 @@ export type RescheduleEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/reschedule';
@@ -10286,7 +10079,7 @@ export type CancelEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/cancel';
@@ -10324,7 +10117,7 @@ export type UncancelEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/uncancel';
@@ -10362,7 +10155,7 @@ export type ArchiveEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/archive';
@@ -10396,7 +10189,7 @@ export type UnarchiveEventData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
     };
     query?: never;
     url: '/api/events/{event_id}/unarchive';
@@ -10434,7 +10227,7 @@ export type RestoreEventOccurrenceData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
         /**
          * Day
          */
@@ -10472,7 +10265,7 @@ export type GetEventOccurrenceData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
         /**
          * Day
          */
@@ -10510,7 +10303,7 @@ export type EditEventOccurrenceData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
         /**
          * Day
          */
@@ -10552,7 +10345,7 @@ export type CancelEventOccurrenceData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
         /**
          * Day
          */
@@ -10594,7 +10387,7 @@ export type DeleteEventOccurrenceData = {
         /**
          * Event Id
          */
-        event_id: number;
+        event_id: string;
         /**
          * Day
          */
@@ -10637,11 +10430,11 @@ export type GetWeekData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Include Cancelled
          */
@@ -10683,11 +10476,11 @@ export type GetDaysData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
         /**
          * Include Cancelled
          */
@@ -10790,11 +10583,11 @@ export type ListRoutineStepsForDayData = {
         /**
          * Life Area Id
          */
-        life_area_id?: number | null;
+        life_area_id?: string | null;
         /**
          * Project Id
          */
-        project_id?: number | null;
+        project_id?: string | null;
     };
     url: '/api/routines/day';
 };
@@ -10924,7 +10717,7 @@ export type DeleteRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}';
@@ -10962,7 +10755,7 @@ export type GetRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}';
@@ -10996,7 +10789,7 @@ export type UpdateRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}';
@@ -11030,7 +10823,7 @@ export type GetRoutinePageData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: {
         /**
@@ -11073,7 +10866,7 @@ export type ChangeRoutineScheduleData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/schedule';
@@ -11107,7 +10900,7 @@ export type PauseRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/pause';
@@ -11145,7 +10938,7 @@ export type ResumeRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/resume';
@@ -11183,7 +10976,7 @@ export type SkipRoutineDayData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
         /**
          * Day
          */
@@ -11225,7 +11018,7 @@ export type ArchiveRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/archive';
@@ -11259,7 +11052,7 @@ export type UnarchiveRoutineData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/unarchive';
@@ -11293,7 +11086,7 @@ export type PreviewRoutineDeleteData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/delete-preview';
@@ -11327,7 +11120,7 @@ export type CreateRoutineStepData = {
         /**
          * Routine Id
          */
-        routine_id: number;
+        routine_id: string;
     };
     query?: never;
     url: '/api/routines/{routine_id}/steps';
@@ -11365,7 +11158,7 @@ export type DeleteRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}';
@@ -11403,7 +11196,7 @@ export type UpdateRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}';
@@ -11437,7 +11230,7 @@ export type MoveRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/move';
@@ -11475,7 +11268,7 @@ export type PauseRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/pause';
@@ -11513,7 +11306,7 @@ export type ResumeRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/resume';
@@ -11551,7 +11344,7 @@ export type ArchiveRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/archive';
@@ -11585,7 +11378,7 @@ export type UnarchiveRoutineStepData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/unarchive';
@@ -11623,7 +11416,7 @@ export type PreviewRoutineStepDeleteData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
     };
     query?: never;
     url: '/api/routine-steps/{step_id}/delete-preview';
@@ -11657,7 +11450,7 @@ export type ClearRoutineStepDayData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
         /**
          * Day
          */
@@ -11695,7 +11488,7 @@ export type SetRoutineStepDayData = {
         /**
          * Step Id
          */
-        step_id: number;
+        step_id: string;
         /**
          * Day
          */

@@ -5,6 +5,7 @@ import type {
   RoutineStepDay,
   TaskRead,
 } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 import { shortDate } from "../life-areas/overview/format";
 import { isOverdue, placementDate } from "./board";
 import { areaShown, type Filters, resolveFilters, sortTasks, taskShown } from "./filters";
@@ -19,7 +20,7 @@ import { addDays } from "./inbox";
 export const NO_DATE = "no-date";
 
 export type RoutineDay = {
-  routineId: number;
+  routineId: string;
   title: string;
   day: string;
   startTime: string | null;
@@ -63,7 +64,7 @@ export function dayTitles(day: string, today: string): { title: string; subtitle
 
 /** Manual order: the day's order, then creation. */
 function byOrder(a: TaskRead, b: TaskRead): number {
-  return a.sort_order - b.sort_order || a.id - b.id;
+  return a.sort_order - b.sort_order || compareIds(a.id, b.id);
 }
 
 /** Overdue tasks are listed in Today only, whatever day they are placed on. */
@@ -78,13 +79,13 @@ function byTime(a: OccurrenceRead, b: OccurrenceRead): number {
   return (
     (a.start_time ?? "").localeCompare(b.start_time ?? "") ||
     a.title.localeCompare(b.title) ||
-    a.event_id - b.event_id
+    compareIds(a.event_id, b.event_id)
   );
 }
 
 /** A day's routine steps, one card per routine, in the order the API lists them. */
 export function routineDays(steps: readonly RoutineStepDay[], day: string): RoutineDay[] {
-  const routines = new Map<number, RoutineDay>();
+  const routines = new Map<string, RoutineDay>();
   for (const step of steps) {
     let routine = routines.get(step.routine_id);
     if (!routine) {
@@ -135,9 +136,9 @@ export function buildDayColumns(
         ? found.routine_steps.filter((step) => areaShown(filters, step.life_area_id))
         : [];
     const byTimeDone = (a: TaskRead, b: TaskRead) =>
-      (a.completed_at ?? "").localeCompare(b.completed_at ?? "") || a.id - b.id;
+      (a.completed_at ?? "").localeCompare(b.completed_at ?? "") || compareIds(a.id, b.id);
     const byTimeCancelled = (a: TaskRead, b: TaskRead) =>
-      (a.cancelled_at ?? "").localeCompare(b.cancelled_at ?? "") || a.id - b.id;
+      (a.cancelled_at ?? "").localeCompare(b.cancelled_at ?? "") || compareIds(a.id, b.id);
     return {
       key: day ?? NO_DATE,
       day,
@@ -222,8 +223,8 @@ export function canDrop(task: TaskRead, columnKey: string): boolean {
  */
 export function applyDrop(
   tasks: readonly TaskRead[],
-  order: readonly number[],
-  move?: { taskId: number; day: string | null },
+  order: readonly string[],
+  move?: { taskId: string; day: string | null },
 ): TaskRead[] {
   return tasks.map((task) => {
     const position = order.indexOf(task.id);

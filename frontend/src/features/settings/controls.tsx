@@ -1,10 +1,9 @@
 import { Button, Dropdown, Label } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, FolderOpen } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   getSettingsQueryKey,
-  openFolderMutation,
   updateSettingsMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { SettingsUpdate } from "../../client/types.gen";
@@ -117,34 +116,4 @@ export function useUpdateSettings() {
         { onError: (error) => (onError ? onError(error) : fail("Couldn't save.", error)) },
       ),
   };
-}
-
-export function useOpenFolder() {
-  const fail = useChangeToast((state) => state.fail);
-  const mutation = useMutation({
-    ...openFolderMutation(),
-    onError: (error) => fail("Couldn't open the folder.", error),
-  });
-  return (folder: "backups" | "database") => mutation.mutate({ body: { folder } });
-}
-
-export function OpenFolderButton({
-  folder,
-  isDisabled = false,
-}: {
-  folder: "backups" | "database";
-  isDisabled?: boolean;
-}) {
-  const open = useOpenFolder();
-  return (
-    <Button
-      isIconOnly
-      aria-label="Open folder"
-      isDisabled={isDisabled}
-      onPress={() => open(folder)}
-      className="size-7 min-w-0 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) text-(--text-secondary) hover:bg-(--bg-hover) [&_svg]:size-3.5"
-    >
-      <FolderOpen aria-hidden />
-    </Button>
-  );
 }

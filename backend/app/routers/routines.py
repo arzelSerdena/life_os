@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
@@ -109,8 +110,8 @@ def list_routines(session: SessionDep, include_archived: bool = False) -> list[R
 def list_routine_steps_for_day(
     session: SessionDep,
     day: date | None = None,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
 ) -> list[RoutineStepDay]:
     """Every step due on `day` (default: today) and whether it is to-do, done, skipped or
     missed."""
@@ -244,14 +245,14 @@ def reorder_routines(session: SessionDep, data: RoutineReorder) -> list[RoutineR
 
 
 @router.get("/routines/{routine_id}", responses=NOT_FOUND)
-def get_routine(session: SessionDep, routine_id: int) -> RoutineRead:
+def get_routine(session: SessionDep, routine_id: UUID) -> RoutineRead:
     return _read(service.get_routine(session, routine_id))
 
 
 @router.get("/routines/{routine_id}/page", responses=NOT_FOUND)
 def get_routine_page(
     session: SessionDep,
-    routine_id: int,
+    routine_id: UUID,
     period: OverviewPeriod = "quarter",
     date: date | None = None,
 ) -> RoutinePageRead:
@@ -306,29 +307,29 @@ def _totals(totals: page_service.Totals) -> RoutineTotalsRead:
 
 
 @router.patch("/routines/{routine_id}", responses=NOT_FOUND)
-def update_routine(session: SessionDep, routine_id: int, data: RoutineUpdate) -> RoutineRead:
+def update_routine(session: SessionDep, routine_id: UUID, data: RoutineUpdate) -> RoutineRead:
     return _read(service.update_routine(session, routine_id, data))
 
 
 @router.post("/routines/{routine_id}/schedule", responses=NOT_FOUND)
 def change_routine_schedule(
-    session: SessionDep, routine_id: int, data: ScheduleChange
+    session: SessionDep, routine_id: UUID, data: ScheduleChange
 ) -> RoutineRead:
     return _read(service.change_schedule(session, routine_id, data))
 
 
 @router.post("/routines/{routine_id}/pause", responses={**NOT_FOUND, **CONFLICT})
-def pause_routine(session: SessionDep, routine_id: int) -> RoutineRead:
+def pause_routine(session: SessionDep, routine_id: UUID) -> RoutineRead:
     return _read(service.pause_routine(session, routine_id))
 
 
 @router.post("/routines/{routine_id}/resume", responses={**NOT_FOUND, **CONFLICT})
-def resume_routine(session: SessionDep, routine_id: int) -> RoutineRead:
+def resume_routine(session: SessionDep, routine_id: UUID) -> RoutineRead:
     return _read(service.resume_routine(session, routine_id))
 
 
 @router.post("/routines/{routine_id}/days/{day}/skip", responses={**NOT_FOUND, **CONFLICT})
-def skip_routine_day(session: SessionDep, routine_id: int, day: date) -> RoutineDayChange:
+def skip_routine_day(session: SessionDep, routine_id: UUID, day: date) -> RoutineDayChange:
     """Skip the whole routine on one day, recorded for undo. Steps already checked keep their
     state."""
     found, batch_id = service.skip_day(session, routine_id, day)
@@ -338,19 +339,19 @@ def skip_routine_day(session: SessionDep, routine_id: int, day: date) -> Routine
 
 
 @router.post("/routines/{routine_id}/archive", responses=NOT_FOUND)
-def archive_routine(session: SessionDep, routine_id: int) -> RoutineChange:
+def archive_routine(session: SessionDep, routine_id: UUID) -> RoutineChange:
     routine, batch_id = service.archive_routine(session, routine_id)
     return RoutineChange(routine=_read(routine), batch_id=batch_id)
 
 
 @router.post("/routines/{routine_id}/unarchive", responses=NOT_FOUND)
-def unarchive_routine(session: SessionDep, routine_id: int) -> RoutineChange:
+def unarchive_routine(session: SessionDep, routine_id: UUID) -> RoutineChange:
     routine, batch_id = service.unarchive_routine(session, routine_id)
     return RoutineChange(routine=_read(routine), batch_id=batch_id)
 
 
 @router.get("/routines/{routine_id}/delete-preview", responses=NOT_FOUND)
-def preview_routine_delete(session: SessionDep, routine_id: int) -> RoutineDeletePreview:
+def preview_routine_delete(session: SessionDep, routine_id: UUID) -> RoutineDeletePreview:
     """What the delete removes, for its confirmation, and the metrics that block it."""
     return previews.routine_delete(session, service.get_routine(session, routine_id))
 
@@ -360,7 +361,7 @@ def preview_routine_delete(session: SessionDep, routine_id: int) -> RoutineDelet
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_routine(session: SessionDep, routine_id: int) -> None:
+def delete_routine(session: SessionDep, routine_id: UUID) -> None:
     """Delete the routine with its schedules, pauses, steps and logs. Refused while one of
     its steps feeds a metric. This can't be undone."""
     service.delete_routine(session, routine_id)
@@ -375,50 +376,50 @@ def delete_routine(session: SessionDep, routine_id: int) -> None:
     responses={**NOT_FOUND, **CONFLICT},
 )
 def create_routine_step(
-    session: SessionDep, routine_id: int, data: RoutineStepCreate
+    session: SessionDep, routine_id: UUID, data: RoutineStepCreate
 ) -> RoutineStepRead:
     return _step(session, service.create_step(session, routine_id, data))
 
 
 @router.patch("/routine-steps/{step_id}", responses=NOT_FOUND)
 def update_routine_step(
-    session: SessionDep, step_id: int, data: RoutineStepUpdate
+    session: SessionDep, step_id: UUID, data: RoutineStepUpdate
 ) -> RoutineStepRead:
     return _step(session, service.update_step(session, step_id, data))
 
 
 @router.post("/routine-steps/{step_id}/move", responses={**NOT_FOUND, **CONFLICT})
 def move_routine_step(
-    session: SessionDep, step_id: int, data: RoutineStepMove
+    session: SessionDep, step_id: UUID, data: RoutineStepMove
 ) -> RoutineStepChange:
     step, batch_id = service.move_step(session, step_id, data)
     return RoutineStepChange(step=_step(session, step), batch_id=batch_id)
 
 
 @router.post("/routine-steps/{step_id}/pause", responses={**NOT_FOUND, **CONFLICT})
-def pause_routine_step(session: SessionDep, step_id: int) -> RoutineStepRead:
+def pause_routine_step(session: SessionDep, step_id: UUID) -> RoutineStepRead:
     return _step(session, service.pause_step(session, step_id))
 
 
 @router.post("/routine-steps/{step_id}/resume", responses={**NOT_FOUND, **CONFLICT})
-def resume_routine_step(session: SessionDep, step_id: int) -> RoutineStepRead:
+def resume_routine_step(session: SessionDep, step_id: UUID) -> RoutineStepRead:
     return _step(session, service.resume_step(session, step_id))
 
 
 @router.post("/routine-steps/{step_id}/archive", responses=NOT_FOUND)
-def archive_routine_step(session: SessionDep, step_id: int) -> RoutineStepChange:
+def archive_routine_step(session: SessionDep, step_id: UUID) -> RoutineStepChange:
     step, batch_id = service.archive_step(session, step_id)
     return RoutineStepChange(step=_step(session, step), batch_id=batch_id)
 
 
 @router.post("/routine-steps/{step_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_routine_step(session: SessionDep, step_id: int) -> RoutineStepChange:
+def unarchive_routine_step(session: SessionDep, step_id: UUID) -> RoutineStepChange:
     step, batch_id = service.unarchive_step(session, step_id)
     return RoutineStepChange(step=_step(session, step), batch_id=batch_id)
 
 
 @router.get("/routine-steps/{step_id}/delete-preview", responses=NOT_FOUND)
-def preview_routine_step_delete(session: SessionDep, step_id: int) -> RoutineDeletePreview:
+def preview_routine_step_delete(session: SessionDep, step_id: UUID) -> RoutineDeletePreview:
     """What the delete removes, for its confirmation, and the metrics that block it."""
     return previews.step_delete(session, service.get_step(session, step_id))
 
@@ -428,7 +429,7 @@ def preview_routine_step_delete(session: SessionDep, step_id: int) -> RoutineDel
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_routine_step(session: SessionDep, step_id: int) -> None:
+def delete_routine_step(session: SessionDep, step_id: UUID) -> None:
     """Delete the step with its logs and pauses. Refused while it feeds a metric. This
     can't be undone."""
     service.delete_step(session, step_id)
@@ -436,7 +437,7 @@ def delete_routine_step(session: SessionDep, step_id: int) -> None:
 
 @router.put("/routine-steps/{step_id}/days/{day}", responses={**NOT_FOUND, **CONFLICT})
 def set_routine_step_day(
-    session: SessionDep, step_id: int, day: date, data: RoutineLogSet
+    session: SessionDep, step_id: UUID, day: date, data: RoutineLogSet
 ) -> RoutineStepDayChange:
     """Mark the step done or skipped on a due day, recorded for undo."""
     found, batch_id = service.set_log(session, step_id, day, data.status)
@@ -444,6 +445,6 @@ def set_routine_step_day(
 
 
 @router.delete("/routine-steps/{step_id}/days/{day}", responses=NOT_FOUND)
-def clear_routine_step_day(session: SessionDep, step_id: int, day: date) -> RoutineStepDay:
+def clear_routine_step_day(session: SessionDep, step_id: UUID, day: date) -> RoutineStepDay:
     """Uncheck the step: back to to-do, or missed for a day that's over."""
     return RoutineStepDay.from_step_day(service.clear_log(session, step_id, day))

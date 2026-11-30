@@ -60,7 +60,7 @@ import { projectPath } from "./paths";
 
 /** One project's page over the selected period: the area page's cards for its own items. */
 export function ProjectPage() {
-  const projectId = Number(useParams().projectId);
+  const projectId = useParams().projectId ?? "";
   const navigate = useNavigate();
   const openPanel = useDetailPanel((state) => state.open);
   const openNewTask = useNewTask((state) => state.open);

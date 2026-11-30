@@ -15,10 +15,10 @@ import { ShortcutsHost } from "./ShortcutsDialog";
 const hits: SearchHitRead[] = [
   {
     kind: "project",
-    id: 7,
+    id: "7",
     title: "Run a marathon",
     status: "active",
-    life_area_id: 1,
+    life_area_id: "1",
     life_area_title: "Health",
     life_area_color: "teal",
     project_id: null,
@@ -26,13 +26,13 @@ const hits: SearchHitRead[] = [
   },
   {
     kind: "task",
-    id: 3,
+    id: "3",
     title: "Buy running shoes",
     status: "todo",
-    life_area_id: 1,
+    life_area_id: "1",
     life_area_title: "Health",
     life_area_color: "teal",
-    project_id: 7,
+    project_id: "7",
     project_title: "Run a marathon",
   },
 ];
@@ -119,7 +119,7 @@ test("typing finds items, the arrows move, and Enter opens a task in the panel",
   expect(task).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Enter}");
 
-  expect(useDetailPanel.getState().target).toEqual({ kind: "task", id: 3 });
+  expect(useDetailPanel.getState().target).toEqual({ kind: "task", id: "3" });
   expect(screen.getByTestId("path")).toHaveTextContent("/home");
 });
 

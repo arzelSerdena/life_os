@@ -6,16 +6,16 @@ import { spotFor } from "../tasks/newTask";
 import { applyDropChange, buildProjectColumns, dropChange, dropMessage } from "./boardRules";
 
 const sections: SectionRead[] = [
-  { id: 5, project_id: 7, title: "Writing", sort_order: 1 },
-  { id: 4, project_id: 7, title: "Research", sort_order: 0 },
+  { id: "5", project_id: "7", title: "Writing", sort_order: 1 },
+  { id: "4", project_id: "7", title: "Research", sort_order: 0 },
 ];
-const owned = { life_area_id: 1, project_id: 7 };
+const owned = { life_area_id: "1", project_id: "7" };
 
 test("Priority columns split by section, in section order with No section last", () => {
-  const research = task({ ...owned, priority: "high", section_id: 4 });
+  const research = task({ ...owned, priority: "high", section_id: "4" });
   const loose = task({ ...owned, priority: "high", section_id: null });
-  const writing = task({ ...owned, priority: "high", section_id: 5 });
-  const low = task({ ...owned, priority: "low", section_id: 5, status: "done" });
+  const writing = task({ ...owned, priority: "high", section_id: "5" });
+  const low = task({ ...owned, priority: "low", section_id: "5", status: "done" });
 
   const columns = buildProjectColumns(
     [research, loose, writing, low],
@@ -35,7 +35,7 @@ test("Priority columns split by section, in section order with No section last",
 });
 
 test("Section columns start with No section, then each section in order", () => {
-  const a = task({ ...owned, section_id: 5, priority: "medium" });
+  const a = task({ ...owned, section_id: "5", priority: "medium" });
   const b = task({ ...owned, section_id: null });
   const columns = buildProjectColumns([a, b], sections, "section", "priority");
   expect(columns.map((column) => column.key)).toEqual(["no-section", "section-4", "section-5"]);
@@ -44,11 +44,11 @@ test("Section columns start with No section, then each section in order", () => 
 });
 
 test("A drop changes only what differs, and nothing on its own spot", () => {
-  const t = task({ ...owned, priority: "low", section_id: 4 });
+  const t = task({ ...owned, priority: "low", section_id: "4" });
   expect(dropChange(t, "low", "section-4")).toBeNull();
   expect(dropChange(t, "high", null)).toEqual({ priority: "high" });
   expect(dropChange(t, "high", "no-section")).toEqual({ priority: "high", sectionId: null });
-  expect(dropChange(t, "section-5", "priority-low")).toEqual({ sectionId: 5 });
+  expect(dropChange(t, "section-5", "priority-low")).toEqual({ sectionId: "5" });
   expect(applyDropChange(t, { sectionId: null })).toMatchObject({
     section_id: null,
     priority: "low",
@@ -58,18 +58,18 @@ test("A drop changes only what differs, and nothing on its own spot", () => {
 test("The toast names the new section and priority", () => {
   const t = task({ ...owned, title: "Draft" });
   expect(dropMessage(t, { priority: "high" }, sections)).toBe("Set “Draft” · High priority");
-  expect(dropMessage(t, { sectionId: 5, priority: "none" }, sections)).toBe(
+  expect(dropMessage(t, { sectionId: "5", priority: "none" }, sections)).toBe(
     "Moved “Draft” · Writing · No priority",
   );
   expect(dropMessage(t, { sectionId: null }, sections)).toBe("Moved “Draft” · No section");
 });
 
 test("A section + fills in the project and the section", () => {
-  const base = { lifeAreaId: 1, projectId: 7 };
+  const base = { lifeAreaId: "1", projectId: "7" };
   expect(spotFor("high", "section-4", [], base)).toEqual({
     ...base,
     priority: "high",
-    sectionId: 4,
+    sectionId: "4",
   });
   expect(spotFor("no-section", "priority-low", [], base)).toEqual({
     ...base,
@@ -84,7 +84,7 @@ test("The project board's menu: Section subgroups, a Section filter and no area 
   expect(resolveFilters("project", "section", undefined).subgroup).toBe("priority");
   expect(filters.hiddenAreas).toEqual([]);
   expect(sectionShown(filters, task({ ...owned, section_id: null }))).toBe(false);
-  expect(sectionShown(filters, task({ ...owned, section_id: 4 }))).toBe(true);
+  expect(sectionShown(filters, task({ ...owned, section_id: "4" }))).toBe(true);
   // Other views ignore a stored section filter.
-  expect(resolveFilters("all", "priority", { hiddenSections: [4] }).hiddenSections).toEqual([]);
+  expect(resolveFilters("all", "priority", { hiddenSections: ["4"] }).hiddenSections).toEqual([]);
 });

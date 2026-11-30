@@ -3,6 +3,7 @@ archived routines, newest first. Derived on read (docs/DOMAIN.md, section 8)."""
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from uuid import UUID
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
@@ -61,8 +62,9 @@ def get_archive(session: Session) -> Archive:
     return Archive(_areas(session), _projects(session), _routines(session))
 
 
-def _newest_first(stamp: datetime | None, item_id: int) -> tuple[float, int]:
-    return (-(stamp.timestamp() if stamp else 0), -item_id)
+def _newest_first(stamp: datetime | None, item_id: UUID) -> tuple[float, int]:
+    """A sort key for newest first, ties going to the newest id (UUIDv7s sort by time)."""
+    return (-(stamp.timestamp() if stamp else 0), -item_id.int)
 
 
 def _areas(session: Session) -> list[AreaRow]:

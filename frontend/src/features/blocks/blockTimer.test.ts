@@ -43,8 +43,8 @@ function item(position: number, overrides: Partial<BlockDayItemRead> = {}): Bloc
 
 function block(items: BlockDayItemRead[], overrides: Partial<BlockDayRead> = {}): BlockDayRead {
   return {
-    schedule_id: 3,
-    block_template_id: 1,
+    schedule_id: "3",
+    block_template_id: "1",
     title: "Learning block",
     day: "2026-11-29",
     instance_id: null,
@@ -64,7 +64,7 @@ function block(items: BlockDayItemRead[], overrides: Partial<BlockDayRead> = {})
 }
 
 describe("which items run", () => {
-  const task = { id: 9, title: "Read" } as TaskRead;
+  const task = { id: "9", title: "Read" } as TaskRead;
   const learning = block([
     item(0, { kind: "task_slot", title: "Focus" }), // empty slot
     item(1, { status: "done" }),

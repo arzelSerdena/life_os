@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,7 +24,7 @@ def pinned_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
@@ -137,7 +138,7 @@ def test_undoing_a_change_to_a_deleted_occurrence_is_refused(
 # ---------- Events ----------
 
 
-def _weekly(client: TestClient, area: int) -> dict[str, Any]:
+def _weekly(client: TestClient, area: UUID) -> dict[str, Any]:
     body = {
         "title": "Gym",
         "start_date": "2026-11-16",
@@ -158,7 +159,7 @@ def _delete(client: TestClient, event: dict[str, Any], day: str, scope: str) -> 
     return client.post(url, json={"scope": scope})
 
 
-def test_deleting_this_occurrence_cancels_it(client: TestClient, area: int) -> None:
+def test_deleting_this_occurrence_cancels_it(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     result = _ok(_delete(client, event, "2026-11-23", "this"))
@@ -168,7 +169,7 @@ def test_deleting_this_occurrence_cancels_it(client: TestClient, area: int) -> N
 
 
 def test_deleting_following_ends_the_series_and_drops_later_changes(
-    client: TestClient, session: Session, area: int
+    client: TestClient, session: Session, area: UUID
 ) -> None:
     event = _weekly(client, area)
     for day in ("2026-11-23", "2026-12-07"):
@@ -184,7 +185,7 @@ def test_deleting_following_ends_the_series_and_drops_later_changes(
 
 
 @pytest.mark.parametrize(("day", "scope"), [("2026-11-16", "following"), ("2026-11-30", "all")])
-def test_deleting_the_whole_series(client: TestClient, area: int, day: str, scope: str) -> None:
+def test_deleting_the_whole_series(client: TestClient, area: UUID, day: str, scope: str) -> None:
     event = _weekly(client, area)
 
     result = _ok(_delete(client, event, day, scope))
@@ -197,7 +198,7 @@ def _preview(client: TestClient, event: dict[str, Any], **params: str) -> Any:
     return _ok(client.get(f"/api/events/{event['id']}/delete-preview", params=params))
 
 
-def test_the_event_delete_preview_follows_the_scope(client: TestClient, area: int) -> None:
+def test_the_event_delete_preview_follows_the_scope(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
     base = f"/api/events/{event['id']}/occurrences"
     _ok(client.post(f"{base}/2026-11-23/cancel", json={"scope": "this"}))
@@ -227,7 +228,7 @@ def test_the_event_delete_preview_follows_the_scope(client: TestClient, area: in
     )
 
 
-def test_deleting_an_occurrence_needs_a_real_one(client: TestClient, area: int) -> None:
+def test_deleting_an_occurrence_needs_a_real_one(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
     one_off = _ok(
         client.post(
@@ -244,7 +245,7 @@ def test_deleting_an_occurrence_needs_a_real_one(client: TestClient, area: int) 
 # ---------- Routines ----------
 
 
-def test_the_routine_delete_preview_counts_what_goes(client: TestClient, area: int) -> None:
+def test_the_routine_delete_preview_counts_what_goes(client: TestClient, area: UUID) -> None:
     routine = _ok(client.post("/api/routines", json={"title": "Morning"}), 201)
     steps = [
         _ok(

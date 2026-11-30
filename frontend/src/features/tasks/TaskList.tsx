@@ -55,7 +55,7 @@ export function TaskList({
   today: string;
   lifeAreas: readonly LifeAreaRead[];
   projects: readonly ProjectRead[];
-  areaColor: (lifeAreaId: number | null) => string | null;
+  areaColor: (lifeAreaId: string | null) => string | null;
   onAdd?: (columnKey: string, subgroupKey: string | null) => void;
   footer?: ReactNode;
 }) {

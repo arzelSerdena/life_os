@@ -15,6 +15,7 @@ most one block's day; a block only takes open tasks that are unscheduled or on i
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, time
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -43,8 +44,8 @@ class DayItem:
     """One entry of a block's day, stored (`id`) or expanded from the template."""
 
     position: int
-    id: int | None
-    template_item_id: int | None
+    id: UUID | None
+    template_item_id: UUID | None
     group: str | None  # the child block it came from
     kind: str  # block_step, task, event, task_slot or event_slot
     title: str
@@ -94,12 +95,12 @@ class Eligible:
 class _Context:
     """Everything the expansion of a run of days looks up, loaded once."""
 
-    occurrences: dict[tuple[int, date], Occurrence]  # by (event, occurrence date)
-    starting: dict[tuple[int, date], Occurrence]  # by (event, start date)
-    recurring: dict[tuple[int, date], Task]  # by (task template, occurrence date)
-    tasks: dict[int, Task]
-    taken_tasks: set[int]
-    taken_events: set[tuple[int, date]]
+    occurrences: dict[tuple[UUID, date], Occurrence]  # by (event, occurrence date)
+    starting: dict[tuple[UUID, date], Occurrence]  # by (event, start date)
+    recurring: dict[tuple[UUID, date], Task]  # by (task template, occurrence date)
+    tasks: dict[UUID, Task]
+    taken_tasks: set[UUID]
+    taken_events: set[tuple[UUID, date]]
 
 
 # ---------- Reading ----------
@@ -134,7 +135,7 @@ def blocks_for_days(
     return found
 
 
-def get_block_day(session: Session, schedule_id: int, day: date) -> BlockDay:
+def get_block_day(session: Session, schedule_id: UUID, day: date) -> BlockDay:
     """One block's day; 404 when the schedule doesn't put its block on that day."""
     schedule = session.get(BlockSchedule, schedule_id)
     if schedule is None:
@@ -178,7 +179,7 @@ def eligible(session: Session, day: date) -> Eligible:
 
 def update_day(
     session: Session,
-    schedule_id: int,
+    schedule_id: UUID,
     day: date,
     *,
     start_time: time | None = None,
@@ -199,11 +200,11 @@ def update_day(
 
 def attach(
     session: Session,
-    schedule_id: int,
+    schedule_id: UUID,
     day: date,
     *,
-    task_id: int | None = None,
-    event_id: int | None = None,
+    task_id: UUID | None = None,
+    event_id: UUID | None = None,
     event_occurrence_date: date | None = None,
     position: int | None = None,
     move: bool = False,
@@ -250,7 +251,7 @@ def attach(
     return _commit_and_sync(session, schedule_id, day)
 
 
-def detach(session: Session, schedule_id: int, day: date, position: int) -> BlockDay:
+def detach(session: Session, schedule_id: UUID, day: date, position: int) -> BlockDay:
     """Take the task or event at `position` out of the block: a slot goes back to empty,
     an item added on its own goes. A task keeps its day but drops the block's times."""
     block_day = get_block_day(session, schedule_id, day)
@@ -271,7 +272,7 @@ def detach(session: Session, schedule_id: int, day: date, position: int) -> Bloc
 
 
 def set_item_status(
-    session: Session, schedule_id: int, day: date, position: int, status: str
+    session: Session, schedule_id: UUID, day: date, position: int, status: str
 ) -> tuple[BlockDay, str | None]:
     """Check a step off (done, skipped, or back to to-do). A task is completed, cancelled or
     reopened through the tasks service, so it is recorded for undo as anywhere else."""
@@ -303,7 +304,7 @@ def set_item_status(
 
 
 def record_time(
-    session: Session, schedule_id: int, day: date, position: int, seconds: int
+    session: Session, schedule_id: UUID, day: date, position: int, seconds: int
 ) -> BlockDay:
     """Add the seconds the block timer spent on a step, task or event. Stores the day if it
     wasn't yet; an empty slot or a rolled-over ghost takes no time (422)."""
@@ -353,8 +354,8 @@ def _active_schedules(session: Session) -> list[BlockSchedule]:
 
 
 def _instances(
-    session: Session, schedule_ids: list[int], first: date, last: date
-) -> dict[tuple[int, date], BlockInstance]:
+    session: Session, schedule_ids: list[UUID], first: date, last: date
+) -> dict[tuple[UUID, date], BlockInstance]:
     rows = session.scalars(
         select(BlockInstance)
         .options(selectinload(BlockInstance.items))
@@ -379,7 +380,7 @@ def _template_items(templates: Iterable[BlockTemplate]) -> list[BlockTemplateIte
 def _context(
     session: Session,
     templates: list[BlockTemplate],
-    instances: dict[tuple[int, date], BlockInstance],
+    instances: dict[tuple[UUID, date], BlockInstance],
     first: date,
     last: date,
 ) -> _Context:
@@ -593,7 +594,7 @@ def _fixed_times(item: DayItem, day: date) -> tuple[time, time] | None:
     return occurrence.start_time, occurrence.end_time
 
 
-def _order(block_day: BlockDay) -> tuple[bool, time, int, int]:
+def _order(block_day: BlockDay) -> tuple[bool, time, int, UUID]:
     start = block_day.start_time
     return (
         start is not None,
@@ -636,7 +637,7 @@ def _materialize(session: Session, block_day: BlockDay) -> BlockInstance:
     return instance
 
 
-def _commit_and_sync(session: Session, schedule_id: int, day: date) -> BlockDay:
+def _commit_and_sync(session: Session, schedule_id: UUID, day: date) -> BlockDay:
     """Give the day's open tasks the times the block lays out, then save."""
     session.flush()
     block_day = get_block_day(session, schedule_id, day)
@@ -716,7 +717,7 @@ def _release(
     session.flush()
 
 
-def _attachable_task(session: Session, task_id: int, day: date) -> Task:
+def _attachable_task(session: Session, task_id: UUID, day: date) -> Task:
     task = session.get(Task, task_id)
     if task is None or task.archived_at is not None:
         raise UnprocessableError(f"Task {task_id} not found")
@@ -731,7 +732,7 @@ def _attachable_task(session: Session, task_id: int, day: date) -> Task:
 
 
 def _attachable_occurrence(
-    session: Session, event_id: int, occurrence_date: date, day: date
+    session: Session, event_id: UUID, occurrence_date: date, day: date
 ) -> Occurrence:
     for occurrence in list_occurrences(session, day, day, OccurrenceFilters()):
         if (
@@ -744,7 +745,7 @@ def _attachable_occurrence(
 
 
 def _homes(
-    session: Session, task_ids: list[int], occurrences: list[Occurrence]
+    session: Session, task_ids: list[UUID], occurrences: list[Occurrence]
 ) -> dict[tuple[object, ...], BlockDay]:
     """The stored block days the tasks and event occurrences are in."""
     rows = session.scalars(
@@ -755,7 +756,7 @@ def _homes(
     ).all()
     wanted_events = {(o.event.id, o.occurrence_date) for o in occurrences}
     found: dict[tuple[object, ...], BlockDay] = {}
-    cache: dict[int, BlockDay | None] = {}
+    cache: dict[UUID, BlockDay | None] = {}
     for row in rows:
         if row.block_instance_id not in cache:
             cache[row.block_instance_id] = _stored_block_day(session, row.block_instance_id)
@@ -769,7 +770,7 @@ def _homes(
     return found
 
 
-def _stored_block_day(session: Session, instance_id: int) -> BlockDay | None:
+def _stored_block_day(session: Session, instance_id: UUID) -> BlockDay | None:
     instance = session.get(BlockInstance, instance_id)
     if instance is None:
         return None

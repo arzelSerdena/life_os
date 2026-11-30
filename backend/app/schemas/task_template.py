@@ -1,5 +1,6 @@
 from datetime import date, time
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -26,7 +27,7 @@ def _reject_null(value: object) -> object:
 class TemplateSubtaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     title: str
     sort_order: int
 
@@ -34,10 +35,10 @@ class TemplateSubtaskRead(BaseModel):
 class TaskTemplateRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    life_area_id: int | None
-    project_id: int | None
-    section_id: int | None
+    id: UUID
+    life_area_id: UUID | None
+    project_id: UUID | None
+    section_id: UUID | None
     title: str
     notes: str | None
     priority: Priority
@@ -79,9 +80,9 @@ class TaskTemplateCreate(BaseModel):
     repeat_from: RepeatFrom = "schedule"
     starts_on: date | None = None
     ends_on: date | None = None
-    life_area_id: int | None = None
-    project_id: int | None = None
-    section_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
+    section_id: UUID | None = None
     subtasks: Checklist = []
 
     _rule = field_validator("rrule")(_normalize_rule)

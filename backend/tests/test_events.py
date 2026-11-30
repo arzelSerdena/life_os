@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,18 +22,18 @@ def pinned_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
-def _create(client: TestClient, area: int, title: str = "Gym", **fields: Any) -> dict[str, Any]:
+def _create(client: TestClient, area: UUID, title: str = "Gym", **fields: Any) -> dict[str, Any]:
     body = {"title": title, "start_date": "2026-11-16", "life_area_id": area, **fields}
     response = client.post(URL, json=body)
     assert response.status_code == 201, response.text
     return response.json()
 
 
-def _weekly(client: TestClient, area: int, **fields: Any) -> dict[str, Any]:
+def _weekly(client: TestClient, area: UUID, **fields: Any) -> dict[str, Any]:
     return _create(client, area, rrule="FREQ=WEEKLY", start_time="18:00", **fields)
 
 
@@ -96,14 +97,14 @@ def test_no_events_under_an_archived_life_area(client: TestClient, session: Sess
     ],
 )
 def test_create_rejects_invalid_timing(
-    client: TestClient, area: int, fields: dict[str, Any]
+    client: TestClient, area: UUID, fields: dict[str, Any]
 ) -> None:
     body = {"title": "Gym", "start_date": "2026-11-16", "life_area_id": area, **fields}
 
     assert client.post(URL, json=body).status_code == 422
 
 
-def test_an_overnight_event_may_end_at_an_earlier_time(client: TestClient, area: int) -> None:
+def test_an_overnight_event_may_end_at_an_earlier_time(client: TestClient, area: UUID) -> None:
     body = _create(client, area, end_date="2026-11-17", start_time="22:00", end_time="06:00")
 
     assert body["end_time"] == "06:00:00"
@@ -112,14 +113,14 @@ def test_an_overnight_event_may_end_at_an_earlier_time(client: TestClient, area:
 # ---------- Occurrences ----------
 
 
-def test_a_weekly_series_expands_within_the_range(client: TestClient, area: int) -> None:
+def test_a_weekly_series_expands_within_the_range(client: TestClient, area: UUID) -> None:
     _weekly(client, area, repeat_ends_on="2026-12-01")
 
     assert _days(client) == ["2026-11-16", "2026-11-23", "2026-11-30"]
 
 
 def test_a_multi_day_occurrence_overlapping_the_start_is_included(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     _create(client, area, "Trip", start_date="2026-11-13", end_date="2026-11-17")
 
@@ -137,7 +138,7 @@ def test_occurrences_reject_bad_ranges(client: TestClient, first: str, last: str
     assert response.status_code == 422
 
 
-def test_past_and_upcoming_are_calculated(client: TestClient, area: int) -> None:
+def test_past_and_upcoming_are_calculated(client: TestClient, area: UUID) -> None:
     _create(client, area, "Yesterday", start_date="2026-11-15")
     _create(client, area, "This morning", start_time="08:00", end_time="09:00")
     _create(client, area, "Tonight", start_time="19:00")
@@ -156,7 +157,7 @@ def test_past_and_upcoming_are_calculated(client: TestClient, area: int) -> None
 # ---------- This occurrence ----------
 
 
-def test_changing_one_occurrence_leaves_the_others(client: TestClient, area: int) -> None:
+def test_changing_one_occurrence_leaves_the_others(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     _post(client, f"/{event['id']}/occurrences/2026-11-23/edit", {"scope": "this", "title": "Legs"})
@@ -165,7 +166,7 @@ def test_changing_one_occurrence_leaves_the_others(client: TestClient, area: int
     assert titles == [("Gym", False), ("Legs", True), ("Gym", False)]
 
 
-def test_moving_one_occurrence_to_another_week(client: TestClient, area: int) -> None:
+def test_moving_one_occurrence_to_another_week(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     _post(
@@ -181,7 +182,7 @@ def test_moving_one_occurrence_to_another_week(client: TestClient, area: int) ->
     ]
 
 
-def test_cancelling_and_restoring_one_occurrence(client: TestClient, area: int) -> None:
+def test_cancelling_and_restoring_one_occurrence(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     cancel = _post(client, f"/{event['id']}/occurrences/2026-11-23/cancel", {"scope": "this"})
@@ -195,7 +196,7 @@ def test_cancelling_and_restoring_one_occurrence(client: TestClient, area: int) 
     assert _days(client, last="2026-11-30") == ["2026-11-16", "2026-11-23", "2026-11-30"]
 
 
-def test_cancelling_one_occurrence_can_be_undone(client: TestClient, area: int) -> None:
+def test_cancelling_one_occurrence_can_be_undone(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     cancel = _post(client, f"/{event['id']}/occurrences/2026-11-23/cancel", {"scope": "this"})
@@ -206,7 +207,7 @@ def test_cancelling_one_occurrence_can_be_undone(client: TestClient, area: int) 
 
 
 def test_undoing_a_cancel_keeps_the_occurrences_other_changes(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
     path = f"/{event['id']}/occurrences/2026-11-23"
@@ -219,7 +220,7 @@ def test_undoing_a_cancel_keeps_the_occurrences_other_changes(
     assert [(o["title"], o["is_cancelled"]) for o in back] == [("Legs", False)]
 
 
-def test_cancelling_a_cancelled_occurrence_records_nothing(client: TestClient, area: int) -> None:
+def test_cancelling_a_cancelled_occurrence_records_nothing(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
     path = f"/{event['id']}/occurrences/2026-11-23/cancel"
     _post(client, path, {"scope": "this"})
@@ -228,7 +229,7 @@ def test_cancelling_a_cancelled_occurrence_records_nothing(client: TestClient, a
 
 
 def test_undoing_a_cancel_is_refused_after_the_occurrence_changed_again(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
     path = f"/{event['id']}/occurrences/2026-11-23"
@@ -239,7 +240,7 @@ def test_undoing_a_cancel_is_refused_after_the_occurrence_changed_again(
     assert client.post(f"/api/undo/{cancel['batch_id']}").status_code == 409
 
 
-def test_moving_one_occurrence_can_be_undone(client: TestClient, area: int) -> None:
+def test_moving_one_occurrence_can_be_undone(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     change = _post(
@@ -260,7 +261,7 @@ def test_moving_one_occurrence_can_be_undone(client: TestClient, area: int) -> N
 
 
 def test_moving_a_changed_occurrence_again_undoes_to_the_first_move(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area, end_date="2026-11-17")  # two days long
     path = f"/{event['id']}/occurrences/2026-11-23/edit"
@@ -278,7 +279,7 @@ def test_moving_a_changed_occurrence_again_undoes_to_the_first_move(
 
 
 def test_undoing_a_move_is_refused_after_the_occurrence_changed_again(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
     path = f"/{event['id']}/occurrences/2026-11-23/edit"
@@ -289,7 +290,7 @@ def test_undoing_a_move_is_refused_after_the_occurrence_changed_again(
     assert client.post(f"/api/undo/{change['batch_id']}").status_code == 409
 
 
-def test_an_occurrences_notes_are_not_recorded(client: TestClient, area: int) -> None:
+def test_an_occurrences_notes_are_not_recorded(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     change = _post(
@@ -308,7 +309,7 @@ def test_an_occurrences_notes_are_not_recorded(client: TestClient, area: int) ->
     ],
 )
 def test_occurrence_edits_are_validated(
-    client: TestClient, area: int, body: dict[str, Any], status_code: int
+    client: TestClient, area: UUID, body: dict[str, Any], status_code: int
 ) -> None:
     event = _weekly(client, area)
 
@@ -317,7 +318,7 @@ def test_occurrence_edits_are_validated(
     assert response.status_code == status_code
 
 
-def test_occurrence_actions_need_a_real_occurrence(client: TestClient, area: int) -> None:
+def test_occurrence_actions_need_a_real_occurrence(client: TestClient, area: UUID) -> None:
     one_off = _create(client, area)
     series = _weekly(client, area)
 
@@ -335,7 +336,7 @@ def test_occurrence_actions_need_a_real_occurrence(client: TestClient, area: int
 
 
 def test_editing_following_splits_the_series(
-    client: TestClient, area: int, session: Session
+    client: TestClient, area: UUID, session: Session
 ) -> None:
     event = _weekly(client, area)
     _post(client, f"/{event['id']}/occurrences/2026-12-07/edit", {"scope": "this", "title": "Legs"})
@@ -361,7 +362,7 @@ def test_editing_following_splits_the_series(
 
 
 def test_editing_following_from_the_first_occurrence_is_edit_all(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
 
@@ -375,7 +376,7 @@ def test_editing_following_from_the_first_occurrence_is_edit_all(
 
 
 def test_editing_all_keeps_one_off_changes_unless_the_timing_changes(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
     _post(client, f"/{event['id']}/occurrences/2026-11-23/edit", {"scope": "this", "title": "Legs"})
@@ -398,7 +399,7 @@ def test_editing_all_keeps_one_off_changes_unless_the_timing_changes(
 
 
 def test_cancelling_following_ends_the_series_and_can_be_undone(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
 
@@ -410,7 +411,9 @@ def test_cancelling_following_ends_the_series_and_can_be_undone(
     assert len(_days(client)) == 4
 
 
-def test_cancelling_all_cancels_the_series_and_can_be_undone(client: TestClient, area: int) -> None:
+def test_cancelling_all_cancels_the_series_and_can_be_undone(
+    client: TestClient, area: UUID
+) -> None:
     event = _weekly(client, area)
 
     change = _post(client, f"/{event['id']}/occurrences/2026-11-23/cancel", {"scope": "all"})
@@ -423,7 +426,7 @@ def test_cancelling_all_cancels_the_series_and_can_be_undone(client: TestClient,
     assert len(_days(client)) == 4
 
 
-def test_removing_the_rule_makes_a_one_off_event(client: TestClient, area: int) -> None:
+def test_removing_the_rule_makes_a_one_off_event(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area, repeat_ends_on="2026-12-31")
     _post(client, f"/{event['id']}/occurrences/2026-11-23/cancel", {"scope": "this"})
 
@@ -436,7 +439,7 @@ def test_removing_the_rule_makes_a_one_off_event(client: TestClient, area: int) 
 # ---------- One-off events ----------
 
 
-def test_cancelling_a_one_off_event_and_bringing_it_back(client: TestClient, area: int) -> None:
+def test_cancelling_a_one_off_event_and_bringing_it_back(client: TestClient, area: UUID) -> None:
     event = _create(client, area)
 
     change = _post(client, f"/{event['id']}/cancel")
@@ -448,7 +451,7 @@ def test_cancelling_a_one_off_event_and_bringing_it_back(client: TestClient, are
     assert change["batch_id"]
 
 
-def test_archived_events_are_hidden(client: TestClient, area: int) -> None:
+def test_archived_events_are_hidden(client: TestClient, area: UUID) -> None:
     event = _create(client, area)
 
     _post(client, f"/{event['id']}/archive")
@@ -458,7 +461,7 @@ def test_archived_events_are_hidden(client: TestClient, area: int) -> None:
     assert len(client.get(URL, params={"include_archived": True}).json()) == 1
 
 
-def test_moving_an_event_into_a_project(client: TestClient, session: Session, area: int) -> None:
+def test_moving_an_event_into_a_project(client: TestClient, session: Session, area: UUID) -> None:
     other = make_life_area(session, "Career")
     project = make_project(session, other)
     event = _create(client, area)
@@ -482,7 +485,7 @@ def test_moving_a_project_moves_its_events(client: TestClient, session: Session)
     assert client.get(f"{URL}/{event['id']}").json()["life_area_id"] == career.id
 
 
-def test_deleting_an_event_removes_its_changes(client: TestClient, area: int) -> None:
+def test_deleting_an_event_removes_its_changes(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
     _post(client, f"/{event['id']}/occurrences/2026-11-23/cancel", {"scope": "this"})
 
@@ -491,7 +494,7 @@ def test_deleting_an_event_removes_its_changes(client: TestClient, area: int) ->
 
 
 def test_one_off_changes_after_a_split_move_to_the_new_series(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _weekly(client, area)
     _post(client, f"/{event['id']}/occurrences/2026-12-07/edit", {"scope": "this", "title": "Legs"})
@@ -516,7 +519,7 @@ def test_one_off_changes_after_a_split_move_to_the_new_series(
 
 
 def test_rescheduling_a_one_off_event_keeps_its_times_and_can_be_undone(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     event = _create(client, area, start_time="10:00", end_time="11:00")
 
@@ -530,7 +533,7 @@ def test_rescheduling_a_one_off_event_keeps_its_times_and_can_be_undone(
     assert _days(client) == ["2026-11-16"]
 
 
-def test_resizing_an_event_over_several_days(client: TestClient, area: int) -> None:
+def test_resizing_an_event_over_several_days(client: TestClient, area: UUID) -> None:
     event = _create(client, area, start_date="2026-11-20", end_date="2026-11-22")
 
     longer = _post(
@@ -556,7 +559,7 @@ def test_resizing_an_event_over_several_days(client: TestClient, area: int) -> N
     ],
 )
 def test_rescheduling_checks_the_timing(
-    client: TestClient, area: int, fields: dict[str, Any], body: dict[str, Any]
+    client: TestClient, area: UUID, fields: dict[str, Any], body: dict[str, Any]
 ) -> None:
     event = _create(client, area, **fields)
 
@@ -565,7 +568,7 @@ def test_rescheduling_checks_the_timing(
     assert response.status_code == 422
 
 
-def test_a_repeating_event_is_not_rescheduled_as_a_whole(client: TestClient, area: int) -> None:
+def test_a_repeating_event_is_not_rescheduled_as_a_whole(client: TestClient, area: UUID) -> None:
     event = _weekly(client, area)
 
     response = client.post(f"{URL}/{event['id']}/reschedule", json={"start_date": "2026-11-18"})

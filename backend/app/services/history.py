@@ -4,7 +4,7 @@ import json
 from collections import defaultdict
 from datetime import date, datetime, time
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -80,6 +80,8 @@ def _load(text: str | None, python_type: type) -> Any:
         return text == "True"
     if python_type is int:
         return int(text)
+    if python_type is UUID:
+        return UUID(text)
     return text
 
 
@@ -154,7 +156,7 @@ def undo_batch(session: Session, batch_id: str) -> int:
         raise NotFoundError(f"Nothing to undo for batch {batch_id}")
 
     # Per item and field: the value before the batch, and the value it left behind.
-    changes: dict[tuple[str, int], dict[str, list[str | None]]] = defaultdict(dict)
+    changes: dict[tuple[str, UUID], dict[str, list[str | None]]] = defaultdict(dict)
     created: list[StatusChange] = []
     for row in rows:
         if row.field == CREATED:
@@ -190,7 +192,7 @@ def undo_batch(session: Session, batch_id: str) -> int:
             )
         to_remove.append(made)
 
-    restored_values: dict[tuple[str, int], dict[str, Any]] = {}
+    restored_values: dict[tuple[str, UUID], dict[str, Any]] = {}
     for entity, fields in entities:
         columns = type(entity).__table__.columns  # type: ignore[attr-defined]
         restored_values[(entity.__tablename__, entity.id)] = {  # type: ignore[attr-defined]

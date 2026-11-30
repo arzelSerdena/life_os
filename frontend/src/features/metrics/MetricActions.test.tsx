@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { AreaPageRead, EntryRead, MetricRead } from "../../client/types.gen";
 import { emptyAreaPage, lifeArea, renderApp } from "../../test-utils";
 
-const health = lifeArea({ id: 1, title: "Health", color: "teal" });
+const health = lifeArea({ id: "1", title: "Health", color: "teal" });
 
 let metric: MetricRead;
 let entries: EntryRead[];
@@ -21,8 +21,8 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   requests = [];
   metric = {
-    id: 10,
-    life_area_id: 1,
+    id: "10",
+    life_area_id: "1",
     project_id: null,
     title: "Running distance",
     notes: null,
@@ -38,8 +38,8 @@ beforeEach(() => {
     updated_at: "2026-11-01T00:00:00Z",
     targets: [
       {
-        id: 20,
-        metric_id: 10,
+        id: "20",
+        metric_id: "10",
         kind: "per_period",
         target_value: 20,
         period: "week",
@@ -61,8 +61,8 @@ beforeEach(() => {
   };
   entries = [
     {
-      id: 101,
-      metric_id: 10,
+      id: "101",
+      metric_id: "10",
       date: "2026-11-05",
       value: 5,
       note: "Morning jog",
@@ -81,8 +81,8 @@ beforeEach(() => {
     },
     metrics: [
       {
-        metric_id: 10,
-        life_area_id: 1,
+        metric_id: "10",
+        life_area_id: "1",
         title: "Running distance",
         format: "number",
         unit: "km",
@@ -94,7 +94,7 @@ beforeEach(() => {
         previous_value: null,
         status: "on_track",
         target: {
-          id: 20,
+          id: "20",
           kind: "per_period",
           target_value: 20,
           period: "week",
@@ -147,8 +147,8 @@ beforeEach(() => {
       if (pathname === "/api/metrics/10/entries" && method === "GET") return json(entries);
       if (pathname === "/api/metrics/10/entries" && method === "POST") {
         const created: EntryRead = {
-          id: 102,
-          metric_id: 10,
+          id: "102",
+          metric_id: "10",
           date: (body as { date?: string }).date ?? "2026-11-18",
           value: (body as { value: number }).value,
           note: (body as { note?: string }).note ?? null,

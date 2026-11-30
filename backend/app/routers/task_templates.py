@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, status
 
@@ -45,45 +46,47 @@ def create_task_template(session: SessionDep, data: TaskTemplateCreate) -> TaskT
 
 
 @router.get("/{template_id}", responses=NOT_FOUND)
-def get_task_template(session: SessionDep, template_id: int) -> TaskTemplateRead:
+def get_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
     return _read(service.get_template(session, template_id))
 
 
 @router.patch("/{template_id}", responses=NOT_FOUND)
 def update_task_template(
-    session: SessionDep, template_id: int, data: TaskTemplateUpdate
+    session: SessionDep, template_id: UUID, data: TaskTemplateUpdate
 ) -> TaskTemplateRead:
     return _read(service.update_template(session, template_id, data))
 
 
 @router.post("/{template_id}/move", responses={**NOT_FOUND, **CONFLICT})
-def move_task_template(session: SessionDep, template_id: int, data: TaskMove) -> TaskTemplateChange:
+def move_task_template(
+    session: SessionDep, template_id: UUID, data: TaskMove
+) -> TaskTemplateChange:
     template, batch_id = service.move_template(session, template_id, data)
     return TaskTemplateChange(template=_read(template), batch_id=batch_id)
 
 
 @router.post("/{template_id}/pause", responses=NOT_FOUND)
-def pause_task_template(session: SessionDep, template_id: int) -> TaskTemplateRead:
+def pause_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
     return _read(service.pause_template(session, template_id))
 
 
 @router.post("/{template_id}/resume", responses=NOT_FOUND)
-def resume_task_template(session: SessionDep, template_id: int) -> TaskTemplateRead:
+def resume_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
     return _read(service.resume_template(session, template_id))
 
 
 @router.post("/{template_id}/archive", responses=NOT_FOUND)
-def archive_task_template(session: SessionDep, template_id: int) -> TaskTemplateRead:
+def archive_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
     return _read(service.archive_template(session, template_id))
 
 
 @router.post("/{template_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_task_template(session: SessionDep, template_id: int) -> TaskTemplateRead:
+def unarchive_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
     return _read(service.unarchive_template(session, template_id))
 
 
 @router.get("/{template_id}/delete-preview", responses=NOT_FOUND)
-def preview_task_template_delete(session: SessionDep, template_id: int) -> ConfirmPreview:
+def preview_task_template_delete(session: SessionDep, template_id: UUID) -> ConfirmPreview:
     """What the delete removes and keeps, for its confirmation."""
     template = service.get_template(session, template_id)
     return ConfirmPreview(groups=previews.template_delete(session, template))
@@ -94,7 +97,7 @@ def preview_task_template_delete(session: SessionDep, template_id: int) -> Confi
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_task_template(session: SessionDep, template_id: int) -> None:
+def delete_task_template(session: SessionDep, template_id: UUID) -> None:
     """Delete the template, its checklist and its open occurrences. Done and cancelled
     occurrences and tasks made by hand stay, without the link. This can't be undone."""
     service.delete_template(session, template_id)
@@ -106,7 +109,7 @@ def delete_task_template(session: SessionDep, template_id: int) -> None:
     responses={**NOT_FOUND, **CONFLICT},
 )
 def create_task_from_template(
-    session: SessionDep, template_id: int, data: TaskFromTemplate
+    session: SessionDep, template_id: UUID, data: TaskFromTemplate
 ) -> TaskRead:
     """A new task copied from the template, checklist included."""
     return TaskRead.model_validate(service.create_task_from_template(session, template_id, data))

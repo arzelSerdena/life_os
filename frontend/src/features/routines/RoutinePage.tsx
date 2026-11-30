@@ -41,7 +41,7 @@ import { StepLabel, StepsHeatmap } from "./StepsHeatmap";
 /** One routine over the selected period (Approved: routine page). Routines and their steps
  * are edited here, never in the detail panel. */
 export function RoutinePage() {
-  const routineId = Number(useParams().routineId);
+  const routineId = useParams().routineId ?? "";
   const { period, date } = usePeriodStore();
   const page = useQuery({
     ...getRoutinePageOptions({ path: { routine_id: routineId }, query: { period, date } }),
@@ -95,7 +95,7 @@ function RoutineView({
   const { routine } = page;
   const isArchived = routine.archived_at !== null;
   const hasSteps = page.steps.length > 0;
-  const projectOf = (id: number | null) => projects.find((project) => project.id === id);
+  const projectOf = (id: string | null) => projects.find((project) => project.id === id);
   const history = scheduleHistory(page, period);
   const lastStep = page.steps.at(-1)?.step;
 
@@ -231,7 +231,7 @@ function CompletionCard({
   page: RoutinePageRead;
   period: Period;
   areas: LifeAreaRead[];
-  projectOf: (id: number | null) => ProjectRead | undefined;
+  projectOf: (id: string | null) => ProjectRead | undefined;
 }) {
   const subtitle = completionSubtitle(page, period);
   if (!subtitle) {

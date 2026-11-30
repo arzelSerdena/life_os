@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 from app import clock
 from app.models import Task, TaskTemplate
 from app.models.base import utc_now
-from tests.factories import make_life_area, make_project, make_section
+from tests.factories import MISSING, make_life_area, make_project, make_section
 
 URL = "/api/tasks"
 
@@ -19,7 +20,7 @@ def _create(client: TestClient, title: str = "Run", **fields: Any) -> dict[str, 
     return response.json()
 
 
-def _action(client: TestClient, task_id: int, action: str, **body: Any) -> dict[str, Any]:
+def _action(client: TestClient, task_id: UUID, action: str, **body: Any) -> dict[str, Any]:
     response = client.post(f"{URL}/{task_id}/{action}", json=body or None)
     assert response.status_code == 200, response.text
     return response.json()
@@ -62,8 +63,8 @@ def test_a_projects_task_inherits_the_projects_life_area(
 @pytest.mark.parametrize(
     ("make_fields", "status_code"),
     [
-        (lambda ids: {"life_area_id": 999}, 422),
-        (lambda ids: {"project_id": 999}, 422),
+        (lambda ids: {"life_area_id": MISSING}, 422),
+        (lambda ids: {"project_id": MISSING}, 422),
         (lambda ids: {"project_id": ids["project"], "life_area_id": ids["other_area"]}, 422),
         (lambda ids: {"section_id": ids["section"]}, 422),
         (lambda ids: {"project_id": ids["other_project"], "section_id": ids["section"]}, 422),
@@ -520,13 +521,13 @@ def test_subtasks_can_be_added_checked_and_removed(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("GET", "/api/tasks/999"),
-        ("PATCH", "/api/tasks/999"),
-        ("POST", "/api/tasks/999/complete"),
-        ("POST", "/api/tasks/999/move"),
-        ("DELETE", "/api/tasks/999"),
-        ("POST", "/api/tasks/999/subtasks"),
-        ("PATCH", "/api/subtasks/999"),
+        ("GET", "/api/tasks/00000000-0000-7000-8000-000000000000"),
+        ("PATCH", "/api/tasks/00000000-0000-7000-8000-000000000000"),
+        ("POST", "/api/tasks/00000000-0000-7000-8000-000000000000/complete"),
+        ("POST", "/api/tasks/00000000-0000-7000-8000-000000000000/move"),
+        ("DELETE", "/api/tasks/00000000-0000-7000-8000-000000000000"),
+        ("POST", "/api/tasks/00000000-0000-7000-8000-000000000000/subtasks"),
+        ("PATCH", "/api/subtasks/00000000-0000-7000-8000-000000000000"),
     ],
 )
 def test_missing_items_return_404(client: TestClient, method: str, path: str) -> None:

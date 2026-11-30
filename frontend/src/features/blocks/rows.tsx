@@ -19,7 +19,7 @@ import { GripVertical } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 /** A list whose rows are dragged into order by their grip; `onReorder` gets the new ids. */
-export function SortableRows<T extends { id: number }>({
+export function SortableRows<T extends { id: string }>({
   label,
   items,
   onReorder,
@@ -27,7 +27,7 @@ export function SortableRows<T extends { id: number }>({
 }: {
   label: string;
   items: readonly T[];
-  onReorder: (ids: number[]) => void;
+  onReorder: (ids: string[]) => void;
   renderRow: (item: T, grip: ReactNode) => ReactNode;
 }) {
   const sensors = useSensors(
@@ -37,8 +37,8 @@ export function SortableRows<T extends { id: number }>({
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const ids = items.map((item) => item.id);
-    const from = ids.indexOf(Number(active.id));
-    const to = ids.indexOf(Number(over.id));
+    const from = ids.indexOf(String(active.id));
+    const to = ids.indexOf(String(over.id));
     if (from >= 0 && to >= 0) onReorder(arrayMove(ids, from, to));
   };
   return (
@@ -56,7 +56,7 @@ export function SortableRows<T extends { id: number }>({
   );
 }
 
-function rowName(item: { id: number }): string {
+function rowName(item: { id: string }): string {
   const named = item as { title?: string; name?: string };
   return named.title ?? named.name ?? `item ${item.id}`;
 }
@@ -66,7 +66,7 @@ function SortableRow({
   name,
   children,
 }: {
-  id: number;
+  id: string;
   name: string;
   children: (grip: ReactNode) => ReactNode;
 }) {

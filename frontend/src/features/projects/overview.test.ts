@@ -29,8 +29,8 @@ const totals = (fields: Partial<ProjectTotalsRead> = {}): ProjectTotalsRead => (
 });
 
 const project = (fields: Partial<OverviewProjectRead>): OverviewProjectRead => ({
-  id: 1,
-  life_area_id: 1,
+  id: "1",
+  life_area_id: "1",
   title: "Project",
   status: "active",
   start: "2026-10-01",
@@ -64,7 +64,7 @@ const overview = (fields: Partial<ProjectsOverviewRead> = {}): ProjectsOverviewR
   ...fields,
 });
 
-const area = (id: number, title: string, color: string): LifeAreaRead =>
+const area = (id: string, title: string, color: string): LifeAreaRead =>
   ({ id, title, color, archived_at: null }) as LifeAreaRead;
 
 describe("projectTiles", () => {
@@ -132,13 +132,13 @@ describe("projectTiles", () => {
 describe("subtitles", () => {
   const data = overview({
     projects: [
-      project({ id: 1, life_area_id: 1 }),
-      project({ id: 2, life_area_id: 2 }),
-      project({ id: 3, life_area_id: 1, status: "done", completed_on: "2026-10-30" }),
+      project({ id: "1", life_area_id: "1" }),
+      project({ id: "2", life_area_id: "2" }),
+      project({ id: "3", life_area_id: "1", status: "done", completed_on: "2026-10-30" }),
     ],
-    due_next: [1],
-    stalled: [{ project_id: 2, days: 20 }],
-    no_next_step: [{ project_id: 1, open: 0 }],
+    due_next: ["1"],
+    stalled: [{ project_id: "2", days: 20 }],
+    no_next_step: [{ project_id: "1", open: 0 }],
   });
 
   it("counts active projects, their areas and those finished", () => {
@@ -173,17 +173,17 @@ describe("dates", () => {
 });
 
 describe("projectColumns", () => {
-  const areas = [area(1, "Career", "blue"), area(2, "Home", "terracotta")];
+  const areas = [area("1", "Career", "blue"), area("2", "Home", "terracotta")];
   const projects = [
-    project({ id: 1, title: "Resume", due_date: "2026-11-30", pace_status: "on_pace" }),
-    project({ id: 2, title: "Hackathon", due_date: "2026-11-20", pace_status: "behind" }),
-    project({ id: 3, title: "Life OS app" }),
-    project({ id: 4, title: "Room", life_area_id: 2, due_date: "2027-01-23" }),
-    project({ id: 5, title: "Interview", status: "done", completed_on: "2026-10-30" }),
+    project({ id: "1", title: "Resume", due_date: "2026-11-30", pace_status: "on_pace" }),
+    project({ id: "2", title: "Hackathon", due_date: "2026-11-20", pace_status: "behind" }),
+    project({ id: "3", title: "Life OS app" }),
+    project({ id: "4", title: "Room", life_area_id: "2", due_date: "2027-01-23" }),
+    project({ id: "5", title: "Interview", status: "done", completed_on: "2026-10-30" }),
     project({
-      id: 6,
+      id: "6",
       title: "Fund",
-      life_area_id: 2,
+      life_area_id: "2",
       due_date: "2026-12-31",
       pace_status: "ahead",
     }),
@@ -221,9 +221,9 @@ describe("projectColumns", () => {
   it("sorts by progress, most done first", () => {
     const sorted = sortProjects(
       [
-        project({ id: 1, title: "A", done: 1, total: 4 }),
-        project({ id: 2, title: "B", done: 3, total: 4 }),
-        project({ id: 3, title: "C" }),
+        project({ id: "1", title: "A", done: 1, total: 4 }),
+        project({ id: "2", title: "B", done: 3, total: 4 }),
+        project({ id: "3", title: "C" }),
       ],
       "progress",
     );

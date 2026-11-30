@@ -67,7 +67,7 @@ export function TimelineCard({
                 list.push(ev);
                 map.set(ev.event_id, list);
                 return map;
-              }, new Map<number, typeof events>())
+              }, new Map<string, typeof events>())
               .values(),
           ).map((occurrences) => {
             const first = occurrences[0];

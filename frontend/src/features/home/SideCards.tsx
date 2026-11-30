@@ -22,7 +22,7 @@ export function PushCard({
   projects,
 }: {
   home: HomeRead;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
   projects: readonly ProjectRead[];
 }) {
   const projectRows = home.push_projects;

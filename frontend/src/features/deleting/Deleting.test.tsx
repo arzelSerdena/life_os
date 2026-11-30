@@ -16,11 +16,11 @@ import { usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { lifeArea, renderApp } from "../../test-utils";
 import { DeleteStepDialog } from "./deleteDialogs";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
 
 const metric = {
-  id: 9,
-  life_area_id: 1,
+  id: "9",
+  life_area_id: "1",
   project_id: null,
   title: "Networking chats",
   notes: null,
@@ -32,8 +32,8 @@ const metric = {
 } as unknown as MetricRead;
 
 const project = {
-  id: 7,
-  life_area_id: 1,
+  id: "7",
+  life_area_id: "1",
   title: "Resume & portfolio",
   notes: null,
   due_date: null,
@@ -45,8 +45,8 @@ const project = {
 } as unknown as ProjectRead;
 
 const task = {
-  id: 2,
-  life_area_id: 1,
+  id: "2",
+  life_area_id: "1",
   project_id: null,
   section_id: null,
   template_id: null,
@@ -59,20 +59,20 @@ const task = {
   due_date: null,
   archived_at: null,
   rollover_count: 0,
-  subtasks: [{ id: 21, task_id: 2, title: "Fix formatting", status: "todo" }],
+  subtasks: [{ id: "21", task_id: "2", title: "Fix formatting", status: "todo" }],
 } as unknown as TaskRead;
 
 const routine = {
-  id: 4,
+  id: "4",
   title: "Morning",
   notes: null,
   is_paused: false,
   schedules: [],
   steps: [
     {
-      id: 1,
-      routine_id: 4,
-      life_area_id: 1,
+      id: "1",
+      routine_id: "4",
+      life_area_id: "1",
       project_id: null,
       title: "Practice LeetCode",
       notes: null,
@@ -85,8 +85,8 @@ const routine = {
 } as unknown as RoutineRead;
 
 const standup = {
-  id: 3,
-  life_area_id: 1,
+  id: "3",
+  life_area_id: "1",
   project_id: null,
   title: "Standup",
   notes: null,
@@ -163,16 +163,16 @@ beforeEach(() => {
                 ],
               },
             ],
-            metrics: [{ id: 9, title: "Networking chats" }],
+            metrics: [{ id: "9", title: "Networking chats" }],
           });
         case "/api/events/3/delete-preview": {
           const scope = url.searchParams.get("scope");
           const row =
             scope === "following"
-              ? { kind: "event", id: 3, title: "Standup", date: "2026-11-16", and_later: true }
+              ? { kind: "event", id: "3", title: "Standup", date: "2026-11-16", and_later: true }
               : {
                   kind: "event",
-                  id: 3,
+                  id: "3",
                   title: "Standup",
                   rrule: "FREQ=DAILY",
                   from_date: "2026-10-01",
@@ -186,9 +186,9 @@ beforeEach(() => {
         case "/api/events/3":
           return json(standup);
         case "/api/events/occurrences":
-          return json([{ ...standup, event_id: 3, occurrence_date: "2026-11-16" }]);
+          return json([{ ...standup, event_id: "3", occurrence_date: "2026-11-16" }]);
         case "/api/events/3/occurrences/2026-11-16":
-          return json({ ...standup, event_id: 3, occurrence_date: "2026-11-16" });
+          return json({ ...standup, event_id: "3", occurrence_date: "2026-11-16" });
         default:
           return json([]);
       }
@@ -221,7 +221,7 @@ async function chooseFromMenu(panel: HTMLElement, name: RegExp | string) {
 }
 
 test("deleting a metric asks first and lists what goes with it", async () => {
-  const panel = await openPanel({ kind: "metric", id: 9 });
+  const panel = await openPanel({ kind: "metric", id: "9" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const { user, item } = await chooseFromMenu(panel, "Delete metric");
   await user.click(item);
@@ -260,7 +260,7 @@ test("a step that feeds a metric can't be deleted, and the dialog names the metr
 });
 
 test("a repeating event asks which events to delete", async () => {
-  const panel = await openPanel({ kind: "event", id: 3, day: "2026-11-16" });
+  const panel = await openPanel({ kind: "event", id: "3", day: "2026-11-16" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const { user, item } = await chooseFromMenu(panel, "Delete event");
   await user.click(item);
@@ -285,7 +285,7 @@ test("a repeating event asks which events to delete", async () => {
 });
 
 test("a project with items can't be deleted", async () => {
-  const panel = await openPanel({ kind: "project", id: 7 });
+  const panel = await openPanel({ kind: "project", id: "7" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const { item } = await chooseFromMenu(panel, /^Delete project/);
 
@@ -294,8 +294,8 @@ test("a project with items can't be deleted", async () => {
 });
 
 test("a recurring occurrence can only be cancelled", async () => {
-  currentTask = { ...task, template_id: 5, occurrence_date: "2026-11-16" };
-  const panel = await openPanel({ kind: "task", id: 2 });
+  currentTask = { ...task, template_id: "5", occurrence_date: "2026-11-16" };
+  const panel = await openPanel({ kind: "task", id: "2" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const { user, item } = await chooseFromMenu(panel, "Cancel task");
 
@@ -307,7 +307,7 @@ test("a recurring occurrence can only be cancelled", async () => {
 });
 
 test("deleting a task waits behind an undo toast, and Undo cancels it", async () => {
-  const panel = await openPanel({ kind: "task", id: 2 });
+  const panel = await openPanel({ kind: "task", id: "2" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const { user, item } = await chooseFromMenu(panel, "Delete task");
   await user.click(item);
@@ -323,7 +323,7 @@ test("deleting a task waits behind an undo toast, and Undo cancels it", async ()
 });
 
 test("closing the toast deletes a subtask at once", async () => {
-  const panel = await openPanel({ kind: "task", id: 2 });
+  const panel = await openPanel({ kind: "task", id: "2" });
   const subtasks = await within(panel).findByRole("region", { name: "Subtasks" });
   const user = userEvent.setup();
   await user.click(within(subtasks).getByRole("button", { name: "Delete Fix formatting" }));

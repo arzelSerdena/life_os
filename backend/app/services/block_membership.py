@@ -4,6 +4,8 @@ Kept apart from `block_instances` so the tasks service and rollover can use it w
 importing the blocks services (which import them).
 """
 
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,7 +14,7 @@ from app.models import BlockInstance, BlockInstanceItem, Task
 SLOT_KINDS = {"task": "task_slot", "event": "event_slot"}
 
 
-def membership(session: Session, task_id: int) -> BlockInstanceItem | None:
+def membership(session: Session, task_id: UUID) -> BlockInstanceItem | None:
     """The block day item holding the task, if any (a task is in at most one)."""
     return session.scalar(select(BlockInstanceItem).where(BlockInstanceItem.task_id == task_id))
 

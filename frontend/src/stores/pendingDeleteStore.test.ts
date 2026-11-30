@@ -10,20 +10,20 @@ afterEach(() => {
   usePendingDeletes.setState({ pending: [], failure: null });
 });
 
-const item = { kind: "task" as const, id: 2, label: "Update resume" };
+const item = { kind: "task" as const, id: "2", label: "Update resume" };
 
 test("the delete is sent only after the undo delay", async () => {
   const run = vi.fn().mockResolvedValue(undefined);
   usePendingDeletes.getState().schedule(item, run);
 
-  expect(isPendingDelete(usePendingDeletes.getState().pending, "task", 2)).toBe(true);
+  expect(isPendingDelete(usePendingDeletes.getState().pending, "task", "2")).toBe(true);
   vi.advanceTimersByTime(UNDO_DELAY_MS - 1);
   expect(run).not.toHaveBeenCalled();
 
   vi.advanceTimersByTime(1);
   expect(run).toHaveBeenCalledOnce();
   // Still hidden until the request settles, but no longer undoable.
-  expect(usePendingDeletes.getState().pending).toMatchObject([{ id: 2, isSent: true }]);
+  expect(usePendingDeletes.getState().pending).toMatchObject([{ id: "2", isSent: true }]);
   await vi.runAllTimersAsync();
   expect(usePendingDeletes.getState().pending).toEqual([]);
 });
@@ -32,7 +32,7 @@ test("undo cancels the latest delete that wasn't sent", () => {
   const first = vi.fn().mockResolvedValue(undefined);
   const second = vi.fn().mockResolvedValue(undefined);
   usePendingDeletes.getState().schedule(item, first);
-  usePendingDeletes.getState().schedule({ ...item, id: 3, label: "Draft the pitch" }, second);
+  usePendingDeletes.getState().schedule({ ...item, id: "3", label: "Draft the pitch" }, second);
 
   usePendingDeletes.getState().undo();
   vi.advanceTimersByTime(UNDO_DELAY_MS);

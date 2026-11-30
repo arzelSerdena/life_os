@@ -35,7 +35,7 @@ export function RoutinePopover({
   onClose?: () => void;
 }) {
   const openPanel = useDetailPanel((state) => state.open);
-  const openRoutinePanel = (routineId: number) => {
+  const openRoutinePanel = (routineId: string) => {
     onClose?.();
     openPanel({ kind: "routine", id: routineId });
   };
