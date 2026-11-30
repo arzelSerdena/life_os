@@ -9,6 +9,9 @@ export type GroupedView = "all" | "today";
 
 export type InboxPanel = "areas" | "calendar" | "priority";
 
+/** How a Tasks view shows its tasks. */
+export type TaskLayout = "list" | "board" | "table";
+
 type TaskBoardState = {
   groups: Record<GroupedView, BoardGroup>;
   /** A project page's Board columns: Priority or Section (one choice for every project). */
@@ -19,6 +22,9 @@ type TaskBoardState = {
   inboxPanel: InboxPanel;
   /** Each view's filter-and-sort choices; missing ones take the view's defaults. */
   filters: Partial<Record<FilterView, StoredFilters>>;
+  /** Each view's List, Board or Table choice; missing ones follow the window (List on a phone). */
+  layouts: Partial<Record<string, TaskLayout>>;
+  setLayout: (view: string, layout: TaskLayout) => void;
   setFilters: (view: FilterView, change: (current: StoredFilters) => StoredFilters) => void;
   setInboxPanel: (panel: InboxPanel) => void;
   setGroup: (view: GroupedView, group: BoardGroup) => void;
@@ -35,6 +41,9 @@ export const useTaskBoard = create<TaskBoardState>()(
       collapsed: [],
       inboxPanel: "areas",
       filters: {},
+      layouts: {},
+      setLayout: (view, layout) =>
+        set((state) => ({ layouts: { ...state.layouts, [view]: layout } })),
       setFilters: (view, change) =>
         set((state) => ({
           filters: { ...state.filters, [view]: change(state.filters[view] ?? {}) },
@@ -52,3 +61,9 @@ export const useTaskBoard = create<TaskBoardState>()(
     { name: "life-os-task-board", storage: createJSONStorage(() => localStorage) },
   ),
 );
+
+/** A view's layout: the one picked, else List on a phone and Board on wider windows. */
+export function useTaskLayout(view: string, tier: "wide" | "laptop" | "mobile"): TaskLayout {
+  const chosen = useTaskBoard((state) => state.layouts[view]);
+  return chosen ?? (tier === "mobile" ? "list" : "board");
+}

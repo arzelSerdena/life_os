@@ -338,6 +338,7 @@ export function useTaskActions(
         {
           id: "priority",
           label: "Priority",
+          shortcut: "P",
           icon: Flag,
           onAction: () => {},
           submenu: PRIORITY_CHOICES.map(([id, label]) => ({
@@ -350,6 +351,7 @@ export function useTaskActions(
         {
           id: "schedule",
           label: "Schedule",
+          shortcut: "D",
           icon: CalendarDays,
           onAction: () => {},
           submenu: scheduleChoices(now).map(({ id, label, date }) => ({
@@ -368,6 +370,7 @@ export function useTaskActions(
         {
           id: "move",
           label: "Move to…",
+          shortcut: "M",
           icon: FolderInput,
           onAction: () => {},
           submenu: moveChoices(lifeAreas.data ?? [], projects.data ?? []).map((choice) => ({
@@ -400,6 +403,7 @@ export function useTaskActions(
       : {
           id: "complete",
           label: "Complete task",
+          shortcut: "Space",
           icon: CircleCheck,
           onAction: () => complete.mutate({ path }),
           isDisabled: task.status === "cancelled",

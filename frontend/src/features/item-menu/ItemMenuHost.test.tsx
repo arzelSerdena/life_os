@@ -84,7 +84,11 @@ test("right-clicking a row opens its item's ⋯ menu, whose actions work", async
   const menu = await screen.findByRole("menu", { name: "More actions for “Buy running shoes”" });
   const items = within(menu)
     .getAllByRole("menuitem")
-    .map((item) => item.textContent);
+    // The label only, without the key hint beside it.
+    .map((item) => {
+      const hint = item.querySelector("kbd")?.textContent ?? "";
+      return (item.textContent ?? "").slice(0, hint ? -hint.length : undefined);
+    });
   expect(items).toEqual([
     "Priority",
     "Schedule",

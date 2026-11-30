@@ -20,6 +20,10 @@ const weekdayDate = (day: string) => {
   return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
 };
 
+/** A heatmap square's title for one day: "Read · Tue, Dec 1 · to do" (not Dec 15's). */
+const dayTitle = (title: string, day: string) =>
+  new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · ${weekdayDate(day)}( ·|$)`);
+
 test("a routine's page shows its run and checks today's steps off", async ({ page, request }) => {
   const today = await serverToday(request);
   const start = addDays(today, -5);
@@ -98,7 +102,7 @@ test("a square's popover and Skip day change a day, with Undo", async ({ page, r
   const toast = page.getByRole("status").filter({ hasText: "Skipped" });
 
   // A step's square opens its popover: Done checks it off.
-  const square = page.getByTitle(`${read.title} · ${weekdayDate(today)}`);
+  const square = page.getByTitle(dayTitle(read.title, today));
   await square.click();
   const popover = page.getByRole("dialog", { name: `${read.title}, ${weekdayDate(today)}` });
   await expect(popover.getByRole("button", { name: "To do" })).toHaveAttribute(

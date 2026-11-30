@@ -1,22 +1,14 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarDays, Flag, ListChecks } from "lucide-react";
-import {
-  completeTaskMutation,
-  listTasksOptions,
-  reopenTaskMutation,
-} from "../../client/@tanstack/react-query.gen";
+import { useQuery } from "@tanstack/react-query";
+import { ListChecks } from "lucide-react";
+import { listTasksOptions } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { EmptyState } from "../../components/EmptyState";
-import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SkeletonRows } from "../../components/Skeleton";
-import { useChangeToast } from "../../stores/changeToastStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
-import { PanelLink } from "../detail-panel/PanelLink";
-import { shortDate } from "../life-areas/overview/format";
-import { areaDataAttribute } from "../life-areas/palette";
-import { isOverdue } from "../tasks/board";
+import { onListKey } from "../tasks/TaskList";
+import { TaskRow } from "../tasks/TaskRow";
 
 type Group = { key: string; title: string; tasks: TaskRead[] };
 
@@ -83,7 +75,8 @@ export function ProjectTaskList({
       {groups.length === 0 ? (
         <EmptyState icon={ListChecks} title="No tasks in this project yet." />
       ) : (
-        <div data-area={areaDataAttribute(area.color)} className="flex max-w-3xl flex-col gap-5">
+        // biome-ignore lint/a11y/noStaticElementInteractions: keys move between the rows inside
+        <div onKeyDown={onListKey} className="flex max-w-3xl flex-col gap-5">
           {groups.map((group) => (
             <section key={group.key} aria-label={group.title}>
               <h2 className="mb-1 flex items-center gap-2 px-2 type-meta font-semibold text-(--text-tertiary)">
@@ -92,7 +85,15 @@ export function ProjectTaskList({
               </h2>
               <ul className="flex flex-col border-t border-(--border-default)/70">
                 {group.tasks.map((task) => (
-                  <TaskRow key={task.id} task={task} today={today} />
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    today={today}
+                    areaColor={area.color}
+                    lifeAreas={[area]}
+                    projects={[project]}
+                    showOwner={false}
+                  />
                 ))}
               </ul>
             </section>
@@ -100,54 +101,5 @@ export function ProjectTaskList({
         </div>
       )}
     </Scroll>
-  );
-}
-
-function TaskRow({ task, today }: { task: TaskRead; today: string }) {
-  const showToast = useChangeToast((state) => state.show);
-  const complete = useMutation({
-    ...completeTaskMutation(),
-    onSuccess: (change) => showToast(`Completed “${task.title}”`, change.batch_id ?? null),
-  });
-  const reopen = useMutation(reopenTaskMutation());
-  const done = task.status === "done";
-  const date = task.scheduled_date ?? task.due_date;
-  const late = isOverdue(task, today);
-  const flagged = task.priority === "high" || task.priority === "medium";
-
-  return (
-    <li className="relative flex h-10 items-center gap-2.5 border-b border-(--border-default)/70 px-2 transition-colors duration-100 hover:bg-(--bg-hover)">
-      <EntityCheckbox
-        checked={done}
-        label={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
-        onChange={() =>
-          done
-            ? reopen.mutate({ path: { task_id: task.id } })
-            : complete.mutate({ path: { task_id: task.id } })
-        }
-        className="relative z-10"
-      />
-      <PanelLink
-        target={{ kind: "task", id: task.id }}
-        stretched
-        className={`min-w-0 flex-1 truncate type-body ${done ? "text-(--text-tertiary) line-through" : "text-(--text-primary)"}`}
-      >
-        {task.title}
-      </PanelLink>
-      {flagged && !done && (
-        <Flag
-          aria-label={`${task.priority} priority`}
-          className={`size-3.5 shrink-0 ${task.priority === "high" ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
-        />
-      )}
-      {date && !done && (
-        <span
-          className={`flex shrink-0 items-center gap-1 type-meta tabular-nums ${late ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
-        >
-          <CalendarDays aria-hidden className="size-3.5" />
-          {shortDate(date)}
-        </span>
-      )}
-    </li>
   );
 }

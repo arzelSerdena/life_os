@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { addDays, createArea, createProject, postTask, serverToday, unique } from "./api.ts";
+import {
+  addDays,
+  createArea,
+  createProject,
+  getTask,
+  postTask,
+  serverToday,
+  unique,
+} from "./api.ts";
 
 // Real-browser checks of the Tasks boards against a real API and database: loading the
 // week first (rollover), the placement rule, and completing with Undo.
@@ -100,4 +108,49 @@ test("Completed lists the tasks checked off", async ({ page, request }) => {
   const column = page.getByRole("region", { name: area.title });
   await expect(column.getByRole("button", { name: undated.title })).toBeVisible();
   await expect(column.getByText(/^Done /)).toBeVisible();
+});
+
+test("List view: J/K move, Space completes after a settle, and a double-click renames", async ({
+  page,
+  request,
+}) => {
+  const today = await serverToday(request);
+  const area = await createArea(request, unique("Home"));
+  const first = await postTask(request, {
+    life_area_id: area.id,
+    title: unique("Water plants"),
+    scheduled_date: today,
+    priority: "high",
+  });
+  const second = await postTask(request, {
+    life_area_id: area.id,
+    title: unique("Fold laundry"),
+    scheduled_date: today,
+    priority: "high",
+  });
+
+  await page.goto("/tasks/today");
+  await page.getByRole("radio", { name: "List" }).click();
+  const firstRow = page.getByRole("listitem", { name: first.title });
+  const secondRow = page.getByRole("listitem", { name: second.title });
+  await expect(firstRow).toBeVisible();
+
+  await firstRow.focus();
+  await page.keyboard.press("j");
+  await expect(secondRow).toBeFocused();
+  await page.keyboard.press("k");
+  await expect(firstRow).toBeFocused();
+  await page.keyboard.press(" ");
+  await expect.poll(async () => (await getTask(request, first.id)).status).toBe("done");
+
+  await secondRow.getByRole("button", { name: second.title }).dblclick();
+  const field = page.getByRole("textbox", { name: "Task title" });
+  await field.fill(`${second.title} and towels`);
+  await field.press("Enter");
+  await expect
+    .poll(async () => (await getTask(request, second.id)).title)
+    .toBe(`${second.title} and towels`);
+  // The layout is remembered for the view.
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "List" })).toBeChecked();
 });

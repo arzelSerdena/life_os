@@ -1,15 +1,12 @@
 import { Button, Switch } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { Blocks, Database, Info, type LucideIcon, SlidersHorizontal } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { getAboutOptions, getSettingsOptions } from "../../client/@tanstack/react-query.gen";
 import type { SettingsRead } from "../../client/types.gen";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
-import { SectionCard } from "../../components/SectionCard";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
-import { PageSidebar, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from "../../components/Sidebar";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
 import { MODULES, useModules } from "../../stores/modulesStore";
@@ -28,18 +25,10 @@ import {
   type LayoutState,
   layoutChanges,
   OPEN_ON_START,
-  SECTIONS,
   type SectionId,
   THEMES,
   TIME_FORMATS,
 } from "./settings";
-
-const SECTION_ICONS: Record<SectionId, LucideIcon> = {
-  general: SlidersHorizontal,
-  modules: Blocks,
-  data: Database,
-  about: Info,
-};
 
 const DEFAULT_LAYOUT: LayoutState = {
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
@@ -51,97 +40,45 @@ const DEFAULT_LAYOUT: LayoutState = {
  * the sections in the sidebar, then a 720 px column of section cards. */
 export function SettingsPage() {
   const settings = useQuery(getSettingsOptions());
-  const scroller = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<SectionId>("general");
-  const [sectionsHidden, setSectionsHidden] = useState(false);
-
-  const scrollTo = (id: SectionId) => {
-    const container = scroller.current;
-    const section = container?.querySelector<HTMLElement>(`#settings-${id}`);
-    if (!container || !section) return;
-    container.scrollTo?.({ top: section.offsetTop - container.offsetTop - 16, behavior: "smooth" });
-    setActive(id);
-  };
-
-  // The sidebar row follows the scroll: the last section whose top has passed the header.
-  const onScroll = () => {
-    const container = scroller.current;
-    if (!container) return;
-    const atEnd = container.scrollTop + container.clientHeight >= container.scrollHeight - 2;
-    let current: SectionId = SECTIONS[0].id;
-    for (const { id } of SECTIONS) {
-      const section = container.querySelector<HTMLElement>(`#settings-${id}`);
-      if (section && section.offsetTop - container.offsetTop - container.scrollTop <= 24) {
-        current = id;
-      }
-    }
-    setActive(atEnd ? SECTIONS[SECTIONS.length - 1].id : current);
-  };
-
   return (
-    <>
-      <PageSidebar label="Settings" hidden={sectionsHidden} onHiddenChange={setSectionsHidden}>
-        <nav aria-label="Settings sections" className="flex flex-col gap-(--sidebar-item-gap)">
-          {SECTIONS.map(({ id, label }) => {
-            const Icon = SECTION_ICONS[id];
-            const isActive = id === active;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-current={isActive ? "true" : undefined}
-                onClick={() => scrollTo(id)}
-                className={`${SIDEBAR_ROW} w-full text-left ${isActive ? SIDEBAR_ROW_ACTIVE : "text-(--sidebar-item-text)"}`}
-              >
-                <Icon
-                  aria-hidden
-                  className={`size-4 shrink-0 ${isActive ? "text-(--color-brand-600)" : "text-(--text-tertiary)"}`}
-                />
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-      </PageSidebar>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader title="Settings" />
-        <Scroll
-          ref={scroller}
-          direction="both"
-          onScroll={onScroll}
-          className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-[120px]"
-        >
-          {settings.isError ? (
-            <QueryError error={settings.error} onRetry={settings.refetch} />
-          ) : settings.data ? (
-            <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
-              <Section id="general" title="General">
-                <GeneralRows settings={settings.data} />
-              </Section>
-              <Section id="modules" title="Modules">
-                <ModuleRows />
-              </Section>
-              <Section id="data" title="Data">
-                <DataSection settings={settings.data} />
-              </Section>
-              <Section id="about" title="About">
-                <AboutRows />
-              </Section>
-            </div>
-          ) : null}
-        </Scroll>
-      </main>
-    </>
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <PageHeader title="Settings" />
+      <Scroll direction="both" className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-[120px]">
+        {settings.isError ? (
+          <QueryError error={settings.error} onRetry={settings.refetch} />
+        ) : settings.data ? (
+          <div className="mx-auto flex w-full max-w-[640px] flex-col divide-y divide-(--border-default)/60">
+            <Section id="general" title="General">
+              <GeneralRows settings={settings.data} />
+            </Section>
+            <Section id="modules" title="Modules">
+              <ModuleRows />
+            </Section>
+            <Section id="data" title="Data">
+              <DataSection settings={settings.data} />
+            </Section>
+            <Section id="about" title="About">
+              <AboutRows />
+            </Section>
+          </div>
+        ) : null}
+      </Scroll>
+    </main>
   );
 }
 
 function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
   return (
-    <div id={`settings-${id}`}>
-      <SectionCard title={title}>
-        <div className="-mt-1 -mb-3 flex flex-col">{children}</div>
-      </SectionCard>
-    </div>
+    <section
+      id={`settings-${id}`}
+      aria-labelledby={`settings-${id}-title`}
+      className="py-5 first:pt-0"
+    >
+      <h2 id={`settings-${id}-title`} className="mb-1 type-card-title text-(--text-primary)">
+        {title}
+      </h2>
+      <div className="flex flex-col">{children}</div>
+    </section>
   );
 }
 
