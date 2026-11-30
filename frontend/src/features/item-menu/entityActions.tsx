@@ -2,8 +2,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
+  CalendarDays,
   CircleCheck,
   CircleX,
+  Flag,
+  FolderInput,
   Pencil,
   Plus,
   RotateCcw,
@@ -19,12 +22,16 @@ import {
   completeTaskMutation,
   getArchiveOptions,
   getAreaPageOptions,
+  listLifeAreasOptions,
+  listProjectsOptions,
+  moveTaskMutation,
   reopenProjectMutation,
   reopenTaskMutation,
   unarchiveLifeAreaMutation,
   unarchiveMetricMutation,
   unarchiveProjectMutation,
   uncancelEventMutation,
+  updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
 import { deleteTask } from "../../client/sdk.gen";
 import type {
@@ -35,6 +42,7 @@ import type {
   TaskRead,
   TaskTemplateRead,
 } from "../../client/types.gen";
+import { today } from "../../period";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { usePeriodStore } from "../../stores/periodStore";
@@ -50,6 +58,7 @@ import { ArchiveAreaDialog } from "../life-areas/ArchiveAreaDialog";
 import { DeleteLifeAreaDialog } from "../life-areas/DeleteLifeAreaDialog";
 import { EditMetricModal } from "../metrics/EditMetricModal";
 import { LogMetricModal } from "../metrics/LogMetricModal";
+import { addDays, nextMonday } from "../pickers/dates";
 import { DeleteProjectDialog } from "../projects/DeleteProjectDialog";
 import { type ProjectChange, ProjectChangeDialog } from "../projects/ProjectChangeDialog";
 
@@ -306,11 +315,81 @@ export function useTaskActions(
     onSuccess: (change) => showToast(`Cancelled “${change.task.title}”`, change.batch_id),
   });
   const deleteWithUndo = useDeleteWithUndo();
+  const update = useMutation({
+    ...updateTaskMutation(),
+    onSuccess: (change) =>
+      change.batch_id && showToast(`Updated “${change.task.title}”`, change.batch_id),
+  });
+  const move = useMutation({
+    ...moveTaskMutation(),
+    onSuccess: (change) =>
+      change.batch_id && showToast(`Moved “${change.task.title}”`, change.batch_id),
+  });
+  const lifeAreas = useQuery({ ...listLifeAreasOptions(), enabled: task !== undefined });
+  const projects = useQuery({ ...listProjectsOptions(), enabled: task !== undefined });
   if (!task) return { actions: [], dialogs: null, error: null };
 
   const path = { task_id: task.id };
   const isDone = task.status === "done";
+  const isOpen = task.status === "todo";
+  const now = today();
+  const triage: PanelAction[] = isOpen
+    ? [
+        {
+          id: "priority",
+          label: "Priority",
+          icon: Flag,
+          onAction: () => {},
+          submenu: PRIORITY_CHOICES.map(([id, label]) => ({
+            id: `priority-${id}`,
+            label,
+            isCurrent: task.priority === id,
+            onAction: () => update.mutate({ path, body: { priority: id } }),
+          })),
+        },
+        {
+          id: "schedule",
+          label: "Schedule",
+          icon: CalendarDays,
+          onAction: () => {},
+          submenu: scheduleChoices(now).map(({ id, label, date }) => ({
+            id: `schedule-${id}`,
+            label,
+            isCurrent: task.scheduled_date === date,
+            onAction: () =>
+              update.mutate({
+                path,
+                body: date
+                  ? { scheduled_date: date }
+                  : { scheduled_date: null, scheduled_time: null, scheduled_end_time: null },
+              }),
+          })),
+        },
+        {
+          id: "move",
+          label: "Move to…",
+          icon: FolderInput,
+          onAction: () => {},
+          submenu: moveChoices(lifeAreas.data ?? [], projects.data ?? []).map((choice) => ({
+            id: `move-${choice.key}`,
+            label: choice.label,
+            isCurrent:
+              task.life_area_id === choice.lifeAreaId && task.project_id === choice.projectId,
+            onAction: () =>
+              move.mutate({
+                path,
+                body: {
+                  life_area_id: choice.lifeAreaId,
+                  project_id: choice.projectId,
+                  section_id: null,
+                },
+              }),
+          })),
+        },
+      ]
+    : [];
   const actions: PanelAction[] = [
+    ...triage,
     isDone
       ? {
           id: "reopen",
@@ -350,8 +429,50 @@ export function useTaskActions(
   return {
     actions,
     dialogs: null,
-    error: complete.error ?? reopen.error ?? archive.error ?? cancel.error,
+    error:
+      complete.error ?? reopen.error ?? archive.error ?? cancel.error ?? update.error ?? move.error,
   };
+}
+
+const PRIORITY_CHOICES = [
+  ["high", "High"],
+  ["medium", "Medium"],
+  ["low", "Low"],
+  ["none", "None"],
+] as const;
+
+/** The quick schedule choices: Today, Tomorrow, Next Monday, No date. */
+export function scheduleChoices(now: string): { id: string; label: string; date: string | null }[] {
+  return [
+    { id: "today", label: "Today", date: now },
+    { id: "tomorrow", label: "Tomorrow", date: addDays(now, 1) },
+    { id: "next-monday", label: "Next Monday", date: nextMonday(now) },
+    { id: "none", label: "No date", date: null },
+  ];
+}
+
+/** Where a task can be moved: the Inbox, each active area, and each active project in it. */
+export function moveChoices(
+  lifeAreas: LifeAreaRead[],
+  projects: ProjectRead[],
+): { key: string; label: string; lifeAreaId: number | null; projectId: number | null }[] {
+  const active = projects.filter((p) => p.status === "active" && p.archived_at === null);
+  return [
+    { key: "inbox", label: "Inbox", lifeAreaId: null, projectId: null },
+    ...lifeAreas
+      .filter((area) => area.archived_at === null)
+      .flatMap((area) => [
+        { key: `area-${area.id}`, label: area.title, lifeAreaId: area.id, projectId: null },
+        ...active
+          .filter((p) => p.life_area_id === area.id)
+          .map((p) => ({
+            key: `project-${p.id}`,
+            label: `${area.title} / ${p.title}`,
+            lifeAreaId: area.id,
+            projectId: p.id,
+          })),
+      ]),
+  ];
 }
 
 // ---------- Template, event, metric: Delete only ----------

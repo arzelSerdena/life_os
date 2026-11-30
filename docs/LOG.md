@@ -54,9 +54,17 @@
   - Fixed: sidebar area dots and project folders used a non-existent `--area-accent` token and showed no colour; now `--area-solid`.
   - Style guide "Current rules" updated. Tests: `layout.test.ts`, drawer and phone-shell tests in `App.test.tsx`, Playwright `responsive.spec.ts` at 1440, 1024 and 390 px (no sideways scroll, 44 px tabs, full-width sheet).
 
+- **Slice 2A.3 (Detail panel, menus & modals)** on `feat/detail-panel-and-menus`:
+  - Detail panel: 420 px default, 360–600 px resizable; a sticky 52 px header with breadcrumb, **Copy link**, ⋯ and ×. Copied links use `?item=<kind>-<id>[-<day>]` (`itemParam` / `parseItemParam` in `stores/detailPanelStore.ts`), which `AppLayout` opens in the panel and then drops from the address.
+  - `PanelView` takes `properties`: a label / value grid (`PropertyGrid` on `components/PropertyRow`) where empty optional rows wait behind **+ Add property**. The task panel uses it: **Date** (`scheduled_date`, calendar icon) first; Time, Priority and **Due date** (calendar-clock icon) only when set or added. Other entities keep their chip rows for now.
+  - Notes: borderless section, a quiet `Saved` / `Unsaved — Retry` status, and links limited to http(s), mailto and scheme-less addresses (`isSafeLink`, Tiptap's `isAllowedUri`); flush-on-switch was already in place and now has a test.
+  - Menus: one order everywhere (`orderActions`: edits → state changes → divider → destructive in `--text-danger`), right-aligned `Kbd` shortcut hints (`shortcut` on an action) and submenus (`submenu`). Task menus gain **Priority ▸**, **Schedule ▸** (Today, Tomorrow, Next Monday, No date) and **Move to… ▸** (Inbox, areas, projects). Viewport flipping comes from React Aria; text fields and Notes keep the browser's menu.
+  - Pop-ups: Ctrl/⌘ + Enter submits every create/edit modal (`components/forms.ts`); the DatePicker's top row is now labelled presets **Today · Tomorrow · Next Mon · No date**. Headers/footers were already 52 px with autofocus and the discard guard.
+  - Tests: `NotesEditor.test.tsx` (flush on switch, Retry, link allow-list), `PanelParts.test.tsx` (menu order, divider, shortcut hint, + Add property), `detailPanelStore.test.ts` (item links); menu expectations updated.
+
 **Next**
 
-- Slice `2A.3` (`feat/detail-panel-and-menus`): resizable 420 px slide-over with 2-column property grid, borderless Notes with flush-on-switch and safe Markdown, 3-group menus with submenus, standardized modals with date presets.
+- Slice `2A.4` (`feat/screen-declutter`): Home daily briefing, Tasks List view with inline editing and keyboard triage (shortcut hints then go on the menus), Calendar interaction polish, single-column Settings.
 - Settings still uses a sections panel; 2A.4 turns it into one centred column.
 - After Slice `3.3` merges (Stop Gate), review and finalize **Stage 5** (Evern favicon package, OpenGraph card, tagline/voice), **Stage 6** (onboarding seed, legal pages, Free vs. Pro & Lemon Squeezy), and **Stage 7** (production deploy & Sentry).
 

@@ -9,6 +9,7 @@ import {
   listProjectsOptions,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { today as localToday } from "../../period";
@@ -170,6 +171,7 @@ export function NewTaskModal({
               </IconButton>
             </Modal.Header>
             <form
+              onKeyDown={submitOnModEnter}
               noValidate
               onSubmit={(event) => void submit(event).catch(() => {})}
               className="flex min-h-0 flex-col"

@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CalendarRange,
+  CalendarX,
   ChevronLeft,
   ChevronRight,
   type LucideIcon,
@@ -73,10 +74,13 @@ export function DatePickerField({
 
 /**
  * The date picker (Approved: Pickers, as changed by Approved: Tasks): a typed date field, then
- * Today, Tomorrow and Next week as icon buttons (the date shows on hover), then the month.
+ * the Today, Tomorrow, Next Mon (and No date, when it can be cleared) presets, then the month.
  * Typing ("fri", "nov 20", "+3d") shows the match as one row and outlines it on the grid.
  * With a date set, a last row clears it ("No due date").
  */
+const PRESET =
+  "flex h-[30px] flex-1 items-center justify-center gap-1 rounded-(--radius-6) border border-(--border-default) px-1 text-[11px] font-medium whitespace-nowrap text-(--text-secondary) outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)";
+
 export function DatePanel({
   value,
   today,
@@ -99,7 +103,7 @@ export function DatePanel({
   const quick: { icon: LucideIcon; name: string; date: string }[] = [
     { icon: Sun, name: "Today", date: today },
     { icon: Sunrise, name: "Tomorrow", date: addDays(today, 1) },
-    { icon: CalendarRange, name: "Next week", date: nextMonday(today) },
+    { icon: CalendarRange, name: "Next Mon", date: nextMonday(today) },
   ];
 
   return (
@@ -136,7 +140,7 @@ export function DatePanel({
           {relativeName(match, today)}
         </PickerRow>
       ) : (
-        <div className="flex gap-1.5 px-0.5">
+        <div className="flex gap-1 px-0.5">
           {quick.map(({ icon: Icon, name, date }) => (
             <button
               key={name}
@@ -144,11 +148,24 @@ export function DatePanel({
               aria-label={`${name} · ${dayDate(date)}`}
               title={`${name} · ${dayDate(date)}`}
               onClick={() => onPick(date)}
-              className="grid h-[30px] flex-1 place-items-center rounded-(--radius-6) border border-(--border-default) text-(--text-secondary) outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+              className={PRESET}
             >
-              <Icon aria-hidden className="size-[15px]" strokeWidth={2} />
+              <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+              {name}
             </button>
           ))}
+          {clearLabel && (
+            <button
+              type="button"
+              aria-label="No date"
+              disabled={!value}
+              onClick={() => onPick(null)}
+              className={`${PRESET} disabled:opacity-50`}
+            >
+              <CalendarX aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+              No date
+            </button>
+          )}
         </div>
       )}
 

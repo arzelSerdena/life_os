@@ -1,5 +1,5 @@
-import { Button, Dropdown, Label, Separator } from "@heroui/react";
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Button, Dropdown, Kbd, Label, Separator } from "@heroui/react";
+import { Check, Ellipsis, Link2, type LucideIcon, Plus, X } from "lucide-react";
 import {
   createContext,
   Fragment,
@@ -10,8 +10,12 @@ import {
   useState,
 } from "react";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
+import { IconButton } from "../../components/IconButton";
+import { PropertyRow } from "../../components/PropertyRow";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
+import { useChangeToast } from "../../stores/changeToastStore";
+import { itemParam, useDetailPanel } from "../../stores/detailPanelStore";
 import { NotesEditor } from "./NotesEditor";
 
 /** The panel frame's bottom-centre slot, where the notes toolbar floats. */
@@ -27,7 +31,44 @@ export type PanelAction = {
   isDanger?: boolean;
   /** Says why the action is disabled. */
   hint?: string;
+  /** Primary edits come first, then state changes, then (after a divider) destructive ones.
+   * Left out: Delete-like actions are destructive, edits by id, the rest state changes. */
+  group?: ActionGroup;
+  /** The key that does the same, shown on the right ("P", "Del"). */
+  shortcut?: string;
+  /** Opens a submenu of choices instead of acting: Priority ▸, Schedule ▸, Move to… ▸. */
+  submenu?: SubmenuChoice[];
 };
+
+export type ActionGroup = "edit" | "state" | "danger";
+export type SubmenuChoice = {
+  id: string;
+  label: string;
+  onAction: () => void;
+  isCurrent?: boolean;
+};
+
+const GROUP_RANK: Record<ActionGroup, number> = { edit: 0, state: 1, danger: 2 };
+const EDIT_IDS = new Set(["edit", "log", "rename", "open"]);
+
+/** An action's group: as given, else inferred from what it does. */
+export function actionGroup(action: PanelAction): ActionGroup {
+  if (action.group) return action.group;
+  if (action.isDanger) return "danger";
+  if (action.submenu || EDIT_IDS.has(action.id)) return "edit";
+  return "state";
+}
+
+/** The one order for every ⋯ and right-click menu: edits, state changes, destructive. */
+export function orderActions(actions: PanelAction[]): PanelAction[] {
+  return actions
+    .map((action, index) => ({ action, index }))
+    .sort(
+      (a, b) =>
+        GROUP_RANK[actionGroup(a.action)] - GROUP_RANK[actionGroup(b.action)] || a.index - b.index,
+    )
+    .map(({ action }) => action);
+}
 
 export type PanelNotes = {
   /** Changing the key loads other notes, such as one occurrence's instead of the series'. */
@@ -39,6 +80,18 @@ export type PanelNotes = {
   readOnly?: boolean;
 };
 
+/** One row of the panel's property grid. */
+export type PanelProperty = {
+  id: string;
+  label: string;
+  icon?: LucideIcon;
+  /** The value, usually an editable chip. */
+  value: ReactNode;
+  /** Optional properties with no value hide behind + Add property. */
+  optional?: boolean;
+  isSet?: boolean;
+};
+
 type PanelViewProps = {
   /** Text, or a picker such as the owner's; the last one is darker. */
   crumbs: ReactNode[];
@@ -48,7 +101,10 @@ type PanelViewProps = {
   onRename?: (title: string) => Promise<unknown>;
   /** Shown between the title and the chips, such as an area's vision. */
   lead?: ReactNode;
-  chips: ReactNode;
+  /** A wrapping row of chips; or use `properties` for the label / value grid. */
+  chips?: ReactNode;
+  /** The property grid: a label column and a value column, empty optional rows tucked away. */
+  properties?: PanelProperty[];
   /** Shown between the chips and the notes, such as a task's subtasks. */
   content?: ReactNode;
   /** Omit for an entity without notes, such as a block's day. */
@@ -67,6 +123,7 @@ export function PanelView({
   onRename,
   lead,
   chips,
+  properties,
   content,
   notes,
   headerAction,
@@ -74,9 +131,20 @@ export function PanelView({
   error,
 }: PanelViewProps) {
   const toolbar = useContext(ToolbarSlot);
+  const target = useDetailPanel((state) => state.target);
+  const close = useDetailPanel((state) => state.close);
+  const showToast = useChangeToast((state) => state.show);
+  const copyLink = () => {
+    if (!target) return;
+    const url = `${window.location.origin}${window.location.pathname}?item=${itemParam(target)}`;
+    void navigator.clipboard?.writeText(url).then(
+      () => showToast("Link copied", null),
+      () => showToast("Couldn't copy the link", null),
+    );
+  };
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center gap-2 pt-3 pr-4 pl-6">
+      <header className="sticky top-0 z-10 flex h-[52px] shrink-0 items-center gap-1 border-b border-(--border-default)/60 pr-2 pl-6">
         <span aria-hidden className="size-2 shrink-0 rounded-[2px] bg-(--area-solid)" />
         <nav
           aria-label="Breadcrumb"
@@ -99,7 +167,17 @@ export function PanelView({
         </nav>
         <span className="flex-1" />
         {headerAction}
+        {target && (
+          <IconButton label="Copy link" onPress={copyLink}>
+            <Link2 />
+          </IconButton>
+        )}
         {actions.length > 0 && <PanelMenu actions={actions} />}
+        {target && (
+          <IconButton label="Close (Esc)" onPress={close}>
+            <X />
+          </IconButton>
+        )}
       </header>
       <Scroll fade={false} className="flex min-h-0 flex-1 flex-col gap-3.5 px-6 pt-3 pb-28">
         <div className="flex items-start gap-2.5">
@@ -107,7 +185,11 @@ export function PanelView({
           <EditableTitle value={title} onSave={onRename} />
         </div>
         {lead}
-        <div className="flex flex-wrap gap-1.5">{chips}</div>
+        {properties ? (
+          <PropertyGrid properties={properties} />
+        ) : (
+          <div className="flex flex-wrap gap-1.5">{chips}</div>
+        )}
         {error ? <QueryError error={error} /> : null}
         {content}
         {notes && (
@@ -123,6 +205,52 @@ export function PanelView({
         )}
       </Scroll>
     </>
+  );
+}
+
+/**
+ * The panel's properties as label / value rows. Optional ones with no value stay hidden until
+ * picked from + Add property, so an item shows only what it uses.
+ */
+export function PropertyGrid({ properties }: { properties: PanelProperty[] }) {
+  const [added, setAdded] = useState<string[]>([]);
+  const shown = properties.filter((p) => !p.optional || p.isSet || added.includes(p.id));
+  const hidden = properties.filter((p) => !shown.includes(p));
+  return (
+    <div className="flex flex-col gap-0.5">
+      {shown.map((property) => (
+        <PropertyRow key={property.id} icon={property.icon} label={property.label}>
+          {property.value}
+        </PropertyRow>
+      ))}
+      {hidden.length > 0 && (
+        <Dropdown>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-0.5 h-7 w-fit gap-1 px-1.5 type-meta text-(--text-tertiary) hover:text-(--text-primary)"
+          >
+            <Plus aria-hidden className="size-3.5" />
+            Add property
+          </Button>
+          <Dropdown.Popover placement="bottom start" className="min-w-[180px]">
+            <Dropdown.Menu
+              aria-label="Add property"
+              onAction={(key) => setAdded((list) => [...list, String(key)])}
+            >
+              {hidden.map((property) => (
+                <Dropdown.Item key={property.id} id={property.id} textValue={property.label}>
+                  {property.icon && (
+                    <property.icon aria-hidden className="size-4 text-(--text-tertiary)" />
+                  )}
+                  <Label>{property.label}</Label>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      )}
+    </div>
   );
 }
 
@@ -160,26 +288,27 @@ export const ACTION_MENU_WIDTH = "min-w-[200px] max-w-[250px]";
 /** A ⋯ menu's items: each with its icon; Delete last, in red, after a separator. Shared by the
  * ⋯ button and the right-click menu. */
 export function ActionMenuList({ actions, label }: { actions: PanelAction[]; label: string }) {
-  const firstDanger = actions.find((action) => action.isDanger)?.id;
+  const ordered = orderActions(actions);
+  const firstDanger = ordered.find((action) => actionGroup(action) === "danger")?.id;
   return (
     <Dropdown.Menu
       aria-label={label}
-      disabledKeys={actions.filter((a) => a.isDisabled).map((a) => a.id)}
-      onAction={(key) => actions.find((action) => action.id === key)?.onAction()}
+      disabledKeys={ordered.filter((a) => a.isDisabled).map((a) => a.id)}
+      onAction={(key) => ordered.find((action) => action.id === key)?.onAction()}
     >
-      {actions.map((action) => (
-        <Fragment key={action.id}>
-          {action.id === firstDanger && <Separator />}
+      {ordered.map((action) => {
+        const danger = actionGroup(action) === "danger";
+        const item = (
           <Dropdown.Item
             id={action.id}
             textValue={action.label}
-            variant={action.isDanger ? "danger" : undefined}
-            className={action.hint ? "items-start" : undefined}
+            variant={danger ? "danger" : undefined}
+            className={`${action.hint ? "items-start" : ""} ${danger ? "text-(--text-danger)" : ""}`}
           >
             <action.icon
               aria-hidden
               className={`size-4 shrink-0 ${action.hint ? "mt-1" : ""} ${
-                action.isDanger ? "" : "text-(--text-tertiary)"
+                danger ? "" : "text-(--text-tertiary)"
               }`}
             />
             {action.hint ? (
@@ -192,9 +321,47 @@ export function ActionMenuList({ actions, label }: { actions: PanelAction[]; lab
             ) : (
               <Label>{action.label}</Label>
             )}
+            {action.submenu ? (
+              <Dropdown.SubmenuIndicator className="ms-auto" />
+            ) : (
+              action.shortcut && (
+                <Kbd className="ms-auto" slot="keyboard" variant="light">
+                  <Kbd.Content>{action.shortcut}</Kbd.Content>
+                </Kbd>
+              )
+            )}
           </Dropdown.Item>
-        </Fragment>
-      ))}
+        );
+        return (
+          <Fragment key={action.id}>
+            {action.id === firstDanger && <Separator />}
+            {action.submenu ? (
+              <Dropdown.SubmenuTrigger>
+                {item}
+                <Dropdown.Popover className="min-w-[180px]">
+                  <Dropdown.Menu
+                    aria-label={action.label}
+                    onAction={(key) =>
+                      action.submenu?.find((choice) => choice.id === key)?.onAction()
+                    }
+                  >
+                    {action.submenu.map((choice) => (
+                      <Dropdown.Item key={choice.id} id={choice.id} textValue={choice.label}>
+                        <Label>{choice.label}</Label>
+                        {choice.isCurrent && (
+                          <Check aria-hidden className="ms-auto size-4 text-brand-700" />
+                        )}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown.SubmenuTrigger>
+            ) : (
+              item
+            )}
+          </Fragment>
+        );
+      })}
     </Dropdown.Menu>
   );
 }

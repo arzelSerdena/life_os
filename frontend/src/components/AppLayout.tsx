@@ -1,6 +1,6 @@
 import { PanelLeftOpen } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useSearchParams } from "react-router";
 import { BlockRunnerHost } from "../features/blocks/BlockRunnerBar";
 import { CommandPaletteHost } from "../features/commands/CommandPalette";
 import { useCommandShortcuts } from "../features/commands/commandShortcuts";
@@ -11,7 +11,7 @@ import { ItemMenuHost } from "../features/item-menu/ItemMenuHost";
 import { NewTaskHost } from "../features/tasks/NewTaskModal";
 import { useNewTaskShortcut } from "../features/tasks/newTaskShortcut";
 import { useLayoutTier } from "../layout";
-import { useDetailPanel } from "../stores/detailPanelStore";
+import { parseItemParam, useDetailPanel } from "../stores/detailPanelStore";
 import { useShell } from "../stores/shellStore";
 import { IconButton } from "./IconButton";
 import { OfflineBanner } from "./OfflineBanner";
@@ -36,6 +36,23 @@ export function AppLayout() {
   const sidebar = useSidebarVisibility();
   const tier = useLayoutTier();
   const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const openPanel = useDetailPanel((state) => state.open);
+
+  // A copied item link (?item=task-12) opens that item in the panel, then leaves the address.
+  const linkedItem = params.get("item");
+  useEffect(() => {
+    const linked = parseItemParam(linkedItem);
+    if (!linked) return;
+    openPanel(linked);
+    setParams(
+      (current) => {
+        current.delete("item");
+        return current;
+      },
+      { replace: true },
+    );
+  }, [linkedItem, openPanel, setParams]);
   const setDrawerOpen = useShell((state) => state.setDrawerOpen);
 
   // The drawer closes when a page opens, when the detail panel opens, and on wide windows.

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { createSectionMutation } from "../../client/@tanstack/react-query.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
@@ -51,7 +52,12 @@ export function NewSectionModal({
                 <X />
               </IconButton>
             </Modal.Header>
-            <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+            <form
+              onKeyDown={submitOnModEnter}
+              noValidate
+              onSubmit={submit}
+              className="flex min-h-0 flex-col"
+            >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
                 <TextField
                   fullWidth

@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { createProjectMutation } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { today } from "../../period";
@@ -107,7 +108,12 @@ export function NewProjectModal({
                 <X />
               </IconButton>
             </Modal.Header>
-            <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-col">
+            <form
+              onKeyDown={submitOnModEnter}
+              noValidate
+              onSubmit={onSubmit}
+              className="flex min-h-0 flex-col"
+            >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
                 <Controller
                   control={control}

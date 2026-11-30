@@ -27,6 +27,14 @@ import { createPortal } from "react-dom";
 import { SectionCard } from "../../components/SectionCard";
 
 const SAVE_DELAY_MS = 600;
+
+/** Links in notes may only point at web pages and mail addresses. */
+export function isSafeLink(url: string): boolean {
+  const value = url.trim();
+  if (/^(https?:\/\/|mailto:)/i.test(value)) return true;
+  // No scheme at all (example.com, /path): the editor adds https:// itself.
+  return !/^[a-z][a-z0-9+.-]*:/i.test(value);
+}
 export const NOTES_MAX_LENGTH = 50_000;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -114,7 +122,13 @@ export function NotesEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
-        link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
+        link: {
+          openOnClick: false,
+          autolink: true,
+          defaultProtocol: "https",
+          // Only web and mail links: never javascript:, data: or other schemes.
+          isAllowedUri: (url, ctx) => ctx.defaultValidate(url) && isSafeLink(url),
+        },
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -155,14 +169,23 @@ export function NotesEditor({
         : state === "error"
           ? tooLong
             ? "Too long to save"
-            : "Couldn't save"
+            : "Unsaved —"
           : "";
   const statusLine = (
     <span
       role="status"
-      className={`type-meta ${state === "error" ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
+      className={`flex items-center gap-1.5 type-meta ${state === "error" ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
     >
       {status}
+      {state === "error" && !tooLong && (
+        <button
+          type="button"
+          onClick={() => save()}
+          className="rounded-[4px] font-medium underline outline-none hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+        >
+          Retry
+        </button>
+      )}
     </span>
   );
   const body = (
@@ -204,10 +227,7 @@ export function NotesEditor({
     return <div className="flex flex-col">{body}</div>;
   }
   return (
-    <section
-      aria-label="Notes"
-      className="flex flex-col gap-1 border-t border-(--border-default) pt-3"
-    >
+    <section aria-label="Notes" className="flex flex-col gap-1 pt-2">
       <div className="flex h-5 items-center justify-between">
         <h3 className="type-label text-(--text-tertiary)">Notes</h3>
         {statusLine}

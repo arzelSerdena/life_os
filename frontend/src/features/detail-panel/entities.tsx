@@ -3,9 +3,11 @@ import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/
 import {
   Archive,
   ArrowUpRight,
+  CalendarClock,
   CalendarDays,
   ChartLine,
   CircleCheck,
+  Clock,
   Flag,
   Folder,
   ListChecks,
@@ -14,7 +16,6 @@ import {
   Pause,
   Plus,
   Repeat,
-  Sun,
   Target,
   X,
 } from "lucide-react";
@@ -114,6 +115,7 @@ import {
   EditableLine,
   Marker,
   MenuChip,
+  type PanelProperty,
   PanelView,
   TaskMarker,
 } from "./PanelParts";
@@ -557,13 +559,7 @@ function TaskPanel({ id }: { id: number }) {
         marker={<TaskMarker done={isDone} title={task.title} onToggle={toggleDone} />}
         title={task.title}
         onRename={(title) => update.mutateAsync({ path, body: { title } })}
-        chips={
-          <TaskChips
-            task={task}
-            template={template}
-            onChange={(body) => update.mutate({ path, body })}
-          />
-        }
+        properties={taskProperties(task, template, (body) => update.mutate({ path, body }))}
         content={<Subtasks task={task} />}
         notes={{
           key: `task-${id}`,
@@ -581,82 +577,131 @@ function TaskPanel({ id }: { id: number }) {
   );
 }
 
-function TaskChips({
-  task,
-  template,
-  onChange,
-}: {
-  task: TaskRead;
-  template?: TaskTemplateRead;
-  onChange: (body: Parameters<typeof updateTask>[0]["body"]) => void;
-}) {
+/**
+ * A task's properties: its Date (when it's planned) first; Time, Priority and the Due date
+ * only when set or added, so a plain task shows one row.
+ */
+function taskProperties(
+  task: TaskRead,
+  template: TaskTemplateRead | undefined,
+  onChange: (body: Parameters<typeof updateTask>[0]["body"]) => void,
+): PanelProperty[] {
   const now = today();
   const isOpen = task.status === "todo";
   const overdue = isOpen && task.due_date !== null && task.due_date < now;
   const priority = PRIORITIES.find((p) => p.id === task.priority) ?? PRIORITIES[3];
-  return (
-    <>
-      {task.status !== "todo" && (
-        <Chip icon={CircleCheck}>
+  const properties: PanelProperty[] = [];
+  if (task.status !== "todo") {
+    properties.push({
+      id: "status",
+      label: "Status",
+      icon: CircleCheck,
+      value: (
+        <Chip>
           {task.status === "done"
             ? `Done ${shortDate((task.completed_at ?? now).slice(0, 10))}`
             : "Cancelled"}
         </Chip>
-      )}
-      <MenuChip<Priority>
-        icon={Flag}
-        label="Priority"
-        tone={task.priority === "high" ? "danger" : task.priority === "none" ? "ghost" : "default"}
-        value={task.priority}
-        options={[...PRIORITIES]}
-        onChange={(value) => onChange({ priority: value })}
-      >
-        {task.priority === "none" ? "Priority" : priority.label}
-      </MenuChip>
-      <DateChip
-        icon={CalendarDays}
-        label="Due date"
-        tone={overdue ? "danger" : task.due_date ? "default" : "ghost"}
-        value={task.due_date}
-        onChange={(due_date) => onChange({ due_date })}
-      >
-        {task.due_date ? `${shortDate(task.due_date)}${overdue ? " · Overdue" : ""}` : "Due date"}
-      </DateChip>
-      <DateChip
-        icon={Sun}
-        label="Scheduled for"
-        tone={task.scheduled_date ? "default" : "ghost"}
-        value={task.scheduled_date}
-        onChange={(scheduled_date) =>
-          onChange(
-            scheduled_date
-              ? { scheduled_date }
-              : { scheduled_date, scheduled_time: null, scheduled_end_time: null },
-          )
-        }
-      >
-        {task.scheduled_date
-          ? `${dayDate(task.scheduled_date)}${
-              task.rollover_count ? ` · ${plural(task.rollover_count, "rollover")}` : ""
-            }`
-          : "Schedule"}
-      </DateChip>
-      <TimeRangeChip
-        label="Scheduled time"
-        startTime={task.scheduled_time ?? null}
-        endTime={task.scheduled_end_time ?? null}
-        requireEndAfterStart
-        onChange={({ startTime, endTime }) =>
-          onChange({
-            ...(startTime && !task.scheduled_date ? { scheduled_date: now } : {}),
-            scheduled_time: startTime,
-            scheduled_end_time: endTime,
-          })
-        }
-      />
-      {template?.rrule && <Chip icon={Repeat}>{describeRule(template.rrule)}</Chip>}
-    </>
+      ),
+    });
+  }
+  properties.push(
+    {
+      id: "date",
+      label: "Date",
+      icon: CalendarDays,
+      value: (
+        <DateChip
+          label="Date"
+          tone={task.scheduled_date ? "default" : "ghost"}
+          value={task.scheduled_date}
+          onChange={(scheduled_date) =>
+            onChange(
+              scheduled_date
+                ? { scheduled_date }
+                : { scheduled_date, scheduled_time: null, scheduled_end_time: null },
+            )
+          }
+        >
+          {task.scheduled_date
+            ? `${dayDate(task.scheduled_date)}${
+                task.rollover_count ? ` · ${plural(task.rollover_count, "rollover")}` : ""
+              }`
+            : "No date"}
+        </DateChip>
+      ),
+    },
+    {
+      id: "time",
+      label: "Time",
+      icon: Clock,
+      optional: true,
+      isSet: task.scheduled_time != null,
+      value: (
+        <TimeRangeChip
+          label="Scheduled time"
+          startTime={task.scheduled_time ?? null}
+          endTime={task.scheduled_end_time ?? null}
+          requireEndAfterStart
+          onChange={({ startTime, endTime }) =>
+            onChange({
+              ...(startTime && !task.scheduled_date ? { scheduled_date: now } : {}),
+              scheduled_time: startTime,
+              scheduled_end_time: endTime,
+            })
+          }
+        />
+      ),
+    },
+    {
+      id: "priority",
+      label: "Priority",
+      icon: Flag,
+      optional: true,
+      isSet: task.priority !== "none",
+      value: (
+        <MenuChip<Priority>
+          label="Priority"
+          tone={
+            task.priority === "high" ? "danger" : task.priority === "none" ? "ghost" : "default"
+          }
+          value={task.priority}
+          options={[...PRIORITIES]}
+          onChange={(value) => onChange({ priority: value })}
+        >
+          {task.priority === "none" ? "None" : priority.label}
+        </MenuChip>
+      ),
+    },
+    {
+      id: "due",
+      label: "Due date",
+      icon: CalendarClock,
+      optional: true,
+      isSet: task.due_date !== null,
+      value: (
+        <DateChip
+          label="Due date"
+          tone={overdue ? "danger" : task.due_date ? "default" : "ghost"}
+          value={task.due_date}
+          onChange={(due_date) => onChange({ due_date })}
+        >
+          {task.due_date
+            ? `${shortDate(task.due_date)}${overdue ? " · Overdue" : ""}`
+            : "No due date"}
+        </DateChip>
+      ),
+    },
   );
+  if (template?.rrule) {
+    properties.push({
+      id: "repeat",
+      label: "Repeats",
+      icon: Repeat,
+      value: <Chip>{describeRule(template.rrule)}</Chip>,
+    });
+  }
+  return properties;
 }
 
 function Subtasks({ task }: { task: TaskRead }) {
