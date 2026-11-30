@@ -17,6 +17,7 @@ import {
   WEEKDAY_NAMES,
   weekdayIndex,
 } from "../pickers/dates";
+import { isOpenProject } from "../projects/status";
 import type { Priority } from "../tasks/board";
 import { type RoutineDay, routineDays } from "../tasks/next7";
 
@@ -416,7 +417,6 @@ export function inboxPanelTasks(tasks: readonly TaskRead[], mode: InboxMode): Ta
     .filter(
       (task) =>
         task.status === "todo" &&
-        task.archived_at === null &&
         (mode === "scheduled" ? task.scheduled_date === null : task.due_date === null),
     )
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || compareIds(a.id, b.id));
@@ -453,8 +453,7 @@ export function spanLabel(start: string, end: string): string {
 export function canMove(entry: Entry): boolean {
   if (entry.kind === "task") return entry.task.status !== "cancelled";
   if (entry.kind === "event") return !entry.event.is_cancelled;
-  if (entry.kind === "project")
-    return entry.project.status === "active" && entry.project.archived_at === null;
+  if (entry.kind === "project") return isOpenProject(entry.project);
   return false;
 }
 

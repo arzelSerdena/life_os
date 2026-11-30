@@ -1,11 +1,11 @@
-"""Finished & archived: archived life areas, done, cancelled or archived projects, and
-archived routines, newest first. Derived on read (docs/DOMAIN.md, section 8)."""
+"""Finished & archived: archived life areas, done or cancelled projects, and archived
+routines, newest first. Derived on read (docs/DOMAIN.md, section 8)."""
 
 from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app import clock
@@ -21,7 +21,8 @@ from app.services.routines import metrics_using
 class AreaRow:
     area: LifeArea
     archived_on: date
-    # What restoring the area brings back: what its last archive took, still archived.
+    # What restoring the area brings back: its projects and tasks (hidden while it is
+    # archived) and the metrics its last archive took.
     projects: int
     tasks: int
     metrics: int
@@ -77,8 +78,8 @@ def _areas(session: Session) -> list[AreaRow]:
             AreaRow(
                 area=area,
                 archived_on=clock.local_date(area.archived_at),
-                projects=sum(isinstance(item, Project) for item in taken),
-                tasks=sum(isinstance(item, Task) for item in taken),
+                projects=_count(session, Project, area.id),
+                tasks=_count(session, Task, area.id),
                 metrics=sum(isinstance(item, Metric) for item in taken),
                 has_items=area_has_items(session, area.id),
             )
@@ -86,22 +87,27 @@ def _areas(session: Session) -> list[AreaRow]:
     return rows
 
 
+def _count(session: Session, model: type[Project] | type[Task], life_area_id: UUID) -> int:
+    return (
+        session.scalar(
+            select(func.count()).select_from(model).where(model.life_area_id == life_area_id)
+        )
+        or 0
+    )
+
+
 def _project_stamp(project: Project) -> datetime | None:
-    if project.archived_at is not None:
-        return project.archived_at
     return project.completed_at or project.cancelled_at
 
 
 def _projects(session: Session) -> list[ProjectRow]:
     projects = session.scalars(
-        select(Project).where(
-            or_(Project.archived_at.is_not(None), Project.status.in_(("done", "cancelled")))
-        )
+        select(Project).where(Project.status.in_(("done", "cancelled")))
     ).all()
     rows = []
     for project in sorted(projects, key=lambda item: _newest_first(_project_stamp(item), item.id)):
-        # Done out of every one-off task, cancelled and archived ones included: finishing a
-        # project cancels its open tasks, and archiving it archives them.
+        # Done out of every one-off task, cancelled ones included: finishing a project
+        # cancels its open tasks.
         done, total = session.execute(
             select(func.count(case((Task.status == "done", 1))), func.count(Task.id)).where(
                 Task.project_id == project.id, Task.occurrence_date.is_(None)

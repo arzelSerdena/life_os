@@ -296,7 +296,7 @@ export function TaskRow({
   const late = isOverdue(task, context.today);
   const project = context.projects.find((item) => item.id === task.project_id);
   const subtasks = task.subtasks.filter(
-    (subtask) => subtask.status !== "cancelled" && !isPendingDelete(pending, "subtask", subtask.id),
+    (subtask) => !isPendingDelete(pending, "subtask", subtask.id),
   );
   const subtasksDone = subtasks.filter((subtask) => subtask.status === "done").length;
   const flagged = task.priority === "high" || task.priority === "medium";

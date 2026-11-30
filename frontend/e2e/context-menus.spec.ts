@@ -37,7 +37,6 @@ test("right-clicking a task card opens its ⋯ menu at the pointer", async ({ pa
     /^Schedule/,
     /^Move to…/,
     /^Complete task/,
-    "Archive task",
     "Delete task",
   ]);
   // It opens where the pointer is, not at a ⋯ button.
@@ -46,14 +45,8 @@ test("right-clicking a task card opens its ⋯ menu at the pointer", async ({ pa
   // A right-click doesn't open the panel.
   await expect(page.getByRole("complementary", { name: "Details" })).toHaveCount(0);
 
-  await menu.getByRole("menuitem", { name: "Archive task" }).click();
-  await expect(card).toHaveCount(0);
-  await page
-    .getByRole("status")
-    .filter({ hasText: `Archived “${task.title}”` })
-    .getByRole("button", { name: "Undo" })
-    .click();
-  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
 
   // The checkbox sits over the card; right-clicking it opens the same menu.
   await page.getByRole("checkbox", { name: `Mark ${task.title} done` }).click({ button: "right" });

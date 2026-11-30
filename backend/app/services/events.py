@@ -20,6 +20,7 @@ from app.schemas.event import (
     EventUpdate,
     OccurrenceEdit,
 )
+from app.services import trash
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
 
@@ -136,11 +137,10 @@ def create_event(session: Session, data: EventCreate) -> Event:
         life_area_id=data.life_area_id,
         project_id=data.project_id,
         section_id=None,
-        allow_inbox=False,
+        allow_inbox=True,
     )
     fields = data.model_dump(exclude={"life_area_id", "project_id"})
     _check_timing(fields)
-    assert owner.life_area_id is not None
     event = Event(**fields, life_area_id=owner.life_area_id, project_id=owner.project_id)
     session.add(event)
     return _save(session, event)
@@ -189,7 +189,7 @@ def move_event(session: Session, event_id: UUID, data: EventMove) -> EventChange
         life_area_id=data.life_area_id,
         project_id=data.project_id,
         section_id=None,
-        allow_inbox=False,
+        allow_inbox=True,
     )
     history = ChangeRecorder(session)
     history.set(event, "life_area_id", owner.life_area_id)
@@ -235,9 +235,8 @@ def unarchive_event(session: Session, event_id: UUID) -> EventChange:
 
 
 def delete_event(session: Session, event_id: UUID) -> None:
-    """Delete the event, or a whole series, with its exceptions. This can't be undone."""
-    session.delete(get_event(session, event_id))
-    session.commit()
+    """Move the event, or a whole series, to the Trash with its exceptions."""
+    trash.trash_item(session, get_event(session, event_id))
 
 
 def delete_occurrence(session: Session, event_id: UUID, day: date, scope: str) -> Event | None:
@@ -267,8 +266,7 @@ def delete_occurrence(session: Session, event_id: UUID, day: date, scope: str) -
         )
         session.expire(event, ["exceptions"])
         return _save(session, event)
-    session.delete(event)
-    session.commit()
+    trash.trash_item(session, event)
     return None
 
 

@@ -33,7 +33,7 @@ type Callbacks = { onClose: () => void; onDeleted?: () => void };
 /** Deletes can't be undone, so their toast only reports them. */
 export function useDeletedToast() {
   const show = useChangeToast((state) => state.show);
-  return (message: string) => show(`${message} · Can’t be undone`, null);
+  return (message: string) => show(`${message} · In the Trash for 30 days`, null);
 }
 
 /** "Reading days", or "Reading days and Stretch days". */
@@ -153,19 +153,23 @@ export function DeleteStepDialog({
 
 type Scope = "this" | "following" | "all";
 
-/** The choice rows: 36 px, the selected one in the accent, each with its date on the right. */
-function ScopeChoice({
+/** The choice rows: 36 px, the selected one in the accent, each with its meta on the right. */
+export function OptionChoice<T extends string>({
   value,
   onChange,
   options,
+  legend,
+  name,
 }: {
-  value: Scope;
-  onChange: (scope: Scope) => void;
-  options: { id: Scope; label: string; meta: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  options: { id: T; label: string; meta: string }[];
+  legend: string;
+  name: string;
 }) {
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="sr-only">Delete which events</legend>
+      <legend className="sr-only">{legend}</legend>
       {options.map((option) => (
         <label
           key={option.id}
@@ -177,7 +181,7 @@ function ScopeChoice({
         >
           <input
             type="radio"
-            name="delete-scope"
+            name={name}
             className="sr-only"
             checked={value === option.id}
             onChange={() => onChange(option.id)}
@@ -241,7 +245,9 @@ export function DeleteEventDialog({
       previewError={preview.error}
       choice={
         asksScope && (
-          <ScopeChoice
+          <OptionChoice<Scope>
+            legend="Delete which events"
+            name="delete-scope"
             value={scope}
             onChange={setScope}
             options={[

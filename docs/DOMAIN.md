@@ -9,11 +9,11 @@ The business rules of Life OS: what each thing is, who owns it, how its status c
 | Term               | Meaning                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
 | **Life area**      | The top-level container. It shows what it owns and records no progress.                                  |
-| **Project**        | A body of work inside a life area.                                                                        |
+| **Project**        | A body of work, inside a life area or standalone (no life area).                                         |
 | **Section**        | A plain grouping of tasks inside a project. No status or dates.                                          |
 | **Task**           | A single to-do with a priority. Can be placed on a day with `scheduled_date`.                            |
 | **Priority**       | A task's importance: high, medium, low or none (the default). Not an entity.                             |
-| **Subtask**        | A checklist item on a task. One level deep and never scheduled.                                          |
+| **Subtask**        | A checklist item on a task: to do or done. One level deep and never scheduled.                           |
 | **Task template**  | Reusable task content (title, notes, priority, owner, subtasks), as in Notion.                           |
 | **Recurring task** | A task template with a repeat rule. It generates tasks.                                                   |
 | **Occurrence**     | One generated instance of a repeating item: a task row, or a calculated event date.                      |
@@ -32,13 +32,15 @@ The business rules of Life OS: what each thing is, who owns it, how its status c
 | **Block step**     | A reusable step with a length, such as Recall · 5m, linked live into blocks.                             |
 | **Named duration** | A reusable length with a name, such as Deep focus · 50m.                                                  |
 | **Child block**    | A block placed inside another. One level only: a parent's children have no children.                     |
-| **Inbox**          | What still needs sorting: tasks and task templates with no life area, plus one-off tasks with no scheduled date or no priority (Nov 19). The Inbox screen lists the open tasks among them. |
+| **Inbox**          | What still needs sorting: tasks and task templates with no owner (no life area and no project), plus one-off tasks with no scheduled date or no priority (Nov 19). The Inbox screen lists the open tasks among them. |
 | **Unscheduled**    | The Tasks view of open tasks that have a life area and neither a scheduled nor a due date.                |
 | **Overdue**        | An open task whose due date is before today. Listed in Today.                                             |
 | **Today**          | The local date, shifted by the `day_ends_at` setting (section 8).                                        |
 | **Unlink**         | Clear an item's project link so it falls back to its life area.                                           |
 | **Cascade**        | A change to one item that also changes the items it owns.                                                 |
 | **Batch**          | The set of `status_changes` rows from one operation, sharing a `batch_id`. It is the unit of undo.        |
+| **Trash**          | Deleted items, kept 30 days (`deleted_at`) and then purged. Items deleted together share one `deleted_at`: one Trash entry. |
+| **On hold**        | A project paused without finishing it: its items stay as they are and it still takes new ones.           |
 
 ---
 
@@ -55,29 +57,30 @@ Life area
 │   └── Routine step
 └── Task, Task template, Event, Metric, Routine step   (owned directly)
 
-Inbox: Tasks and Task templates with no life area, plus one-off tasks with no scheduled date or no priority
+Standalone project (no life area) ──> the same items, with no life area
+Inbox: Tasks, Task templates and Events with no owner, plus one-off tasks with no scheduled date or no priority
 Routine (no owner) ──< Schedule, Pause, Routine step ──< Routine log, Pause
 Block (no owner) ──< Item (step, child block, slot, recurring task, repeating event), Schedule ──< Pause, Day
 ```
 
 ### One rule for every owned item
 
-Tasks, task templates, events, metrics and routine steps are each owned by **a project or a life area, never both**. Only tasks and task templates may have neither, which puts them in the Inbox. (The Inbox also lists owned one-off tasks that have no scheduled date or no priority; see the glossary.)
+Tasks, task templates, events, metrics and routine steps are each owned by **a project or a life area, never both**. Tasks, task templates, events and routine steps may have neither; metrics always have an owner. Unowned tasks, templates and events are in the Inbox. (The Inbox also lists owned one-off tasks that have no scheduled date or no priority; see the glossary.) A project may itself have no life area: a **standalone project** (Dec 1, Slice 4.2).
 
 - The item stores `life_area_id`, plus `project_id` when a project owns it.
-- A project-owned item **inherits** its project's life area. `life_area_id` is a copy kept for fast filtering, not a second owner, and it always equals the project's.
+- A project-owned item **inherits** its project's life area. `life_area_id` is a copy kept for fast filtering, not a second owner, and it always equals the project's (NULL for a standalone project).
 - The **direct owner** is the project if one is set, otherwise the life area, otherwise the Inbox.
 - **Unlinking** an item from its project leaves it owned by the project's life area.
 
 | Item            | Must have                           | May have                    |
 | --------------- | ----------------------------------- | --------------------------- |
-| projects        | life area                           | —                           |
+| projects        | —                                   | life area, parent project   |
 | project_sections| project (moves never)               | —                           |
 | tasks           | —                                   | life area or project, section, template |
 | task_templates  | —                                   | life area or project, section |
-| events          | life area or project                | —                           |
+| events          | —                                   | life area or project        |
 | metrics         | life area or project                | —                           |
-| routine_steps   | routine, life area or project       | —                           |
+| routine_steps   | routine                             | life area or project        |
 
 These belong to their parent outright and are deleted with it: subtasks, template subtasks, event exceptions, metric entries and targets, routine schedules, pauses and logs. Section 4 has the full delete rules.
 
@@ -85,30 +88,30 @@ A metric can also be fed by a routine step (section 7). That is a link, not owne
 
 ### Ownership invariants
 
-1. An item's `life_area_id` equals its project's life area. The database enforces this with a composite foreign key to `projects(id, life_area_id)`.
-2. Moving a project to another life area moves all its items with it, through that key's `ON UPDATE CASCADE`.
-3. A project-owned task or task template always has a life area (a `CHECK`), because the database skips the composite key while any of its columns is empty.
+1. An item's `life_area_id` equals its project's life area. The database enforces this with a composite foreign key to `projects(id, life_area_id)` while the project has a life area; a plain key on `project_id` checks the project exists either way. For a standalone project's items (`life_area_id` NULL) the composite key isn't checked, so the service copies the project's life area onto its items.
+2. Moving a project to another life area moves all its items with it, through that key's `ON UPDATE CASCADE`. Moving a standalone project into an area isn't covered by the key (its items' area is NULL), so the service moves the items and sub-projects itself; both are one undoable change.
+3. (Retired Dec 1) A project-owned task no longer needs a life area: its project may be standalone.
 4. A section belongs to its item's project, and a section requires a project. Sections never move between projects. Moving a task to another project clears its section.
 5. Deleting a section first moves its tasks and task templates to the project's unsectioned list. The service does this, because SQLite's `ON DELETE SET NULL` on a composite key would also clear `project_id`.
-6. Nothing can be created in, moved into, or restored into an archived life area or a project that isn't active. Restore or reopen the parent first. The API answers 409.
-7. Moving a project to another life area is one undoable change; the database carries every item in it along, and undo carries them back.
-8. A project can only be deleted when nothing belongs to it; its sections go with it. Otherwise the API answers 409, as for life areas.
+6. Nothing can be created in, moved into, or restored into an archived life area or a finished (done or cancelled) project. A project on hold still takes items. Restore or reopen the parent first. The API answers 409.
+7. Moving a project to another life area (or out of one) is one undoable change; every item in it goes along, and undo carries them back.
+8. Deleting a life area or project with contents asks what happens to them: they go to the Trash too (cascade) or stay without it (unlink). See "Deleting" in section 4.
 
 ---
 
 ## 3. Status
 
-Archiving is separate from status: an item is archived when `archived_at` is set. Whenever a status is set, its timestamp is set with it (`completed_at`, `cancelled_at`), and clearing the status clears the timestamp.
+Archiving is separate from status: an item is archived when `archived_at` is set. Tasks and projects have no archive (Dec 1, Slice 4.2): their lifecycle is their status, and they are hidden while their life area is archived. Whenever a status is set, its timestamp is set with it (`completed_at`, `cancelled_at`), and clearing the status clears the timestamp.
 
 ### Lifecycle and effect on owned items
 
 | Item            | States                                       | Done or cancelled →                                                                 | Archived or paused →                          |
 | --------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| Life area       | active, archived                             | —                                                                                   | archives everything it owns (with confirmation) |
-| Project         | active, done, cancelled, archived            | cancels open tasks and upcoming events; archives task templates, routine steps and metrics (with confirmation) | archives everything it owns (with confirmation) |
+| Life area       | active, archived                             | —                                                                                   | archives its templates, events, metrics and routine steps; hides its projects and tasks (with confirmation) |
+| Project         | active, on hold, done, cancelled             | cancels open tasks and upcoming events; archives task templates, routine steps and metrics (with confirmation) | on hold: nothing changes                      |
 | Section         | none                                         | —                                                                                   | —                                             |
-| Task            | todo, done, cancelled (+ archived)           | cancels open subtasks                                                               | cancels open subtasks                         |
-| Subtask         | todo, done, cancelled                        | —                                                                                   | —                                             |
+| Task            | todo, done, cancelled                        | its checklist stays as it is                                                        | —                                             |
+| Subtask         | todo, done                                   | —                                                                                   | —                                             |
 | Task template   | active, paused (repeating), archived         | —                                                                                   | stops generating; existing occurrences stay   |
 | Event           | upcoming, past (calculated), cancelled       | —                                                                                   | —                                             |
 | Metric          | active, archived                             | —                                                                                   | entries and targets are kept                  |
@@ -119,12 +122,14 @@ Archiving is separate from status: an item is archived when `archived_at` is set
 
 - **Items with no cancelled state** are archived when a cascade would cancel them: task templates, routine steps and metrics.
 - **Repeating events in a cascade** end from today, as "this and following" does. Past occurrences stay as history, and one-off upcoming events are cancelled.
-- **Archiving a task** cancels its open subtasks, the same as completing or cancelling it. Subtasks can't be archived.
+- **Finishing a task** leaves its checklist as it is: subtasks are only to do or done.
+- **Putting a project on hold** changes nothing else; Reopen (Resume) makes it active again. A project on hold can be completed or cancelled with the usual cascade.
 - **Resuming a routine** resumes every step, including steps paused individually before the routine was. Archived steps stay archived.
 
 ### Visibility
 
-- Archived items are hidden (`WHERE archived_at IS NULL`).
+- Archived items are hidden (`WHERE archived_at IS NULL`); tasks and projects are hidden while their life area is archived (`in_live_area` in `services/visibility.py`).
+- Items in the Trash are hidden from every query (`app/models/soft_delete.py`); only the Trash and undo see them.
 - Cancelled tasks are hidden by default, with a toggle to show them.
 
 ---
@@ -159,12 +164,31 @@ AI agents may call the same service-layer operations, but cascades always requir
 
 ### Deleting
 
-Deleting is permanent. Deletes are hard deletes and are never recorded in `status_changes`, so undo doesn't cover them; undoing an earlier change to a deleted item is refused (409). Archiving is the reversible way to retire something.
-
-Where the screen shows an undo toast, the frontend waits about 6 seconds before it sends the `DELETE`. Undo in the toast just cancels the request, so the backend needs no undo for deletes. A pending delete is hidden from every list, Home included.
+Deleting moves an item to the **Trash** (Dec 1, Slice 4.2): `deleted_at` is set on it and on everything that goes with it, all with the same value, so one delete is one Trash entry. The Trash keeps it for 30 days, then it is purged (deleted for good) by the clean-up job; Delete forever and Empty trash purge at once. Every delete is recorded under a batch, so the toast's Undo (or `POST /api/undo/{batch_id}`) brings it back straight away; the frontend's 6-second delayed `DELETE` still applies to tasks, subtasks, entries and targets.
 
 | Item | Delete rule | Confirmation |
 | --- | --- | --- |
+| Life area | With contents, two options: **cascade** sends its projects and every item to the Trash with it; **unlink** keeps them: its projects become standalone, its items lose the area (its own metrics, which need an owner, go to the Trash). Without a `mode` the API answers 409. | Two-option dialog with counts |
+| Project | With contents: **cascade** sends its sub-projects and items to the Trash; **unlink** moves sub-projects up a level and its items back to its life area (or the Inbox; its metrics go to the area, or to the Trash for a standalone project). Its sections go with it either way. | Two-option dialog with counts |
+| Section | Its tasks and templates move to unsectioned first. Deleted at once (no Trash). | Red confirmation |
+| One-off task | To the Trash with its subtasks. | Undo toast |
+| Recurring occurrence | Can't be deleted, only cancelled, or it would be generated again. | — |
+| Task template, recurring task | To the Trash with its open (to-do) occurrences; it leaves the block templates it was in. Done and cancelled occurrences stay; once the template is purged they become plain tasks (`template_id` and `occurrence_date` cleared), as do tasks made from it by hand. | Confirmation with counts |
+| Event, one-off | To the Trash with its exceptions; it leaves the block templates it was in. | Confirmation |
+| Event, repeating | This one: cancels the occurrence (an exception). This and following: ends the series the day before and deletes later exceptions; from the first occurrence it trashes the series. All: trashes the event. | Series dialog |
+| Metric | To the Trash with its entries and targets. | Confirmation with counts |
+| Metric entry, metric target, subtask | Deleted for good. | Undo toast |
+| Routine | To the Trash with its steps. Refused (409) while any of its steps feeds a metric. | Confirmation with counts |
+| Routine step | To the Trash. Refused (409) while it feeds a metric; the message names the metric. | Confirmation with counts |
+| Blocks, block steps, durations | Deleted for good (not in the Trash yet). | Red confirmation |
+
+**Restoring** an entry brings back the item and everything deleted with it. If its parent (owner, routine or parent project) is in the Trash too, the user chooses **Restore with parent** (the parent's entry comes back as well) or **Restore to Inbox** (it comes back alone, with no life area or project). A routine step always comes back with its routine, and a metric with its owner. If the parent was purged, purging already unlinked the item, so it comes back without it: never a 409. A restored item takes its project's current life area.
+
+**Purging** an entry hard-deletes its rows, children first. Anything that points at them and stays (an item deleted on its own earlier, a task made from a template) is unlinked first; a metric left with no owner is purged too.
+
+The rows come from `GET .../delete-preview` on life areas and projects (counts of what they hold), and on task templates, metrics, routines, routine steps and events (an event takes the occurrence's `day` and the `scope`; it also returns how many occurrences are past and whether any are to come). A routine's or step's preview also lists the metrics that block the delete.
+
+--- | --- | --- |
 | Life area, project | Only when nothing belongs to it; otherwise 409. A project's sections go with it. | Red confirmation |
 | Section | Its tasks and templates move to unsectioned first. | Red confirmation |
 | One-off task | Deletes it and its subtasks. | Undo toast |
@@ -389,12 +413,12 @@ The service validates rules the database also enforces, so the API returns a cle
 
 | Rule                                                  | Database                                                       | Service                                  |
 | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
-| Foreign keys active                                   | `PRAGMA foreign_keys=ON` on every application connection       | —                                        |
 | Allowed values, text lengths                          | CHECK                                                          | validates first                          |
 | Status matches its timestamp                          | CHECK                                                          | sets both in the same UPDATE             |
 | Item's life area equals its project's                 | composite FK to `projects(id, life_area_id)`                   | validates first                          |
 | Moving a project moves its items                      | `ON UPDATE CASCADE` on that key                                | —                                        |
-| Project link requires a life area                     | CHECK (tasks, task templates)                                  | validates first                          |
+| A project link points at a project                    | plain FK on `project_id` (and `parent_project_id`)             | validates first; copies its life area    |
+| Rows in the Trash are hidden                          | —                                                              | `soft_delete.py` filters every ORM SELECT |
 | Section belongs to the item's project                 | composite FK to `project_sections(id, project_id)`             | validates first                          |
 | Deleting a section keeps its tasks                    | blocks the delete while tasks use it                           | moves them to unsectioned first          |
 | Occurrence date requires a template                   | CHECK                                                          | —                                        |
@@ -413,7 +437,7 @@ The service validates rules the database also enforces, so the API returns a cle
 | A block item's target matches its kind                | CHECK                                                          | validates first                          |
 | One open pause per block schedule                     | partial unique index                                           | pausing twice changes nothing            |
 | A task or event occurrence is in at most one block    | partial unique indexes                                         | slice 2                                  |
-| Ids are never reused                                  | `AUTOINCREMENT` on every table                                 | —                                        |
+| Ids are never reused                                  | UUIDv7 made in Python                                          | —                                        |
 | One settings row                                      | CHECK (`id = 1`)                                               | creates it with defaults on first read   |
 | No new items under an inactive parent                 | —                                                              | enforced here only                       |
 | Cascades, unlinks, undo                               | —                                                              | enforced here only                       |

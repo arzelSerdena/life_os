@@ -1,6 +1,7 @@
 import type { ProjectRead } from "../../client/types.gen";
 import { earlierDate, laterDate } from "../life-areas/area/timeScale";
 import { addDays, daysFrom, weekdayIndex } from "../pickers/dates";
+import { isOpenProject } from "../projects/status";
 import type { CalendarFilters, DayRange, Entry } from "./calendar";
 
 /**
@@ -79,10 +80,9 @@ export function projectBars(
   return projects
     .filter(
       (project) =>
-        project.archived_at === null &&
         project.due_date !== null &&
-        !filters.hiddenAreas.includes(project.life_area_id) &&
-        (project.status === "active" ||
+        !filters.hiddenAreas.includes(project.life_area_id ?? "none") &&
+        (isOpenProject(project) ||
           (project.status === "done" && show.completed) ||
           (project.status === "cancelled" && show.cancelled)),
     )

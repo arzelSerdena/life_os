@@ -31,6 +31,7 @@ from app.models import (
     Task,
     TaskTemplate,
 )
+from app.models.soft_delete import INCLUDE_DELETED
 
 ENTITY_MODELS: dict[str, type[Base]] = {
     "life_area": LifeArea,
@@ -169,9 +170,11 @@ def undo_batch(session: Session, batch_id: str) -> int:
 
     entities: list[tuple[Base, dict[str, list[str | None]]]] = []
     for (entity_type, entity_id), fields in changes.items():
-        entity = session.get(ENTITY_MODELS[entity_type], entity_id)
+        entity = _get(session, ENTITY_MODELS[entity_type], entity_id)
         if entity is None:
             raise ConflictError("An item in this change was deleted, so it can't be undone.")
+        if getattr(entity, "deleted_at", None) is not None and "deleted_at" not in fields:
+            raise ConflictError("An item in this change is in the Trash. Restore it first.")
         for field, (_, left_behind) in fields.items():
             # A day's order is only position: reordering after a move isn't newer work, so it
             # doesn't block undoing the move (the old position is still restored).
@@ -183,7 +186,7 @@ def undo_batch(session: Session, batch_id: str) -> int:
 
     to_remove: list[Base] = []
     for row in created:
-        made = session.get(ENTITY_MODELS[row.entity_type], row.entity_id)
+        made = _get(session, ENTITY_MODELS[row.entity_type], row.entity_id)
         if made is None:
             continue  # already gone
         if _snapshot(made) != row.new_value:
@@ -200,23 +203,37 @@ def undo_batch(session: Session, batch_id: str) -> int:
             for field, (before, _) in fields.items()
         }
 
+    def after(model: type[Any], item_id: UUID) -> Any:
+        """The item as the undo leaves it, or None if it is gone or stays in the Trash."""
+        item = _get(session, model, item_id)
+        if item is None:
+            return None
+        values = restored_values.get((model.__tablename__, item_id), {})
+        if values.get("deleted_at", getattr(item, "deleted_at", None)) is not None:
+            return None
+        return item
+
+    def value_after(item: Any, field: str) -> Any:
+        return restored_values.get((item.__tablename__, item.id), {}).get(
+            field, getattr(item, field)
+        )
+
     for entity, _fields in entities:
         key = (entity.__tablename__, entity.id)  # type: ignore[attr-defined]
         vals = restored_values[key]
+        if vals.get("deleted_at", getattr(entity, "deleted_at", None)) is not None:
+            continue  # it goes (back) to the Trash: its owners don't matter
         if "life_area_id" in vals or "project_id" in vals or "section_id" in vals:
             area_id = vals.get("life_area_id", getattr(entity, "life_area_id", None))
             proj_id = vals.get("project_id", getattr(entity, "project_id", None))
             sec_id = vals.get("section_id", getattr(entity, "section_id", None))
-            if area_id is not None and session.get(LifeArea, area_id) is None:
+            if area_id is not None and after(LifeArea, area_id) is None:
                 raise ConflictError("The original life area was deleted, so it can't be undone.")
             if proj_id is not None:
-                proj = session.get(Project, proj_id)
+                proj = after(Project, proj_id)
                 if proj is None:
                     raise ConflictError("The original project was deleted, so it can't be undone.")
-                proj_area = restored_values.get(("projects", proj_id), {}).get(
-                    "life_area_id", proj.life_area_id
-                )
-                if proj_area != area_id:
+                if value_after(proj, "life_area_id") != area_id:
                     raise ConflictError("The original project moved, so it can't be undone.")
             if sec_id is not None:
                 sec = session.get(ProjectSection, sec_id)
@@ -225,42 +242,50 @@ def undo_batch(session: Session, batch_id: str) -> int:
         if (
             "routine_step_id" in vals
             and vals["routine_step_id"] is not None
-            and session.get(RoutineStep, vals["routine_step_id"]) is None
+            and after(RoutineStep, vals["routine_step_id"]) is None
         ):
             raise ConflictError("The original routine step was deleted, so it can't be undone.")
-        reopening = ("archived_at" in vals and vals["archived_at"] is None) or (
-            "status" in vals and vals["status"] in ("todo", "open", "active")
+        reopening = (
+            ("archived_at" in vals and vals["archived_at"] is None)
+            or ("deleted_at" in vals and vals["deleted_at"] is None)
+            or ("status" in vals and vals["status"] in ("todo", "open", "active", "on_hold"))
         )
         if reopening:
             area_id = vals.get("life_area_id", getattr(entity, "life_area_id", None))
             proj_id = vals.get("project_id", getattr(entity, "project_id", None))
             if area_id is not None:
-                area = session.get(LifeArea, area_id)
-                area_arch = restored_values.get(("life_areas", area_id), {}).get(
-                    "archived_at", area.archived_at if area else None
-                )
-                if area is None or area_arch is not None:
+                area = after(LifeArea, area_id)
+                if area is None or value_after(area, "archived_at") is not None:
                     raise ConflictError("The life area is archived, so this can't be undone.")
             if proj_id is not None and entity.__tablename__ != "projects":  # type: ignore[attr-defined]
-                proj = session.get(Project, proj_id)
-                proj_arch = restored_values.get(("projects", proj_id), {}).get(
-                    "archived_at", proj.archived_at if proj else None
-                )
-                proj_stat = restored_values.get(("projects", proj_id), {}).get(
-                    "status", proj.status if proj else None
-                )
-                if proj is None or proj_arch is not None or proj_stat != "active":
-                    raise ConflictError(
-                        "The project is closed or archived, so this can't be undone."
-                    )
+                proj = after(Project, proj_id)
+                if proj is None or value_after(proj, "status") not in ("active", "on_hold"):
+                    raise ConflictError("The project is finished, so this can't be undone.")
 
-    for entity, _fields in entities:
-        key = (entity.__tablename__, entity.id)  # type: ignore[attr-defined]
-        for field, value in restored_values[key].items():
-            setattr(entity, field, value)
+    # Containers first, so items' composite keys point at rows as they will be.
+    def rank(item: tuple[Base, Any]) -> int:
+        return {"life_areas": 0, "projects": 1}.get(item[0].__tablename__, 2)  # type: ignore[attr-defined]
+
+    for level in range(3):
+        for entity, _fields in entities:
+            if rank((entity, _fields)) != level:
+                continue
+            key = (entity.__tablename__, entity.id)  # type: ignore[attr-defined]
+            for field, value in restored_values[key].items():
+                setattr(entity, field, value)
+        session.flush()
     for made in to_remove:
         session.delete(made)
     for row in rows:
         session.delete(row)
     session.commit()
+    for entity, _fields in entities:
+        if getattr(entity, "deleted_at", None) is not None and entity in session:
+            session.expunge(entity)
+    session.expire_all()
     return len(entities) + len(to_remove)
+
+
+def _get(session: Session, model: type[Any], item_id: UUID) -> Any:
+    """Rows in the Trash included: undo can bring them back."""
+    return session.get(model, item_id, execution_options=INCLUDE_DELETED)

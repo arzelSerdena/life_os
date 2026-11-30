@@ -17,20 +17,18 @@ class ArchivedAreaRead(BaseModel):
     projects: int
     tasks: int
     metrics: int
-    # Whether anything belongs to it, archived items included: only an empty area can be
-    # deleted.
+    # Whether anything belongs to it: deleting it then asks what happens to its contents.
     has_items: bool
 
 
 class FinishedProjectRead(BaseModel):
     id: UUID
-    life_area_id: UUID
+    life_area_id: UUID | None
     title: str
     status: ProjectStatus
-    archived_at: UtcDatetime | None
-    # The day it was archived, or else the day it was done or cancelled.
+    # The day it was done or cancelled.
     on: date
-    # Done one-off tasks out of all of them, cancelled and archived ones included.
+    # Done one-off tasks out of all of them, cancelled ones included.
     done: int
     total: int
     has_items: bool

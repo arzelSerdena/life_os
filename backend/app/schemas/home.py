@@ -25,7 +25,7 @@ class HomeSetupRead(BaseModel):
 
 class HomeProjectRead(BaseModel):
     id: UUID
-    life_area_id: UUID
+    life_area_id: UUID | None
     title: str
     due_date: dt.date | None
 
@@ -107,7 +107,7 @@ class PushProjectRead(HomeProjectRead):
 class HomeStepRead(BaseModel):
     step_id: UUID
     title: str
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     status: DayStatus
     streak: int

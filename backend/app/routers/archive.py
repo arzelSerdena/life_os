@@ -38,7 +38,6 @@ def get_archive(session: SessionDep) -> ArchiveRead:
                 life_area_id=row.project.life_area_id,
                 title=row.project.title,
                 status=row.project.status,  # type: ignore[arg-type]
-                archived_at=row.project.archived_at,
                 on=row.on,
                 done=row.done,
                 total=row.total,

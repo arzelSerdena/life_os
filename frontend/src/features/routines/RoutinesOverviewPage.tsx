@@ -330,7 +330,7 @@ function PickUpCard({
 }) {
   const history = useQuery(getRoutinesHistoryOptions());
   const open = openToday(overview.routines);
-  const colorOf = (id: string) => areas.find((area) => area.id === id)?.color;
+  const colorOf = (id: string | null) => areas.find((area) => area.id === id)?.color;
   const segmentsFor = (routineId: string): ProgressRingSegment[] | undefined => {
     const h = history.data?.routines.find((r) => r.id === routineId);
     if (!h || !history.data) return undefined;

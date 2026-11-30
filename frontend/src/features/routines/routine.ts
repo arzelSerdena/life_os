@@ -146,9 +146,10 @@ export function scheduleImpact(page: RoutinePageRead, rrule: string, from: strin
   };
 }
 
-/** The life areas of the steps, in step order, each once. */
+/** The life areas of the steps, in step order, each once. Unowned steps have none. */
 export function stepAreaIds(page: RoutinePageRead): string[] {
-  return [...new Set(page.steps.map((row) => row.step.life_area_id))];
+  const ids = page.steps.map((row) => row.step.life_area_id);
+  return [...new Set(ids.filter((id): id is string => id !== null))];
 }
 
 // ---------- Tiles ----------

@@ -7,6 +7,7 @@ import {
   CircleX,
   Flag,
   FolderInput,
+  Pause,
   Pencil,
   Plus,
   RotateCcw,
@@ -16,12 +17,12 @@ import {
 import { type ReactNode, useState } from "react";
 import {
   archiveMetricMutation,
-  archiveTaskMutation,
   cancelEventMutation,
   cancelTaskMutation,
   completeTaskMutation,
   getArchiveOptions,
   getAreaPageOptions,
+  holdProjectMutation,
   listLifeAreasOptions,
   listProjectsOptions,
   moveTaskMutation,
@@ -29,7 +30,6 @@ import {
   reopenTaskMutation,
   unarchiveLifeAreaMutation,
   unarchiveMetricMutation,
-  unarchiveProjectMutation,
   uncancelEventMutation,
   updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
@@ -61,6 +61,7 @@ import { LogMetricModal } from "../metrics/LogMetricModal";
 import { addDays, nextMonday } from "../pickers/dates";
 import { DeleteProjectDialog } from "../projects/DeleteProjectDialog";
 import { type ProjectChange, ProjectChangeDialog } from "../projects/ProjectChangeDialog";
+import { isOpenProject } from "../projects/status";
 
 /**
  * One item's ⋯ menu: its actions, the dialogs they open (render them next to the menu, they
@@ -156,18 +157,7 @@ export function useAreaActions(
           onAction: () => setDialog("archive"),
           isDisabled: !contents,
         },
-    {
-      ...deleteAction(
-        "Delete area",
-        () => setDialog("delete"),
-        contents?.has_items &&
-          (isArchived
-            ? "Only empty areas can be deleted."
-            : "Only empty areas can be deleted. Archive it instead."),
-      ),
-      // Until the contents load it isn't known whether the area is empty.
-      isDisabled: !contents || contents.has_items,
-    },
+    deleteAction("Delete area", () => setDialog("delete")),
   ];
 
   const dialogs = (
@@ -193,8 +183,8 @@ export function useAreaActions(
 
 // ---------- Project ----------
 
-/** Edit project (outside the panel), Complete, Cancel or Reopen, Archive or Restore, then
- * Delete, which only an empty project allows. Complete, Cancel and Archive ask first. */
+/** Edit project (outside the panel), Complete, Cancel, Put on hold or Reopen, then Delete,
+ * which asks what happens to the contents. Complete and Cancel ask first. */
 export function useProjectActions(
   project: ProjectRead | undefined,
   { withEdit = false, onDeleted }: { withEdit?: boolean; onDeleted?: Gone },
@@ -205,56 +195,49 @@ export function useProjectActions(
     ...reopenProjectMutation(),
     onSuccess: (change) => showToast(`Reopened “${change.project.title}”`, change.batch_id),
   });
-  const restore = useMutation({
-    ...unarchiveProjectMutation(),
-    onSuccess: (change) => showToast(`Restored “${change.project.title}”`, change.batch_id),
+  const hold = useMutation({
+    ...holdProjectMutation(),
+    onSuccess: (change) => showToast(`Put “${change.project.title}” on hold`, change.batch_id),
   });
   const [isDeleting, setIsDeleting] = useState(false);
   const [change, setChange] = useState<ProjectChange | null>(null);
   if (!project) return { actions: [], dialogs: null, error: null };
 
   const path = { project_id: project.id };
-  const isArchived = project.archived_at !== null;
-  const statusActions: PanelAction[] = isArchived
-    ? [
-        {
-          id: "restore",
-          label: "Restore project",
-          icon: ArchiveRestore,
-          onAction: () => restore.mutate({ path }),
-        },
-      ]
-    : [
-        ...(project.status === "active"
-          ? [
-              {
-                id: "complete",
-                label: "Complete project",
-                icon: CircleCheck,
-                onAction: () => setChange("complete"),
-              },
-              {
-                id: "cancel",
-                label: "Cancel project",
-                icon: CircleX,
-                onAction: () => setChange("cancel"),
-              },
-            ]
-          : [
-              {
-                id: "reopen",
-                label: "Reopen project",
-                icon: RotateCcw,
-                onAction: () => reopen.mutate({ path }),
-              },
-            ]),
-        {
-          id: "archive",
-          label: "Archive project",
-          icon: Archive,
-          onAction: () => setChange("archive"),
-        },
-      ];
+  const isOpen = project.status === "active" || project.status === "on_hold";
+  const finish: PanelAction[] = [
+    {
+      id: "complete",
+      label: "Complete project",
+      icon: CircleCheck,
+      onAction: () => setChange("complete"),
+    },
+    {
+      id: "cancel",
+      label: "Cancel project",
+      icon: CircleX,
+      onAction: () => setChange("cancel"),
+    },
+  ];
+  const reopenAction: PanelAction = {
+    id: "reopen",
+    label: project.status === "on_hold" ? "Resume project" : "Reopen project",
+    icon: RotateCcw,
+    onAction: () => reopen.mutate({ path }),
+  };
+  const statusActions: PanelAction[] = !isOpen
+    ? [reopenAction]
+    : project.status === "on_hold"
+      ? [reopenAction, ...finish]
+      : [
+          ...finish,
+          {
+            id: "hold",
+            label: "Put on hold",
+            icon: Pause,
+            onAction: () => hold.mutate({ path }),
+          },
+        ];
 
   const actions: PanelAction[] = [
     ...(withEdit
@@ -268,11 +251,7 @@ export function useProjectActions(
         ]
       : []),
     ...statusActions,
-    deleteAction(
-      "Delete project",
-      () => setIsDeleting(true),
-      project.has_items && "Only empty projects can be deleted. Archive it instead.",
-    ),
+    deleteAction("Delete project", () => setIsDeleting(true)),
   ];
 
   const dialogs = (
@@ -289,7 +268,7 @@ export function useProjectActions(
       )}
     </>
   );
-  return { actions, dialogs, error: reopen.error ?? restore.error };
+  return { actions, dialogs, error: reopen.error ?? hold.error };
 }
 
 // ---------- Task ----------
@@ -306,10 +285,6 @@ export function useTaskActions(
     onSuccess: (change) => showToast(`Completed “${change.task.title}”`, change.batch_id),
   });
   const reopen = useMutation(reopenTaskMutation());
-  const archive = useMutation({
-    ...archiveTaskMutation(),
-    onSuccess: (change) => showToast(`Archived “${change.task.title}”`, change.batch_id),
-  });
   const cancel = useMutation({
     ...cancelTaskMutation(),
     onSuccess: (change) => showToast(`Cancelled “${change.task.title}”`, change.batch_id),
@@ -408,13 +383,6 @@ export function useTaskActions(
           onAction: () => complete.mutate({ path }),
           isDisabled: task.status === "cancelled",
         },
-    {
-      id: "archive",
-      label: "Archive task",
-      icon: Archive,
-      onAction: () => archive.mutate({ path }),
-      isDisabled: task.archived_at !== null,
-    },
     task.occurrence_date !== null
       ? {
           id: "cancel",
@@ -433,8 +401,7 @@ export function useTaskActions(
   return {
     actions,
     dialogs: null,
-    error:
-      complete.error ?? reopen.error ?? archive.error ?? cancel.error ?? update.error ?? move.error,
+    error: complete.error ?? reopen.error ?? cancel.error ?? update.error ?? move.error,
   };
 }
 
@@ -460,7 +427,7 @@ export function moveChoices(
   lifeAreas: LifeAreaRead[],
   projects: ProjectRead[],
 ): { key: string; label: string; lifeAreaId: string | null; projectId: string | null }[] {
-  const active = projects.filter((p) => p.status === "active" && p.archived_at === null);
+  const active = projects.filter((p) => isOpenProject(p));
   return [
     { key: "inbox", label: "Inbox", lifeAreaId: null, projectId: null },
     ...lifeAreas

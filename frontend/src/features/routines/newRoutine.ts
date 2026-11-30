@@ -4,12 +4,9 @@ import type { Owner } from "../pickers/OwnerPicker";
 export type StepDraft = { key: number; title: string; owner: Owner };
 
 /** Why Create routine is disabled, or null when it can be created. */
-export function newRoutineMissing(title: string, steps: readonly StepDraft[]): string | null {
+export function newRoutineMissing(title: string, _steps: readonly StepDraft[]): string | null {
+  // Steps may have no owner.
   if (!title.trim()) return "Add a name";
-  const ownerless = steps.find(
-    (step) => step.owner.lifeAreaId === null && step.owner.projectId === null,
-  );
-  if (ownerless) return `Pick an owner for “${ownerless.title}”`;
   return null;
 }
 

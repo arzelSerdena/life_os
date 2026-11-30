@@ -1,42 +1,20 @@
-import { deleteProject } from "../../client/sdk.gen";
-import type { PreviewGroup, ProjectRead } from "../../client/types.gen";
-import { ConfirmDialog } from "../confirming/ConfirmDialog";
-import { useDeletedToast } from "../deleting/deleteDialogs";
+import type { ProjectRead } from "../../client/types.gen";
+import { ContainerDeleteDialog } from "../deleting/ContainerDeleteDialog";
 
 type DeleteProjectDialogProps = {
-  project: ProjectRead;
+  project: Pick<ProjectRead, "id" | "title">;
   onClose: () => void;
   onDeleted?: () => void;
 };
 
-/** Only an empty project can be deleted; its sections go with it. */
+/** Moves the project and its sections to the Trash; with contents, asks whether they go
+ * too or stay (sub-projects move up, items fall back to its area or the Inbox). */
 export function DeleteProjectDialog({ project, onClose, onDeleted }: DeleteProjectDialogProps) {
-  const toast = useDeletedToast();
-  const groups: PreviewGroup[] =
-    project.sections.length > 0
-      ? [
-          {
-            effect: "deleted",
-            rows: project.sections.map((section) => ({
-              kind: "section",
-              id: section.id,
-              title: section.title,
-            })),
-          },
-        ]
-      : [];
   return (
-    <ConfirmDialog
-      title={`Delete “${project.title}”?`}
-      action="Delete project"
-      tone="delete"
-      groups={groups}
-      onConfirm={async () => {
-        await deleteProject({ path: { project_id: project.id }, throwOnError: true });
-        toast(`Deleted “${project.title}”`);
-      }}
+    <ContainerDeleteDialog
+      item={{ kind: "project", id: project.id, title: project.title }}
       onClose={onClose}
-      onDone={onDeleted}
+      onDeleted={onDeleted}
     />
   );
 }

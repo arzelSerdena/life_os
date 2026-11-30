@@ -1,6 +1,7 @@
 import type { TaskRead } from "../../client/types.gen";
 import { shortDate } from "../life-areas/overview/format";
 import { addDays, dayDate, daysFrom } from "../pickers/dates";
+import { isOpenProject } from "../projects/status";
 import { canMove, type Entry } from "./calendar";
 import type { LinearBar } from "./linear";
 
@@ -28,13 +29,12 @@ export type DaySpan = { start: string; end: string };
 /** Whether a bar can be dragged: events that aren't cancelled, active projects. */
 export function canDragBar(bar: LinearBar): boolean {
   if (bar.kind === "event") return !bar.entry.event.is_cancelled;
-  return bar.project.status === "active" && bar.project.archived_at === null;
+  return isOpenProject(bar.project);
 }
 
 /** Whether a day popover's item can be dragged: open tasks, events, active projects' due dates. */
 export function canDragEntry(entry: Entry): boolean {
-  if (entry.kind === "project")
-    return entry.project.status === "active" && entry.project.archived_at === null;
+  if (entry.kind === "project") return isOpenProject(entry.project);
   return canMove(entry);
 }
 

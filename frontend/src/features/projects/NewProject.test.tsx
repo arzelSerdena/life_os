@@ -105,7 +105,7 @@ test("the sidebar lists active projects under their areas, in area order", async
   );
 });
 
-test("New project needs a name and an area, starts today and opens the new project", async () => {
+test("New project needs a name, starts today and opens the new project", async () => {
   renderApp("/areas/archived");
   const user = userEvent.setup();
   await chooseNew(user, "Project");
@@ -115,7 +115,9 @@ test("New project needs a name and an area, starts today and opens the new proje
   expect(create).toBeDisabled();
   expect(create.parentElement).toHaveAttribute("title", "Enter a name");
   await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Portfolio site");
-  expect(create.parentElement).toHaveAttribute("title", "Choose a life area");
+  // No area to begin with: a standalone project, unless an area is chosen.
+  expect(within(dialog).getByRole("radio", { name: "No area" })).toBeChecked();
+  expect(create).toBeEnabled();
   expect(within(dialog).getByRole("button", { name: "Start" })).toHaveTextContent(dayDate(today()));
 
   await user.click(within(dialog).getByRole("radio", { name: "Career" }));
@@ -167,4 +169,17 @@ test("Add → Project on an area page chooses that area", async () => {
 
   const dialog = await screen.findByRole("dialog", { name: "New project" });
   expect(within(dialog).getByRole("radio", { name: "Career" })).toBeChecked();
+});
+
+test("New project with No area makes a standalone project", async () => {
+  renderApp("/areas/archived");
+  const user = userEvent.setup();
+  await chooseNew(user, "Project");
+
+  const dialog = await screen.findByRole("dialog", { name: "New project" });
+  await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Side quest");
+  await user.click(within(dialog).getByRole("button", { name: "Create project" }));
+
+  await waitFor(() => expect(posts).toHaveLength(1));
+  expect(posts[0].body).toMatchObject({ life_area_id: null, title: "Side quest" });
 });

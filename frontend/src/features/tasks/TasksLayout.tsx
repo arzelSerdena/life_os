@@ -8,6 +8,7 @@ import {
 } from "../../client/@tanstack/react-query.gen";
 import type { DayRead, LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
+import { isOpenProject } from "../projects/status";
 
 export type TasksData = {
   /** The server's today, which follows Settings › Day ends at. */
@@ -47,9 +48,7 @@ export function TasksLayout() {
           today: days.data.today,
           tasks: tasks.data.filter((task) => !isPendingDelete(pending, "task", task.id)),
           lifeAreas: lifeAreas.data,
-          projects: projects.data.filter(
-            (project) => project.status === "active" && project.archived_at === null,
-          ),
+          projects: projects.data.filter((project) => isOpenProject(project)),
           days: days.data.days,
         }
       : null;

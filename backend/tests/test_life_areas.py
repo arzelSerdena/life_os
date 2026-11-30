@@ -2,7 +2,6 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -167,24 +166,24 @@ def test_unarchive_brings_it_back(client: TestClient) -> None:
     assert [item["id"] for item in client.get(URL).json()] == [created["id"]]
 
 
-def test_delete_removes_the_life_area(client: TestClient) -> None:
+def test_delete_moves_the_life_area_to_the_trash(client: TestClient) -> None:
     created = _create(client)
 
-    assert client.delete(f"{URL}/{created['id']}").status_code == 204
+    response = client.delete(f"{URL}/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["batch_id"]
     assert client.get(f"{URL}/{created['id']}").status_code == 404
 
 
-def test_delete_is_refused_while_items_belong_to_it(client: TestClient, session: Session) -> None:
+def test_delete_asks_what_happens_to_the_contents(client: TestClient) -> None:
     created = _create(client)
-    session.execute(
-        text("CREATE TABLE child (id SERIAL PRIMARY KEY, life_area_id UUID REFERENCES life_areas)")
-    )
-    session.execute(text("INSERT INTO child (life_area_id) VALUES (:id)"), {"id": created["id"]})
+    client.post("/api/tasks", json={"title": "Run", "life_area_id": created["id"]})
 
     response = client.delete(f"{URL}/{created['id']}")
 
     assert response.status_code == 409
-    assert "Archive it instead" in response.json()["detail"]
+    assert "mode=cascade" in response.json()["detail"]
     assert client.get(f"{URL}/{created['id']}").status_code == 200
 
 

@@ -14,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin
+from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import project_owner_keys
 
 TIME_CHECKS = (
@@ -29,7 +29,7 @@ TIME_CHECKS = (
 )
 
 
-class Event(BaseMixin, Base):
+class Event(SoftDeleteMixin, BaseMixin, Base):
     """Something happening on a date or date range. All-day when it has no start time.
 
     With an rrule it repeats from start_date until repeat_ends_on (if set). Occurrences
@@ -49,13 +49,14 @@ class Event(BaseMixin, Base):
             "repeat_ends_on IS NULL OR repeat_ends_on >= start_date", name="repeat_end_after_start"
         ),
         *TIME_CHECKS,
-        *project_owner_keys(),
+        *project_owner_keys("events"),
         Index("idx_events_life_area", "life_area_id"),
         Index("idx_events_project", "project_id", "life_area_id"),
         Index("idx_events_start_date", "start_date"),
+        Index("idx_events_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"),
     )
 
-    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
     project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)

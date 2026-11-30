@@ -21,6 +21,7 @@ from app.schemas.metric import (
     TargetCreate,
     TargetReplace,
 )
+from app.services import trash
 from app.services.history import ChangeRecorder
 from app.services.metric_entries import Entry, entries_of
 from app.services.ownership import ensure_owner_open, resolve_owner
@@ -177,9 +178,8 @@ def unarchive_metric(session: Session, metric_id: UUID) -> tuple[Metric, str | N
 
 
 def delete_metric(session: Session, metric_id: UUID) -> None:
-    """Delete the metric with all its entries and targets. This can't be undone."""
-    session.delete(get_metric(session, metric_id))
-    session.commit()
+    """Move the metric to the Trash, with its entries and targets."""
+    trash.trash_item(session, get_metric(session, metric_id))
 
 
 # ---------- Entries ----------

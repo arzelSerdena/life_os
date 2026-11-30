@@ -23,10 +23,9 @@ export type Project = {
   life_area_id: number;
   title: string;
   status: string;
-  archived_at: string | null;
   sections: { id: number; title: string }[];
 };
-export type Task = { id: number; title: string; status: string; archived_at: string | null };
+export type Task = { id: number; title: string; status: string };
 
 export const createArea = (request: APIRequestContext, title: string, color = "blue") =>
   send<Area>(request, "post", "/api/life-areas", { title, color });

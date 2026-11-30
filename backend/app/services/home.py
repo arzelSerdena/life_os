@@ -19,6 +19,7 @@ from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
 from app.services.metric_entries import entries_of
 from app.services.overview import DateRange, outcome_for, target_for
 from app.services.task_rules import in_inbox
+from app.services.visibility import in_live_area
 
 # Needs a push lists projects due within this many days (overdue ones included), and
 # Coming up covers this many days after today.
@@ -113,7 +114,7 @@ def get_home(session: Session) -> Home:
     templates.generate_occurrences(session, today, today)
 
     home = Home(today=today, setup=_setup(session))
-    open_tasks = select(Task).where(Task.status == "todo", Task.archived_at.is_(None))
+    open_tasks = select(Task).where(Task.status == "todo", in_live_area(Task.life_area_id))
     home.overdue = session.scalars(
         open_tasks.where(Task.due_date < today).order_by(Task.due_date, Task.sort_order, Task.id)
     ).all()
@@ -172,7 +173,7 @@ def _setup(session: Session) -> Setup:
         .order_by(Routine.sort_order, Routine.id)
     ).first()
     task = session.scalars(
-        select(Task.title).where(Task.archived_at.is_(None)).order_by(Task.id)
+        select(Task.title).where(in_live_area(Task.life_area_id)).order_by(Task.id)
     ).first()
     return Setup(area, routine, task)
 
@@ -183,7 +184,7 @@ def _completed_today(session: Session, today: date) -> list[Task]:
         select(Task)
         .where(
             Task.status == "done",
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             # A day of margin covers any time zone; local_date does the exact cut.
             Task.completed_at >= datetime.combine(today - timedelta(days=1), time.min),
             Task.completed_at < datetime.combine(today + timedelta(days=2), time.min),
@@ -199,7 +200,7 @@ def _active_projects(session: Session) -> Sequence[Project]:
         .join(LifeArea, LifeArea.id == Project.life_area_id)
         .where(
             Project.status == "active",
-            Project.archived_at.is_(None),
+            in_live_area(Project.life_area_id),
             LifeArea.archived_at.is_(None),
         )
         .order_by(LifeArea.sort_order, Project.sort_order, Project.id)

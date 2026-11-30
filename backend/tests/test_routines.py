@@ -349,7 +349,7 @@ def test_streaks_count_done_days_and_reset_on_a_miss(client: TestClient, area: U
 # ---------- Steps ----------
 
 
-def test_a_step_needs_an_owner_and_inherits_a_projects_area(
+def test_a_step_may_have_no_owner_and_inherits_a_projects_area(
     client: TestClient, session: Session
 ) -> None:
     project = make_project(session, make_life_area(session))
@@ -360,7 +360,8 @@ def test_a_step_needs_an_owner_and_inherits_a_projects_area(
         f"/api/routines/{routine['id']}/steps", json={"title": "Run", "project_id": project.id}
     )
 
-    assert missing.status_code == 422
+    assert missing.status_code == 201
+    assert (missing.json()["life_area_id"], missing.json()["project_id"]) == (None, None)
     assert in_project.json()["life_area_id"] == project.life_area_id
 
 
@@ -569,13 +570,13 @@ def test_create_routine_with_its_steps(client: TestClient, session: Session, are
     assert (circuit["project_id"], circuit["life_area_id"]) == (project.id, project.life_area_id)
 
 
-def test_create_routine_with_a_step_without_an_owner_creates_nothing(client: TestClient) -> None:
+def test_create_routine_with_an_unowned_step(client: TestClient) -> None:
     response = client.post(
         "/api/routines", json={"title": "Workout", "steps": [{"title": "Warm up"}]}
     )
 
-    assert response.status_code == 422, response.text
-    assert client.get("/api/routines").json() == []
+    assert response.status_code == 201, response.text
+    assert response.json()["steps"][0]["life_area_id"] is None
 
 
 def test_create_routine_with_a_step_in_an_archived_area_is_a_conflict(

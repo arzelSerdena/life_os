@@ -14,8 +14,9 @@ from app.schemas.common import ErrorResponse
 from app.schemas.life_area import LifeAreaCreate, LifeAreaRead, LifeAreaReorder, LifeAreaUpdate
 from app.schemas.overview import OverviewPeriod, OverviewRead
 from app.schemas.preview import ConfirmPreview
+from app.schemas.trash import DeleteContents, DeleteMode, TrashChange
 from app.services import area_page as area_page_service
-from app.services import cascades, previews
+from app.services import cascades, previews, trash
 from app.services import life_areas as service
 from app.services import overview as overview_service
 
@@ -103,10 +104,18 @@ def unarchive_life_area(session: SessionDep, life_area_id: UUID) -> LifeAreaChan
     )
 
 
-@router.delete(
-    "/{life_area_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={**NOT_FOUND, **CONFLICT},
-)
-def delete_life_area(session: SessionDep, life_area_id: UUID) -> None:
-    service.delete_life_area(session, life_area_id)
+@router.get("/{life_area_id}/delete-preview", responses=NOT_FOUND)
+def preview_life_area_delete(session: SessionDep, life_area_id: UUID) -> DeleteContents:
+    """What the area holds, its projects' items included, for the delete dialog."""
+    counts = trash.count_contents(session, service.get_life_area(session, life_area_id))
+    return DeleteContents(**vars(counts), total=counts.total)
+
+
+@router.delete("/{life_area_id}", responses={**NOT_FOUND, **CONFLICT})
+def delete_life_area(
+    session: SessionDep, life_area_id: UUID, mode: DeleteMode | None = None
+) -> TrashChange:
+    """Move the area to the Trash. With contents, `mode=cascade` sends them too and
+    `mode=unlink` keeps them (projects become standalone, items lose the area; its own
+    metrics go to the Trash); without a mode the API answers 409. Undoable."""
+    return TrashChange(batch_id=service.delete_life_area(session, life_area_id, mode).batch_id)

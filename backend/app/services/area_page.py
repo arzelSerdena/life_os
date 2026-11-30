@@ -34,6 +34,7 @@ from app.services.overview import (
 )
 from app.services.projects import get_project, has_items, progress_of
 from app.services.routines import due_days
+from app.services.visibility import in_live_area
 
 # Needs attention: a task rolled over this many times, or a project due within this many days.
 ROLLOVERS_TO_FLAG = 3
@@ -43,9 +44,10 @@ COMPLETED_LIMIT = 100
 
 @dataclass(frozen=True)
 class Owner:
-    """Whose page it is: a life area (with its projects' items), or one project."""
+    """Whose page it is: a life area (with its projects' items), or one project (whose
+    life area is None when it is standalone)."""
 
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None = None
 
     def owns(
@@ -107,7 +109,8 @@ class Contents:
 
 @dataclass
 class AreaPage:
-    life_area: LifeArea
+    # None only on a standalone project's page.
+    life_area: LifeArea | None
     period: str
     range: DateRange
     today: date
@@ -154,7 +157,7 @@ def get_project_page(session: Session, project_id: UUID, period: str, day: date)
     today = clock.today()
     owner = Owner(project.life_area_id, project.id)
     page = ProjectPage(
-        get_life_area(session, project.life_area_id),
+        get_life_area(session, project.life_area_id) if project.life_area_id else None,
         period,
         view,
         today,
@@ -177,7 +180,7 @@ def get_project_page(session: Session, project_id: UUID, period: str, day: date)
     )
     sub_rows = session.scalars(
         select(Project)
-        .where(Project.parent_project_id == project.id, Project.archived_at.is_(None))
+        .where(Project.parent_project_id == project.id, in_live_area(Project.life_area_id))
         .order_by(Project.sort_order, Project.id)
     ).all()
     page.sub_projects = [_project_item(session, sub) for sub in sub_rows]
@@ -210,7 +213,7 @@ def _fill(session: Session, page: AreaPage, owner: Owner, metrics: Sequence[Metr
     page.routines = _routines(session, owner, view, today)
 
     open_tasks = select(Task).where(
-        owner.owns(Task), Task.status == "todo", Task.archived_at.is_(None)
+        owner.owns(Task), Task.status == "todo", in_live_area(Task.life_area_id)
     )
     page.overdue_tasks = session.scalars(
         open_tasks.where(Task.due_date < today).order_by(Task.due_date, Task.id)
@@ -276,7 +279,7 @@ def contents(session: Session, life_area_id: UUID, today: date) -> Contents:
     owner = Owner(life_area_id)
     projects = select(Project.id).where(Project.life_area_id == life_area_id)
     found = _contents(session, owner, today, area_has_items(session, life_area_id))
-    active = projects.where(Project.status == "active", Project.archived_at.is_(None))
+    active = projects.where(Project.status == "active", in_live_area(Project.life_area_id))
     return replace(found, active_projects=_count(session, active))
 
 
@@ -289,7 +292,7 @@ def _contents(session: Session, owner: Owner, today: date, has_any: bool) -> Con
         OccurrenceFilters(life_area_id=owner.life_area_id, project_id=owner.project_id),
     )
     open_tasks = select(Task.id).where(
-        owner.owns(Task), Task.status == "todo", Task.archived_at.is_(None)
+        owner.owns(Task), Task.status == "todo", in_live_area(Task.life_area_id)
     )
     metrics = select(Metric.id).where(owner.owns(Metric), Metric.archived_at.is_(None))
     steps = select(RoutineStep.id).where(owner.owns(RoutineStep), RoutineStep.archived_at.is_(None))
@@ -309,7 +312,7 @@ def _projects(session: Session, life_area_id: UUID, view: DateRange) -> list[Pro
         select(Project)
         .where(
             Project.life_area_id == life_area_id,
-            Project.archived_at.is_(None),
+            in_live_area(Project.life_area_id),
             Project.status.in_(("active", "done")),
         )
         .order_by(Project.sort_order, Project.id)
@@ -383,7 +386,7 @@ def _completed(session: Session, owner: Owner, view: DateRange) -> list[Task]:
         .where(
             owner.owns(Task),
             Task.status == "done",
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             # A day of margin covers any time zone; local_date does the exact cut.
             Task.completed_at >= datetime.combine(view.start - timedelta(days=1), time.min),
             Task.completed_at < datetime.combine(view.end + timedelta(days=2), time.min),

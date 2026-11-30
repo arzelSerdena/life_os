@@ -16,6 +16,7 @@ from app.models import LifeArea, Project, Task
 from app.services.area_page import project_pace
 from app.services.overview import DateRange, pace_status, period_range, previous_range
 from app.services.routine_page import bucket_ranges
+from app.services.visibility import in_live_area
 
 # A project with open tasks and nothing done for this many days is stalled.
 STALLED_DAYS = 14
@@ -97,13 +98,13 @@ def get_overview(session: Session, period: str, day: date) -> ProjectsOverview:
     projects = session.scalars(
         select(Project)
         .join(LifeArea, LifeArea.id == Project.life_area_id)
-        .where(Project.archived_at.is_(None), LifeArea.archived_at.is_(None))
+        .where(in_live_area(Project.life_area_id), LifeArea.archived_at.is_(None))
         .order_by(LifeArea.sort_order, LifeArea.id, Project.sort_order, Project.id)
     ).all()
     project_ids = [project.id for project in projects]
     tasks = (
         session.scalars(
-            select(Task).where(Task.project_id.in_(project_ids), Task.archived_at.is_(None))
+            select(Task).where(Task.project_id.in_(project_ids), in_live_area(Task.life_area_id))
         ).all()
         if project_ids
         else []

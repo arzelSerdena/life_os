@@ -153,6 +153,9 @@ def test_deleting_a_template_keeps_tasks_made_from_it(client: TestClient) -> Non
     task = client.post(f"{URL}/{template['id']}/tasks", json={}).json()
 
     assert client.delete(f"{URL}/{template['id']}").status_code == 204
+    assert client.get(f"/api/tasks/{task['id']}").json()["template_id"] == template["id"]
+    # Purged from the Trash, the template leaves the task as a plain one.
+    assert client.delete(f"/api/trash/task_template/{template['id']}").status_code == 204
     kept = client.get(f"/api/tasks/{task['id']}").json()
     assert (kept["title"], kept["template_id"]) == ("Pack", None)
 

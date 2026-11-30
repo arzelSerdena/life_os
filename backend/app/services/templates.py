@@ -5,13 +5,14 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app import clock, rrules
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.models import Task, TaskTemplate, TaskTemplateSubtask
 from app.models.base import utc_now
+from app.models.soft_delete import INCLUDE_DELETED
 from app.schemas.task import TaskMove
 from app.schemas.task_template import (
     SeriesEdit,
@@ -19,11 +20,21 @@ from app.schemas.task_template import (
     TaskTemplateCreate,
     TaskTemplateUpdate,
 )
+from app.services import trash
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
-from app.services.task_rules import cancel_open_subtasks, next_position, task_from_template
+from app.services.task_rules import next_position, task_from_template
+from app.services.visibility import in_live_area
 
-SCHEDULE_FIELDS = ("rrule", "repeat_from", "starts_on", "ends_on", "due_offset_days", "due_time")
+SCHEDULE_FIELDS = (
+    "rrule",
+    "repeat_from",
+    "starts_on",
+    "ends_on",
+    "due_offset_days",
+    "due_time",
+    "rollover_if_missed",
+)
 COPIED_TO_OCCURRENCES = ("title", "notes", "priority")
 SPLIT_COPY_FIELDS = (
     "life_area_id",
@@ -37,6 +48,8 @@ SPLIT_COPY_FIELDS = (
     "rrule",
     "repeat_from",
     "paused_at",
+    "paused_until",
+    "rollover_if_missed",
 )
 
 
@@ -93,7 +106,14 @@ def update_template(session: Session, template_id: UUID, data: TaskTemplateUpdat
     checklist = changes.pop("subtasks", None)
     if "rrule" in changes and changes["rrule"] is None:
         # Back to a plain template: the schedule goes with the rule.
-        changes.update(starts_on=None, ends_on=None, repeat_from="schedule", paused_at=None)
+        changes.update(
+            starts_on=None,
+            ends_on=None,
+            repeat_from="schedule",
+            paused_at=None,
+            paused_until=None,
+            rollover_if_missed=False,
+        )
     _check_template({field: getattr(template, field) for field in SCHEDULE_FIELDS} | changes)
 
     for field, value in changes.items():
@@ -123,20 +143,42 @@ def move_template(
     return _save(session, template), history.batch_id
 
 
-def pause_template(session: Session, template_id: UUID) -> TaskTemplate:
+def pause_template(session: Session, template_id: UUID, until: date | None = None) -> TaskTemplate:
+    """Pause a recurring task. With `until`, it resumes by itself on that day."""
     template = get_template(session, template_id)
     if not template.is_repeating:
         raise UnprocessableError("Only a recurring task can be paused.")
+    if until is not None and until <= clock.today():
+        raise UnprocessableError("Pause until a day after today.")
     if template.paused_at is None:
         template.paused_at = utc_now()
+    template.paused_until = until
     return _save(session, template)
 
 
 def resume_template(session: Session, template_id: UUID) -> TaskTemplate:
     template = get_template(session, template_id)
     template.paused_at = None
+    template.paused_until = None
     _ensure_open_occurrence(session, template)
     return _save(session, template)
+
+
+def resume_due(session: Session) -> int:
+    """Resume every recurring task whose "Pause until" day has come. Returns how many."""
+    due = session.scalars(
+        select(TaskTemplate).where(
+            TaskTemplate.paused_until.is_not(None), TaskTemplate.paused_until <= clock.today()
+        )
+    ).all()
+    for template in due:
+        template.paused_at = None
+        template.paused_until = None
+        session.flush()
+        _ensure_open_occurrence(session, template)
+    if due:
+        session.commit()
+    return len(due)
 
 
 def archive_template(session: Session, template_id: UUID) -> TaskTemplate:
@@ -156,28 +198,21 @@ def unarchive_template(session: Session, template_id: UUID) -> TaskTemplate:
 
 
 def delete_template(session: Session, template_id: UUID) -> None:
-    """Delete a template, its checklist and its open occurrences. This can't be undone.
+    """Move a template to the Trash with its open occurrences.
 
-    Done and cancelled occurrences stay as plain tasks: template_id and occurrence_date
-    are both cleared, as the occurrence CHECK requires. Tasks made from it by hand stay,
-    without the link.
+    Done and cancelled occurrences stay. Once the template is purged they become plain
+    tasks: template_id and occurrence_date are both cleared, as the occurrence CHECK
+    requires, and so are tasks made from it by hand.
     """
     template = get_template(session, template_id)
-    session.execute(
-        delete(Task).where(
+    open_occurrences = session.scalars(
+        select(Task).where(
             Task.template_id == template.id,
             Task.occurrence_date.is_not(None),
             Task.status == "todo",
         )
-    )
-    session.execute(
-        update(Task)
-        .where(Task.template_id == template.id)
-        .values(template_id=None, occurrence_date=None)
-    )
-    session.delete(template)
-    session.commit()
-    session.expire_all()
+    ).all()
+    trash.trash_item(session, template, open_occurrences)
 
 
 def create_task_from_template(session: Session, template_id: UUID, data: TaskFromTemplate) -> Task:
@@ -215,6 +250,7 @@ def generate_occurrences(session: Session, first: date, last: date) -> int:
     first = max(first, clock.today())
     if first > last:
         return 0
+    resume_due(session)
 
     templates = session.scalars(
         select(TaskTemplate)
@@ -239,9 +275,10 @@ def generate_occurrences(session: Session, first: date, last: date) -> int:
         )
         existing = set(
             session.scalars(
-                select(Task.occurrence_date).where(
-                    Task.template_id == template.id, Task.occurrence_date.in_(days)
-                )
+                select(Task.occurrence_date)
+                .where(Task.template_id == template.id, Task.occurrence_date.in_(days))
+                # Occurrences in the Trash count: one is never made twice.
+                .execution_options(**INCLUDE_DELETED)
             )
         )
         for day in days:
@@ -336,7 +373,6 @@ def cancel_series(session: Session, task_id: UUID, scope: str) -> tuple[TaskTemp
     for occurrence in _unfinished(session, template, first_day):
         history.set(occurrence, "status", "cancelled")
         history.set(occurrence, "cancelled_at", now)
-        cancel_open_subtasks(occurrence, history)
 
     template = _save(session, template)
     return template, history.batch_id
@@ -360,6 +396,8 @@ def _check_template(state: dict[str, Any]) -> None:
         raise UnprocessableError("The end date can't be before the start date.")
     if state.get("due_time") is not None and state.get("due_offset_days") is None:
         raise UnprocessableError("A due time needs a due-date offset.")
+    if rule is None and state.get("rollover_if_missed"):
+        raise UnprocessableError("Only a recurring task can roll over when missed.")
 
 
 def _checklist(titles: list[str]) -> list[TaskTemplateSubtask]:
@@ -408,7 +446,7 @@ def _has_open_occurrence(
         Task.template_id == template.id,
         Task.occurrence_date.is_not(None),
         Task.status == "todo",
-        Task.archived_at.is_(None),
+        in_live_area(Task.life_area_id),
     )
     if excluding is not None:
         query = query.where(Task.id != excluding)
@@ -482,7 +520,7 @@ def _unfinished(session: Session, template: TaskTemplate, first_day: date | None
         Task.template_id == template.id,
         Task.occurrence_date.is_not(None),
         Task.status == "todo",
-        Task.archived_at.is_(None),
+        in_live_area(Task.life_area_id),
     )
     if first_day is not None:
         query = query.where(Task.occurrence_date >= first_day)

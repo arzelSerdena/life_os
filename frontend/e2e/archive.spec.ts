@@ -30,16 +30,10 @@ test("restoring an area brings back its project, with Undo", async ({ page, requ
   const areaRow = row(page, area.title);
   await expect(areaRow).toContainText("1 project · 1 task");
 
-  // Its project waits in ARCHIVED, and can't be restored before the area.
+  // Its project is hidden with it: not a finished project.
   await page.getByRole("radio", { name: /Projects/ }).click();
   await expect(page).toHaveURL(/tab=projects/);
-  const archived = page.getByRole("region", { name: "Archived" });
-  const projectRow = row(page, project.title);
-  await expect(archived.getByRole("button", { name: project.title, exact: true })).toBeVisible();
-  await projectRow.hover();
-  await expect(
-    projectRow.getByRole("button", { name: `Restore “${project.title}”` }),
-  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: project.title, exact: true })).toHaveCount(0);
 
   await page.getByRole("radio", { name: /Areas/ }).click();
   await areaRow.hover();
@@ -109,16 +103,6 @@ test("finished projects reopen, archive, filter by area and delete", async ({ pa
   await expect(page.getByText(`Reopened “${done.title}”`)).toBeVisible();
   await expect(page.getByRole("button", { name: done.title, exact: true })).toHaveCount(0);
 
-  // Archive moves a done project into ARCHIVED.
-  await row(page, kept.title).hover();
-  await page.getByRole("button", { name: `More actions for “${kept.title}”` }).click();
-  await page.getByRole("menuitem", { name: "Archive project" }).click();
-  await expect(
-    page
-      .getByRole("region", { name: "Archived" })
-      .getByRole("button", { name: kept.title, exact: true }),
-  ).toBeVisible();
-
   // The filter hides an area's projects.
   await page.getByRole("button", { name: "Filter by area" }).click();
   await page.getByRole("checkbox", { name: other.title }).uncheck();
@@ -127,23 +111,14 @@ test("finished projects reopen, archive, filter by area and delete", async ({ pa
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: empty.title, exact: true })).toBeVisible();
 
-  // A project with items can't be deleted; an empty one asks first.
-  await row(page, kept.title).hover();
-  await page.getByRole("button", { name: `More actions for “${kept.title}”` }).click();
-  await expect(page.getByRole("menuitem", { name: /Delete project/ })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
-  await page.keyboard.press("Escape");
-  // The first menu finishes closing before the next opens, so only one lists Delete project.
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  // Deleting asks first, and moves the project to the Trash.
   await row(page, empty.title).hover();
   await page.getByRole("button", { name: `More actions for “${empty.title}”` }).click();
   await page.getByRole("menuitem", { name: "Delete project" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete project" }).click();
   await expect(page.getByRole("button", { name: empty.title, exact: true })).toHaveCount(0);
   // Other specs share the sidebar: put the reopened project away again.
-  expect((await request.post(`/api/projects/${done.id}/archive`)).ok()).toBe(true);
+  expect((await request.post(`/api/projects/${done.id}/complete`)).ok()).toBe(true);
 });
 
 test("an archived routine opens read-only and restores from its page", async ({

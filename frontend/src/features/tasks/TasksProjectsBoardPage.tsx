@@ -56,7 +56,7 @@ export function TasksProjectsBoardPage() {
     .filter((task) => taskShown(filters, task));
   const tasks = openFirst(sortTasks(listed, filters.sort));
 
-  const areaColor = (lifeAreaId: string) =>
+  const areaColor = (lifeAreaId: string | null) =>
     data.lifeAreas.find((a) => a.id === lifeAreaId)?.color ?? null;
 
   const baseColumns: Column[] = topProjects.map((project) => {

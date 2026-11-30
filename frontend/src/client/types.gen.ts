@@ -207,7 +207,7 @@ export type AreaProjectRead = {
     /**
      * Status
      */
-    status: 'active' | 'done' | 'cancelled';
+    status: 'active' | 'on_hold' | 'done' | 'cancelled';
     /**
      * Start
      */
@@ -1190,6 +1190,47 @@ export type DeadlineRead = {
 };
 
 /**
+ * DeleteContents
+ *
+ * What a life area or project holds: the two-option delete dialog shows these counts.
+ * With nothing in it (`total` 0) it is simply moved to the Trash.
+ */
+export type DeleteContents = {
+    /**
+     * Projects
+     */
+    projects: number;
+    /**
+     * Tasks
+     */
+    tasks: number;
+    /**
+     * Events
+     */
+    events: number;
+    /**
+     * Templates
+     */
+    templates: number;
+    /**
+     * Routine Steps
+     */
+    routine_steps: number;
+    /**
+     * Metrics
+     */
+    metrics: number;
+    /**
+     * Metrics Trashed On Unlink
+     */
+    metrics_trashed_on_unlink: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * DurationPresetChange
  */
 export type DurationPresetChange = {
@@ -1549,7 +1590,7 @@ export type EventRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -1689,7 +1730,7 @@ export type FinishedProjectRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Title
      */
@@ -1697,11 +1738,7 @@ export type FinishedProjectRead = {
     /**
      * Status
      */
-    status: 'active' | 'done' | 'cancelled';
-    /**
-     * Archived At
-     */
-    archived_at: string | null;
+    status: 'active' | 'on_hold' | 'done' | 'cancelled';
     /**
      * On
      */
@@ -1807,7 +1844,7 @@ export type HomeProjectRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Title
      */
@@ -1937,7 +1974,7 @@ export type HomeStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -2383,7 +2420,7 @@ export type MissedStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Routine Id
      */
@@ -2524,7 +2561,7 @@ export type OccurrenceRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -2692,7 +2729,7 @@ export type OverviewProjectRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Title
      */
@@ -2700,7 +2737,7 @@ export type OverviewProjectRead = {
     /**
      * Status
      */
-    status: 'active' | 'done' | 'cancelled';
+    status: 'active' | 'on_hold' | 'done' | 'cancelled';
     /**
      * Start
      */
@@ -2835,7 +2872,7 @@ export type OverviewStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -2901,7 +2938,7 @@ export type PickUpRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Routine Id
      */
@@ -3038,7 +3075,7 @@ export type ProjectCreate = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id?: string | null;
     /**
      * Parent Project Id
      */
@@ -3068,13 +3105,14 @@ export type ProjectCreate = {
 /**
  * ProjectMove
  *
- * Move the project to another life area. Everything in it moves too.
+ * Move the project to another life area, or null to make it standalone. Everything in
+ * it moves too.
  */
 export type ProjectMove = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
 };
 
 /**
@@ -3087,7 +3125,7 @@ export type ProjectMove = {
  * within 5 points counting as on pace.
  */
 export type ProjectPageRead = {
-    life_area: LifeAreaRead;
+    life_area: LifeAreaRead | null;
     /**
      * Period
      */
@@ -3186,7 +3224,7 @@ export type ProjectRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Parent Project Id
      */
@@ -3210,7 +3248,7 @@ export type ProjectRead = {
     /**
      * Status
      */
-    status: 'active' | 'done' | 'cancelled';
+    status: 'active' | 'on_hold' | 'done' | 'cancelled';
     /**
      * Completed At
      */
@@ -3219,10 +3257,6 @@ export type ProjectRead = {
      * Cancelled At
      */
     cancelled_at: string | null;
-    /**
-     * Archived At
-     */
-    archived_at: string | null;
     /**
      * Sort Order
      */
@@ -3540,7 +3574,7 @@ export type PushProjectRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Title
      */
@@ -3960,7 +3994,7 @@ export type RoutineStepDay = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -4019,7 +4053,7 @@ export type RoutineStepRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -4604,7 +4638,7 @@ export type StepHistoryRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Project Id
      */
@@ -4674,15 +4708,11 @@ export type SubtaskRead = {
     /**
      * Status
      */
-    status: 'todo' | 'done' | 'cancelled';
+    status: 'todo' | 'done';
     /**
      * Completed At
      */
     completed_at: string | null;
-    /**
-     * Cancelled At
-     */
-    cancelled_at: string | null;
     /**
      * Sort Order
      */
@@ -4710,7 +4740,7 @@ export type SubtaskUpdate = {
     /**
      * Status
      */
-    status?: 'todo' | 'done' | 'cancelled' | null;
+    status?: 'todo' | 'done' | null;
     /**
      * Sort Order
      */
@@ -4877,6 +4907,10 @@ export type TaskCreate = {
      */
     due_time?: string | null;
     /**
+     * Estimate Minutes
+     */
+    estimate_minutes?: number | null;
+    /**
      * Life Area Id
      */
     life_area_id?: string | null;
@@ -4998,13 +5032,13 @@ export type TaskRead = {
      */
     cancelled_at: string | null;
     /**
-     * Archived At
-     */
-    archived_at: string | null;
-    /**
      * Sort Order
      */
     sort_order: number;
+    /**
+     * Estimate Minutes
+     */
+    estimate_minutes: number | null;
     /**
      * Rollover Count
      */
@@ -5107,6 +5141,10 @@ export type TaskTemplateCreate = {
      */
     ends_on?: string | null;
     /**
+     * Rollover If Missed
+     */
+    rollover_if_missed?: boolean;
+    /**
      * Life Area Id
      */
     life_area_id?: string | null;
@@ -5185,6 +5223,14 @@ export type TaskTemplateRead = {
      */
     paused_at: string | null;
     /**
+     * Paused Until
+     */
+    paused_until: string | null;
+    /**
+     * Rollover If Missed
+     */
+    rollover_if_missed: boolean;
+    /**
      * Archived At
      */
     archived_at: string | null;
@@ -5248,6 +5294,10 @@ export type TaskTemplateUpdate = {
      */
     ends_on?: string | null;
     /**
+     * Rollover If Missed
+     */
+    rollover_if_missed?: boolean | null;
+    /**
      * Subtasks
      */
     subtasks?: Array<string> | null;
@@ -5292,9 +5342,25 @@ export type TaskUpdate = {
      */
     due_time?: string | null;
     /**
+     * Estimate Minutes
+     */
+    estimate_minutes?: number | null;
+    /**
      * Sort Order
      */
     sort_order?: number | null;
+};
+
+/**
+ * TemplatePause
+ *
+ * Pause a recurring task, until a day if given (it then resumes by itself).
+ */
+export type TemplatePause = {
+    /**
+     * Until
+     */
+    until?: string | null;
 };
 
 /**
@@ -5313,6 +5379,97 @@ export type TemplateSubtaskRead = {
      * Sort Order
      */
     sort_order: number;
+};
+
+/**
+ * TrashChange
+ *
+ * The batch to pass to undo (None if nothing changed).
+ */
+export type TrashChange = {
+    /**
+     * Batch Id
+     */
+    batch_id: string | null;
+};
+
+/**
+ * TrashEmptied
+ */
+export type TrashEmptied = {
+    /**
+     * Deleted Items
+     */
+    deleted_items: number;
+};
+
+/**
+ * TrashEntryRead
+ *
+ * One delete: the item deleted, and how many items went with it.
+ */
+export type TrashEntryRead = {
+    /**
+     * Kind
+     */
+    kind: 'life_area' | 'project' | 'routine' | 'task_template' | 'event' | 'metric' | 'routine_step' | 'task';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Deleted At
+     */
+    deleted_at: string;
+    /**
+     * Expires In Days
+     */
+    expires_in_days: number;
+    /**
+     * With Items
+     */
+    with_items: number;
+    parent: TrashParent | null;
+};
+
+/**
+ * TrashParent
+ */
+export type TrashParent = {
+    /**
+     * Kind
+     */
+    kind: 'life_area' | 'project' | 'routine' | 'task_template' | 'event' | 'metric' | 'routine_step' | 'task';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * In Trash
+     */
+    in_trash: boolean;
+};
+
+/**
+ * TrashRead
+ */
+export type TrashRead = {
+    /**
+     * Entries
+     */
+    entries: Array<TrashEntryRead>;
+    /**
+     * Retention Days
+     */
+    retention_days: number;
 };
 
 /**
@@ -5396,7 +5553,7 @@ export type WinRead = {
     /**
      * Life Area Id
      */
-    life_area_id: string;
+    life_area_id: string | null;
     /**
      * Title
      */
@@ -7125,7 +7282,12 @@ export type DeleteLifeAreaData = {
          */
         life_area_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'cascade' | 'unlink' | null;
+    };
     url: '/api/life-areas/{life_area_id}';
 };
 
@@ -7150,7 +7312,7 @@ export type DeleteLifeAreaResponses = {
     /**
      * Successful Response
      */
-    204: void;
+    200: TrashChange;
 };
 
 export type DeleteLifeAreaResponse = DeleteLifeAreaResponses[keyof DeleteLifeAreaResponses];
@@ -7368,6 +7530,40 @@ export type UnarchiveLifeAreaResponses = {
 
 export type UnarchiveLifeAreaResponse = UnarchiveLifeAreaResponses[keyof UnarchiveLifeAreaResponses];
 
+export type PreviewLifeAreaDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Life Area Id
+         */
+        life_area_id: string;
+    };
+    query?: never;
+    url: '/api/life-areas/{life_area_id}/delete-preview';
+};
+
+export type PreviewLifeAreaDeleteErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewLifeAreaDeleteError = PreviewLifeAreaDeleteErrors[keyof PreviewLifeAreaDeleteErrors];
+
+export type PreviewLifeAreaDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeleteContents;
+};
+
+export type PreviewLifeAreaDeleteResponse = PreviewLifeAreaDeleteResponses[keyof PreviewLifeAreaDeleteResponses];
+
 export type ListProjectsData = {
     body?: never;
     path?: never;
@@ -7506,7 +7702,12 @@ export type DeleteProjectData = {
          */
         project_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'cascade' | 'unlink' | null;
+    };
     url: '/api/projects/{project_id}';
 };
 
@@ -7531,7 +7732,7 @@ export type DeleteProjectResponses = {
     /**
      * Successful Response
      */
-    204: void;
+    200: TrashChange;
 };
 
 export type DeleteProjectResponse = DeleteProjectResponses[keyof DeleteProjectResponses];
@@ -7679,6 +7880,40 @@ export type MoveProjectResponses = {
 };
 
 export type MoveProjectResponse = MoveProjectResponses[keyof MoveProjectResponses];
+
+export type PreviewProjectDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/delete-preview';
+};
+
+export type PreviewProjectDeleteErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewProjectDeleteError = PreviewProjectDeleteErrors[keyof PreviewProjectDeleteErrors];
+
+export type PreviewProjectDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeleteContents;
+};
+
+export type PreviewProjectDeleteResponse = PreviewProjectDeleteResponses[keyof PreviewProjectDeleteResponses];
 
 export type CreateSectionData = {
     body: SectionCreate;
@@ -7877,7 +8112,7 @@ export type PreviewProjectChangeData = {
         /**
          * Action
          */
-        action: 'complete' | 'cancel' | 'archive';
+        action: 'complete' | 'cancel';
     };
     url: '/api/projects/{project_id}/preview';
 };
@@ -7980,6 +8215,44 @@ export type CancelProjectResponses = {
 
 export type CancelProjectResponse = CancelProjectResponses[keyof CancelProjectResponses];
 
+export type HoldProjectData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/projects/{project_id}/hold';
+};
+
+export type HoldProjectErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HoldProjectError = HoldProjectErrors[keyof HoldProjectErrors];
+
+export type HoldProjectResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProjectChange;
+};
+
+export type HoldProjectResponse = HoldProjectResponses[keyof HoldProjectResponses];
+
 export type ReopenProjectData = {
     body?: never;
     path: {
@@ -8017,78 +8290,6 @@ export type ReopenProjectResponses = {
 };
 
 export type ReopenProjectResponse = ReopenProjectResponses[keyof ReopenProjectResponses];
-
-export type ArchiveProjectData = {
-    body?: never;
-    path: {
-        /**
-         * Project Id
-         */
-        project_id: string;
-    };
-    query?: never;
-    url: '/api/projects/{project_id}/archive';
-};
-
-export type ArchiveProjectErrors = {
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ArchiveProjectError = ArchiveProjectErrors[keyof ArchiveProjectErrors];
-
-export type ArchiveProjectResponses = {
-    /**
-     * Successful Response
-     */
-    200: ProjectChange;
-};
-
-export type ArchiveProjectResponse = ArchiveProjectResponses[keyof ArchiveProjectResponses];
-
-export type UnarchiveProjectData = {
-    body?: never;
-    path: {
-        /**
-         * Project Id
-         */
-        project_id: string;
-    };
-    query?: never;
-    url: '/api/projects/{project_id}/unarchive';
-};
-
-export type UnarchiveProjectErrors = {
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
-    /**
-     * Conflict
-     */
-    409: ErrorResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UnarchiveProjectError = UnarchiveProjectErrors[keyof UnarchiveProjectErrors];
-
-export type UnarchiveProjectResponses = {
-    /**
-     * Successful Response
-     */
-    200: ProjectChange;
-};
-
-export type UnarchiveProjectResponse = UnarchiveProjectResponses[keyof UnarchiveProjectResponses];
 
 export type ListMetricsData = {
     body?: never;
@@ -9060,78 +9261,6 @@ export type ReopenTaskResponses = {
 
 export type ReopenTaskResponse = ReopenTaskResponses[keyof ReopenTaskResponses];
 
-export type ArchiveTaskData = {
-    body?: never;
-    path: {
-        /**
-         * Task Id
-         */
-        task_id: string;
-    };
-    query?: never;
-    url: '/api/tasks/{task_id}/archive';
-};
-
-export type ArchiveTaskErrors = {
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ArchiveTaskError = ArchiveTaskErrors[keyof ArchiveTaskErrors];
-
-export type ArchiveTaskResponses = {
-    /**
-     * Successful Response
-     */
-    200: TaskChange;
-};
-
-export type ArchiveTaskResponse = ArchiveTaskResponses[keyof ArchiveTaskResponses];
-
-export type UnarchiveTaskData = {
-    body?: never;
-    path: {
-        /**
-         * Task Id
-         */
-        task_id: string;
-    };
-    query?: never;
-    url: '/api/tasks/{task_id}/unarchive';
-};
-
-export type UnarchiveTaskErrors = {
-    /**
-     * Not Found
-     */
-    404: ErrorResponse;
-    /**
-     * Conflict
-     */
-    409: ErrorResponse;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UnarchiveTaskError = UnarchiveTaskErrors[keyof UnarchiveTaskErrors];
-
-export type UnarchiveTaskResponses = {
-    /**
-     * Successful Response
-     */
-    200: TaskChange;
-};
-
-export type UnarchiveTaskResponse = UnarchiveTaskResponses[keyof UnarchiveTaskResponses];
-
 export type CreateSubtaskData = {
     body: SubtaskCreate;
     path: {
@@ -9520,7 +9649,10 @@ export type MoveTaskTemplateResponses = {
 export type MoveTaskTemplateResponse = MoveTaskTemplateResponses[keyof MoveTaskTemplateResponses];
 
 export type PauseTaskTemplateData = {
-    body?: never;
+    /**
+     * Data
+     */
+    body?: TemplatePause | null;
     path: {
         /**
          * Template Id
@@ -11559,6 +11691,133 @@ export type SearchResponses = {
 };
 
 export type SearchResponse = SearchResponses[keyof SearchResponses];
+
+export type EmptyTrashData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/trash';
+};
+
+export type EmptyTrashResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrashEmptied;
+};
+
+export type EmptyTrashResponse = EmptyTrashResponses[keyof EmptyTrashResponses];
+
+export type ListTrashData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/trash';
+};
+
+export type ListTrashErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListTrashError = ListTrashErrors[keyof ListTrashErrors];
+
+export type ListTrashResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrashRead;
+};
+
+export type ListTrashResponse = ListTrashResponses[keyof ListTrashResponses];
+
+export type RestoreFromTrashData = {
+    body?: never;
+    path: {
+        /**
+         * Kind
+         */
+        kind: 'life_area' | 'project' | 'routine' | 'task_template' | 'event' | 'metric' | 'routine_step' | 'task';
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'restore_with_parent' | 'restore_to_inbox';
+    };
+    url: '/api/trash/{kind}/{item_id}/restore';
+};
+
+export type RestoreFromTrashErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RestoreFromTrashError = RestoreFromTrashErrors[keyof RestoreFromTrashErrors];
+
+export type RestoreFromTrashResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrashChange;
+};
+
+export type RestoreFromTrashResponse = RestoreFromTrashResponses[keyof RestoreFromTrashResponses];
+
+export type DeleteForeverData = {
+    body?: never;
+    path: {
+        /**
+         * Kind
+         */
+        kind: 'life_area' | 'project' | 'routine' | 'task_template' | 'event' | 'metric' | 'routine_step' | 'task';
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/trash/{kind}/{item_id}';
+};
+
+export type DeleteForeverErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteForeverError = DeleteForeverErrors[keyof DeleteForeverErrors];
+
+export type DeleteForeverResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteForeverResponse = DeleteForeverResponses[keyof DeleteForeverResponses];
 
 export type UndoBatchData = {
     body?: never;

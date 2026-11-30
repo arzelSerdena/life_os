@@ -98,7 +98,8 @@ export function ProjectBoard({
   canAdd,
 }: {
   project: ProjectRead;
-  area: LifeAreaRead;
+  /** None for a standalone project. */
+  area: LifeAreaRead | null;
   today: string;
   canAdd: boolean;
 }) {
@@ -165,7 +166,7 @@ export function ProjectBoard({
   if (!tasksQuery.data) return null;
 
   const all = tasksQuery.data.filter((task) => !isPendingDelete(pending, "task", task.id));
-  const base: TaskSpot = { lifeAreaId: area.id, projectId: project.id };
+  const base: TaskSpot = { lifeAreaId: area?.id ?? null, projectId: project.id };
   if (group === "next7") {
     if (daysQuery.isError) {
       return (
@@ -183,7 +184,7 @@ export function ProjectBoard({
           days: daysQuery.data.days,
           projects: [],
           today,
-          lifeAreas: [area],
+          lifeAreas: area ? [area] : [],
         }}
         tasksQueryKey={listTasksQueryKey({ query })}
         sections={project.sections}
@@ -336,7 +337,7 @@ export function ProjectBoard({
     if (last) showToast(dropMessage(task, change, sections), last, batches);
   };
 
-  const colorOf = () => area.color;
+  const colorOf = () => area?.color ?? null;
   const card = (task: TaskRead, containerProps?: React.ComponentPropsWithRef<"li">) => (
     <TaskCard
       key={task.id}
@@ -517,7 +518,7 @@ export function ProjectBoard({
         <ConfirmDialog
           title={`Delete “${deletingSection.title}”?`}
           action="Delete section"
-          tone="delete"
+          tone="purge"
           groups={[]}
           choice={
             deletingSection.count > 0 ? (

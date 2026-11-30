@@ -54,6 +54,11 @@ async function fakeApi(request: Request): Promise<Response> {
       ? json({ detail: "Life area not found." }, 404)
       : json(emptyAreaPage(areas[index]));
   }
+  if (request.method === "GET" && action === "delete-preview") {
+    // An empty area: it simply goes to the Trash.
+    const none = { projects: 0, tasks: 0, events: 0, templates: 0, routine_steps: 0 };
+    return json({ ...none, metrics: 0, metrics_trashed_on_unlink: 0, total: 0 });
+  }
   if (request.method === "GET" && action === "archive") {
     // An empty area: nothing is archived with it.
     return json({ groups: [] });
@@ -94,7 +99,7 @@ async function fakeApi(request: Request): Promise<Response> {
     return json({ detail: deleteError }, 409);
   }
   areas.splice(index, 1);
-  return new Response(null, { status: 204 });
+  return json({ batch_id: "batch" });
 }
 
 function writes(): RecordedRequest[] {
@@ -251,7 +256,7 @@ test("deletes an area after confirmation", async () => {
 
 test("explains why a delete was refused and keeps the area", async () => {
   areas = [lifeArea({ archived_at: "2026-11-10T01:00:00Z" })];
-  deleteError = "Life area 1 still has items in it. Archive it instead.";
+  deleteError = "This life area isn't empty. Choose whether its contents go to the Trash.";
   const user = userEvent.setup();
   renderApp("/areas/archived");
 

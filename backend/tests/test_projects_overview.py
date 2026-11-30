@@ -73,8 +73,8 @@ def test_totals_count_one_off_project_tasks_in_the_period_and_the_one_before(
         task(project, "No due", status="done"),
         # Done in Q3.
         task(project, "Q3", status="done", completed_at=noon(date(2026, 9, 10))),
-        # Not counted: an archived task, an Inbox task and a recurring occurrence.
-        task(project, "Archived", status="done", archived_at=noon(TODAY)),
+        # Not counted: a task in the Trash, an Inbox task and a recurring occurrence.
+        task(project, "Archived", status="done", deleted_at=noon(TODAY)),
         Task(title="Inbox", status="done", completed_at=noon(TODAY)),
         task(
             project,
@@ -157,7 +157,7 @@ def test_projects_list_active_ones_and_those_finished_in_the_period(
     )
     old_project(session, career, "Old", status="done", completed_at=noon(date(2026, 8, 1)))
     old_project(session, career, "Dropped", status="cancelled", cancelled_at=noon(TODAY))
-    old_project(session, career, "Hidden", archived_at=noon(TODAY))
+    old_project(session, career, "Hidden", deleted_at=noon(TODAY))
     old_project(session, home, "Room makeover")
     gone = make_life_area(session, "Gone", archived_at=noon(TODAY))
     old_project(session, gone, "In an archived area")

@@ -42,7 +42,8 @@ type NewProjectModalProps = {
   onCreated?: (project: ProjectRead) => void;
 };
 
-/** The New project pop-up: name, life area, start (today), due and notes. */
+/** The New project pop-up: name, life area (or none, for a standalone project), start
+ * (today), due and notes. A sub-project takes its parent's life area. */
 export function NewProjectModal({
   lifeAreas,
   lifeAreaId,
@@ -70,14 +71,14 @@ export function NewProjectModal({
   const create = useMutation(createProjectMutation());
 
   // Create stays disabled until the required fields are filled, and says what's missing.
-  const missing = !title.trim() ? "Enter a name" : !chosenArea ? "Choose a life area" : null;
+  const missing = !title.trim() ? "Enter a name" : null;
 
   const onSubmit = handleSubmit((values) => {
-    if (values.lifeAreaId === null) return;
     create.mutate(
       {
         body: {
-          life_area_id: values.lifeAreaId,
+          // A sub-project takes its parent's life area.
+          ...(parentProjectId ? {} : { life_area_id: values.lifeAreaId }),
           parent_project_id: parentProjectId ?? null,
           title: values.title,
           start_date: values.startDate || null,
@@ -136,45 +137,64 @@ export function NewProjectModal({
                   )}
                 />
 
-                <Controller
-                  control={control}
-                  name="lifeAreaId"
-                  render={({ field }) => (
-                    <fieldset className="flex flex-col">
-                      <legend className={`${FIELD_LABEL} mb-1.5`}>Life area</legend>
-                      <div className="flex flex-wrap gap-1.5">
-                        {lifeAreas.map((area) => {
-                          const isSelected = field.value === area.id;
-                          return (
-                            <label
-                              key={area.id}
-                              data-area={areaDataAttribute(area.color)}
-                              className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--focus-ring) ${
-                                isSelected
-                                  ? "border-(--area-solid) bg-(--area-tint-active) text-(--area-ink)"
-                                  : "border-(--border-default) text-(--text-primary) hover:bg-(--bg-hover)"
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={field.name}
-                                value={area.id}
-                                checked={isSelected}
-                                onChange={() => field.onChange(area.id)}
-                                className="sr-only"
-                              />
-                              <span
-                                aria-hidden
-                                className="size-2 shrink-0 rounded-[2px] bg-(--area-solid)"
-                              />
-                              {area.title}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  )}
-                />
+                {!parentProjectId && (
+                  <Controller
+                    control={control}
+                    name="lifeAreaId"
+                    render={({ field }) => (
+                      <fieldset className="flex flex-col">
+                        <legend className={`${FIELD_LABEL} mb-1.5`}>Life area</legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          <label
+                            className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--focus-ring) ${
+                              field.value === null
+                                ? "border-brand-600 bg-(--accent-subtle) text-(--text-primary)"
+                                : "border-(--border-default) text-(--text-primary) hover:bg-(--bg-hover)"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name={field.name}
+                              value=""
+                              checked={field.value === null}
+                              onChange={() => field.onChange(null)}
+                              className="sr-only"
+                            />
+                            No area
+                          </label>
+                          {lifeAreas.map((area) => {
+                            const isSelected = field.value === area.id;
+                            return (
+                              <label
+                                key={area.id}
+                                data-area={areaDataAttribute(area.color)}
+                                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--focus-ring) ${
+                                  isSelected
+                                    ? "border-(--area-solid) bg-(--area-tint-active) text-(--area-ink)"
+                                    : "border-(--border-default) text-(--text-primary) hover:bg-(--bg-hover)"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={field.name}
+                                  value={area.id}
+                                  checked={isSelected}
+                                  onChange={() => field.onChange(area.id)}
+                                  className="sr-only"
+                                />
+                                <span
+                                  aria-hidden
+                                  className="size-2 shrink-0 rounded-[2px] bg-(--area-solid)"
+                                />
+                                {area.title}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    )}
+                  />
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <DateField control={control} name="startDate" label="Start" />

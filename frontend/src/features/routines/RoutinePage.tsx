@@ -22,6 +22,7 @@ import type { Period } from "../../period";
 import { usePeriodStore } from "../../stores/periodStore";
 import { NotesEditor } from "../detail-panel/NotesEditor";
 import { areaDataAttribute } from "../life-areas/palette";
+import { isOpenProject } from "../projects/status";
 import { DayCard } from "./DayCard";
 import { EditableStepLabel } from "./EditableStepLabel";
 import { NewStepModal } from "./NewStepModal";
@@ -178,9 +179,7 @@ function RoutineView({
             projectId: lastStep?.project_id ?? null,
           }}
           lifeAreas={areas.filter((area) => area.archived_at === null)}
-          projects={projects.filter(
-            (project) => project.status === "active" && project.archived_at === null,
-          )}
+          projects={projects.filter((project) => isOpenProject(project))}
           onClose={() => setIsAddingStep(false)}
         />
       )}

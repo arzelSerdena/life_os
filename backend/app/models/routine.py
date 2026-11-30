@@ -4,11 +4,11 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin, new_id
+from app.models.base import Base, BaseMixin, SoftDeleteMixin, new_id
 from app.models.ownership import project_owner_keys
 
 
-class Routine(BaseMixin, Base):
+class Routine(SoftDeleteMixin, BaseMixin, Base):
     """A set of steps due on the days its schedule says. Has no owner of its own."""
 
     __tablename__ = "routines"
@@ -56,8 +56,8 @@ class RoutineSchedule(BaseMixin, Base):
     starts_on: Mapped[date] = mapped_column(Date)
 
 
-class RoutineStep(BaseMixin, Base):
-    """One action in a routine, owned by a life area or a project.
+class RoutineStep(SoftDeleteMixin, BaseMixin, Base):
+    """One action in a routine, owned by a life area, a project, or nobody.
 
     Due from starts_on, so a step added later has no missed days before it existed.
     """
@@ -66,14 +66,14 @@ class RoutineStep(BaseMixin, Base):
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
         CheckConstraint("notes IS NULL OR length(notes) <= 50000", name="notes_length"),
-        *project_owner_keys(),
+        *project_owner_keys("routine_steps"),
         Index("idx_routine_steps_routine", "routine_id"),
         Index("idx_routine_steps_life_area", "life_area_id"),
         Index("idx_routine_steps_project", "project_id", "life_area_id"),
     )
 
     routine_id: Mapped[UUID] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
-    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
     project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)

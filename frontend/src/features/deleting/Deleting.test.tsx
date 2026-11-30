@@ -110,6 +110,8 @@ function json(body: unknown, status = 200): Response {
 }
 
 const writes = () => requests.filter((r) => r.method !== "GET");
+/** The query string of the last DELETE: a container's `mode`. */
+let lastDeleteQuery = "";
 
 beforeEach(() => {
   requests = [];
@@ -121,6 +123,10 @@ beforeEach(() => {
       const body =
         request.method === "GET" ? undefined : await request.json().catch(() => undefined);
       requests.push({ method: request.method, path: url.pathname, body });
+      if (request.method === "DELETE") lastDeleteQuery = url.search;
+      if (request.method === "DELETE" && /^\/api\/(projects|life-areas)\//.test(url.pathname)) {
+        return json({ batch_id: "b1" });
+      }
       if (request.method !== "GET") return new Response(null, { status: 204 });
       switch (url.pathname) {
         case "/api/archive":
@@ -145,6 +151,17 @@ beforeEach(() => {
           });
         case "/api/projects/7":
           return json(project);
+        case "/api/projects/7/delete-preview":
+          return json({
+            projects: 0,
+            tasks: 2,
+            events: 1,
+            templates: 0,
+            routine_steps: 0,
+            metrics: 0,
+            metrics_trashed_on_unlink: 0,
+            total: 3,
+          });
         case "/api/tasks/2":
           return json(currentTask);
         case "/api/routine-steps/1/delete-preview":
@@ -231,7 +248,7 @@ test("deleting a metric asks first and lists what goes with it", async () => {
   const deleted = await within(dialog).findByRole("region", { name: "Deleted" });
   expect(deleted).toHaveTextContent("Entries9");
   expect(deleted).toHaveTextContent("Targets1");
-  expect(dialog).toHaveTextContent("Can’t be undone");
+  expect(dialog).toHaveTextContent("You can restore it from the Trash for 30 days");
   expect(writes()).toEqual([]);
   await user.click(within(dialog).getByRole("button", { name: "Delete metric" }));
 
@@ -239,7 +256,7 @@ test("deleting a metric asks first and lists what goes with it", async () => {
     expect(screen.queryByRole("complementary", { name: "Details" })).not.toBeInTheDocument(),
   );
   expect(writes()).toEqual([{ method: "DELETE", path: "/api/metrics/9", body: undefined }]);
-  const toast = screen.getByText("Deleted “Networking chats” · Can’t be undone");
+  const toast = screen.getByText("Deleted “Networking chats” · In the Trash for 30 days");
   expect(
     within(toast.closest("[role=status]") as HTMLElement).queryByRole("button", { name: "Undo" }),
   ).not.toBeInTheDocument();
@@ -284,13 +301,26 @@ test("a repeating event asks which events to delete", async () => {
   );
 });
 
-test("a project with items can't be deleted", async () => {
+test("a project with items asks whether its contents go to the Trash too", async () => {
   const panel = await openPanel({ kind: "project", id: "7" });
   await within(panel).findByRole("textbox", { name: "Title" });
-  const { item } = await chooseFromMenu(panel, /^Delete project/);
+  const { user, item } = await chooseFromMenu(panel, /^Delete project/);
+  await user.click(item);
 
-  expect(item).toHaveAttribute("aria-disabled", "true");
-  expect(item).toHaveTextContent("Only empty projects can be deleted. Archive it instead.");
+  const dialog = await screen.findByRole("alertdialog");
+  const everything = await within(dialog).findByRole("radio", {
+    name: /Move everything to the Trash/,
+  });
+  expect(everything).toBeChecked();
+  expect(dialog).toHaveTextContent("2 tasks · 1 event");
+  await user.click(within(dialog).getByRole("radio", { name: /Keep its contents/ }));
+  await user.click(within(dialog).getByRole("button", { name: "Delete project" }));
+
+  await waitFor(() =>
+    expect(writes()).toEqual([{ method: "DELETE", path: "/api/projects/7", body: undefined }]),
+  );
+  expect(lastDeleteQuery).toBe("?mode=unlink");
+  expect(await screen.findByText("Moved “Resume & portfolio” to the Trash")).toBeInTheDocument();
 });
 
 test("a recurring occurrence can only be cancelled", async () => {

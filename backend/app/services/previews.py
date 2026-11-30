@@ -32,12 +32,15 @@ from app.schemas.preview import (
     PreviewRow,
     RoutineDeletePreview,
 )
-from app.services.cascades import ARCHIVE, CANCEL, Plan
+from app.services.cascades import ARCHIVE, CANCEL, HIDE, Plan
 from app.services.routines import metrics_using
 
 GROUP_ORDER: list[GroupEffect] = ["cancelled", "ends_from_today", "archived", "deleted", "kept"]
 EFFECT_GROUPS: dict[str, GroupEffect] = {
     ARCHIVE: "archived",
+    # Projects and tasks have no archive: they are hidden with their area, which the user
+    # sees as archived.
+    HIDE: "archived",
     CANCEL: "cancelled",
     "end_series": "ends_from_today",
 }

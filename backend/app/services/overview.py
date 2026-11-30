@@ -28,6 +28,7 @@ from app.services.life_areas import list_life_areas
 from app.services.metric_entries import Entry, entries_of
 from app.services.projects import progress_of
 from app.services.routines import due_days
+from app.services.visibility import in_live_area
 
 PERIODS = ("week", "month", "quarter", "year")
 
@@ -145,7 +146,7 @@ class RoutinesArea:
 @dataclass(frozen=True)
 class Win:
     kind: str  # project_finished, target_periods_met or target_reached
-    life_area_id: UUID
+    life_area_id: UUID | None
     title: str
     day: date
     project_id: UUID | None = None
@@ -205,7 +206,7 @@ def _effort(
     rows = session.execute(
         select(Task.life_area_id, Task.completed_at).where(
             Task.status == "done",
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             Task.life_area_id.in_(area_ids),
             Task.completed_at >= first,
             Task.completed_at < last,
@@ -425,7 +426,7 @@ def _projects(session: Session, area_ids: list[UUID], today: date) -> list[Proje
         select(Project).where(
             Project.life_area_id.in_(area_ids),
             Project.status == "active",
-            Project.archived_at.is_(None),
+            in_live_area(Project.life_area_id),
         )
     ).all()
     results: list[ProjectsArea] = []
@@ -558,7 +559,7 @@ def _wins(
         select(Project).where(
             Project.life_area_id.in_(area_ids),
             Project.status == "done",
-            Project.archived_at.is_(None),
+            in_live_area(Project.life_area_id),
         )
     ).all()
     for project in finished:

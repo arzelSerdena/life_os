@@ -125,7 +125,7 @@ export function BlocksOverviewPage() {
         <ConfirmDialog
           title={deleting.title}
           action={deleting.action}
-          tone="delete"
+          tone="purge"
           groups={[]}
           onConfirm={deleting.run}
           onClose={() => setDeleting(null)}

@@ -3,17 +3,22 @@
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint
 
 
-def project_owner_keys(*, with_section: bool = False) -> tuple[ForeignKeyConstraint, ...]:
+def project_owner_keys(
+    table: str, *, with_section: bool = False
+) -> tuple[ForeignKeyConstraint, ...]:
     """Keep the item in its project's life area, and its section inside its project.
 
     ON UPDATE CASCADE means moving a project to another life area moves its items too.
     """
     keys = [
+        # A plain key too: the composite one isn't checked while life_area_id is NULL,
+        # which it is for the items of a standalone project.
+        ForeignKeyConstraint(["project_id"], ["projects.id"], name=f"fk_{table}_project_exists"),
         ForeignKeyConstraint(
             ["project_id", "life_area_id"],
             ["projects.id", "projects.life_area_id"],
             onupdate="CASCADE",
-        )
+        ),
     ]
     if with_section:
         keys.append(
@@ -28,13 +33,11 @@ def project_owner_keys(*, with_section: bool = False) -> tuple[ForeignKeyConstra
 def optional_owner_checks() -> tuple[CheckConstraint, ...]:
     """For items that may sit in the Inbox with no owner at all.
 
-    SQLite skips a composite foreign key while any of its columns is NULL, so a project
-    link must come with a life area or the key above would never be checked.
+    A standalone project has no life area, so its items have a project and no life area.
+    The plain key on project_id still checks the project exists, and the service copies the
+    project's life area onto its items.
     """
     return (
-        CheckConstraint(
-            "project_id IS NULL OR life_area_id IS NOT NULL", name="project_needs_area"
-        ),
         CheckConstraint(
             "section_id IS NULL OR project_id IS NOT NULL", name="section_needs_project"
         ),

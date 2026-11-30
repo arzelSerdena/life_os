@@ -154,7 +154,7 @@ function TodayRing({ page }: { page: RoutinePageRead }) {
   const mine = (due.data ?? []).filter(
     (item) => item.routine_id === page.routine.id && item.status !== "skipped",
   );
-  const colorOf = (id: string) => lifeAreas.data?.find((a) => a.id === id)?.color ?? null;
+  const colorOf = (id: string | null) => lifeAreas.data?.find((a) => a.id === id)?.color ?? null;
   return (
     <ProgressRing
       done={mine.filter((item) => item.status === "done").length}

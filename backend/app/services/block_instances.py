@@ -34,6 +34,7 @@ from app.services import blocks, tasks
 from app.services.block_membership import empty_item, membership
 from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
 from app.services.task_rules import next_position
+from app.services.visibility import in_live_area
 
 DEFAULT_TITLES = {"task_slot": "Task", "event_slot": "Event"}
 _MINUTES_IN_DAY = 24 * 60
@@ -154,7 +155,7 @@ def eligible(session: Session, day: date) -> Eligible:
         select(Task)
         .where(
             Task.status == "todo",
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             (Task.placement_date.is_(None)) | (Task.placement_date == day),
         )
         .order_by(Task.placement_date.is_(None), Task.sort_order, Task.id)
@@ -390,7 +391,7 @@ def _context(
         select(Task).where(
             Task.template_id.in_(task_template_ids),
             Task.occurrence_date.between(first, last),
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
         )
     ).all()
     stored = [item for instance in instances.values() for item in instance.items]
@@ -398,7 +399,7 @@ def _context(
     by_id = {
         task.id: task
         for task in session.scalars(
-            select(Task).where(Task.id.in_(task_ids), Task.archived_at.is_(None))
+            select(Task).where(Task.id.in_(task_ids), in_live_area(Task.life_area_id))
         )
     }
     occurrences = list_occurrences(session, first, last, OccurrenceFilters())
@@ -719,7 +720,7 @@ def _release(
 
 def _attachable_task(session: Session, task_id: UUID, day: date) -> Task:
     task = session.get(Task, task_id)
-    if task is None or task.archived_at is not None:
+    if task is None:
         raise UnprocessableError(f"Task {task_id} not found")
     if task.status != "todo":
         raise UnprocessableError(f'"{task.title}" isn\'t open.')

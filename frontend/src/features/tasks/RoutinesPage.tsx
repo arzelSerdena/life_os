@@ -29,7 +29,7 @@ export function RoutinesPage() {
   const { data, error: tasksError } = useTasksContext();
   const history = useQuery(getRoutinesHistoryOptions());
   const error = tasksError ?? history.error;
-  const colorOf = (lifeAreaId: string) =>
+  const colorOf = (lifeAreaId: string | null) =>
     data?.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const panelOpen = useDetailPanel((state) => state.target !== null);
 
@@ -75,7 +75,7 @@ function RoutineColumnView({
 }: {
   column: RoutineColumn;
   today: string;
-  colorOf: (lifeAreaId: string) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
 }) {
   const { routine } = column;
   const headingId = `routine-${routine.id}`;

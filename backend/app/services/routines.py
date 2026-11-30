@@ -29,6 +29,7 @@ from app.schemas.routine import (
     RoutineUpdate,
     ScheduleChange,
 )
+from app.services import trash
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
 
@@ -288,9 +289,8 @@ def create_routine(session: Session, data: RoutineCreate) -> Routine:
             life_area_id=new_step.life_area_id,
             project_id=new_step.project_id,
             section_id=None,
-            allow_inbox=False,
+            allow_inbox=True,
         )
-        assert owner.life_area_id is not None
         steps.append(
             RoutineStep(
                 title=new_step.title,
@@ -413,14 +413,11 @@ def unarchive_routine(session: Session, routine_id: UUID) -> tuple[Routine, str 
 
 
 def delete_routine(session: Session, routine_id: UUID) -> None:
-    """Delete the routine with its schedules, pauses, steps and logs. This can't be undone.
-
-    Refused while one of its steps feeds a metric.
-    """
+    """Move the routine to the Trash with its steps. Refused while one of its steps feeds
+    a metric."""
     routine = get_routine(session, routine_id)
     _ensure_no_metrics(session, [step.id for step in routine.steps])
-    session.delete(routine)
-    session.commit()
+    trash.trash_item(session, routine, routine.steps)
 
 
 # ---------- Steps ----------
@@ -440,9 +437,8 @@ def create_step(session: Session, routine_id: UUID, data: RoutineStepCreate) -> 
         life_area_id=data.life_area_id,
         project_id=data.project_id,
         section_id=None,
-        allow_inbox=False,
+        allow_inbox=True,
     )
-    assert owner.life_area_id is not None
     step = RoutineStep(
         title=data.title,
         notes=data.notes,
@@ -474,9 +470,8 @@ def move_step(
         life_area_id=data.life_area_id,
         project_id=data.project_id,
         section_id=None,
-        allow_inbox=False,
+        allow_inbox=True,
     )
-    assert owner.life_area_id is not None
     history = ChangeRecorder(session)
     history.set(step, "life_area_id", owner.life_area_id)
     history.set(step, "project_id", owner.project_id)
@@ -517,11 +512,10 @@ def unarchive_step(session: Session, step_id: UUID) -> tuple[RoutineStep, str | 
 
 
 def delete_step(session: Session, step_id: UUID) -> None:
-    """Delete the step with its logs and pauses. Refused while it feeds a metric."""
+    """Move the step to the Trash. Refused while it feeds a metric."""
     step = get_step(session, step_id)
     _ensure_no_metrics(session, [step.id])
-    session.delete(step)
-    session.commit()
+    trash.trash_item(session, step)
 
 
 def set_log(session: Session, step_id: UUID, day: date, status: str) -> tuple[StepDay, str | None]:

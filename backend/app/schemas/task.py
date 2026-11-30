@@ -8,6 +8,8 @@ from app.schemas.common import Notes, Title, UtcDatetime
 
 Priority = Literal["high", "medium", "low", "none"]
 TaskStatus = Literal["todo", "done", "cancelled"]
+SubtaskStatus = Literal["todo", "done"]
+EstimateMinutes = Annotated[int, Field(ge=1, le=1440)]
 
 
 def _reject_null(value: object) -> object:
@@ -22,9 +24,8 @@ class SubtaskRead(BaseModel):
     id: UUID
     task_id: UUID
     title: str
-    status: TaskStatus
+    status: SubtaskStatus
     completed_at: UtcDatetime | None
-    cancelled_at: UtcDatetime | None
     sort_order: int
     created_at: UtcDatetime
     updated_at: UtcDatetime
@@ -42,7 +43,7 @@ class SubtaskUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Title | None = None
-    status: TaskStatus | None = None
+    status: SubtaskStatus | None = None
     sort_order: Annotated[int, Field(ge=0)] | None = None
 
     _no_nulls = field_validator("title", "status", "sort_order", mode="before")(_reject_null)
@@ -83,8 +84,8 @@ class TaskRead(BaseModel):
     due_time: time | None
     completed_at: UtcDatetime | None
     cancelled_at: UtcDatetime | None
-    archived_at: UtcDatetime | None
     sort_order: int
+    estimate_minutes: int | None
     rollover_count: int
     created_at: UtcDatetime
     updated_at: UtcDatetime
@@ -108,6 +109,7 @@ class TaskCreate(BaseModel):
     scheduled_end_time: time | None = None
     due_date: date | None = None
     due_time: time | None = None
+    estimate_minutes: EstimateMinutes | None = None
     life_area_id: UUID | None = None
     project_id: UUID | None = None
     section_id: UUID | None = None
@@ -143,6 +145,7 @@ class TaskUpdate(BaseModel):
     scheduled_end_time: time | None = None
     due_date: date | None = None
     due_time: time | None = None
+    estimate_minutes: EstimateMinutes | None = None
     sort_order: Annotated[int, Field(ge=0)] | None = None
 
     _no_nulls = field_validator("title", "priority", "sort_order", mode="before")(_reject_null)

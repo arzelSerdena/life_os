@@ -25,7 +25,7 @@ class EventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     title: str
     notes: str | None
@@ -119,7 +119,7 @@ class OccurrenceRead(BaseModel):
 
     event_id: UUID
     occurrence_date: date
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     title: str
     notes: str | None

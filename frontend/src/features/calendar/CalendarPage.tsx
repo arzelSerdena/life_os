@@ -29,6 +29,7 @@ import { useNewTask } from "../../stores/newTaskStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { blockTarget } from "../blocks/blockDay";
 import { monthName, shortDate } from "../life-areas/overview/format";
+import { isOpenProject } from "../projects/status";
 import { usePageSpot } from "../tasks/newTaskShortcut";
 import type { RoutineDay } from "../tasks/next7";
 import { dayName } from "../tasks/useFileTask";
@@ -169,9 +170,7 @@ export function CalendarPage() {
   const rescheduleProject = useMutation(rescheduleProjectMutation());
 
   const areas = (lifeAreas.data ?? []).filter((area) => area.archived_at === null);
-  const activeProjects = (projects.data ?? []).filter(
-    (project) => project.status === "active" && project.archived_at === null,
-  );
+  const activeProjects = (projects.data ?? []).filter((project) => isOpenProject(project));
   const loadedDays = (days.data?.days ?? []).map((day) => ({
     ...day,
     tasks: day.tasks.filter((task) => !isPendingDelete(pending, "task", task.id)),

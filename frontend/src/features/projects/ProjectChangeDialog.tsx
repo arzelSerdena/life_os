@@ -1,18 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { previewProjectChangeOptions } from "../../client/@tanstack/react-query.gen";
-import { archiveProject, cancelProject, completeProject } from "../../client/sdk.gen";
+import { cancelProject, completeProject } from "../../client/sdk.gen";
 import type { ProjectRead } from "../../client/types.gen";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { ConfirmDialog } from "../confirming/ConfirmDialog";
 import { cancelledTasks } from "../confirming/previewText";
 import { plural } from "../life-areas/overview/format";
 
-export type ProjectChange = "complete" | "cancel" | "archive";
+export type ProjectChange = "complete" | "cancel";
 
 const CHANGES = {
   complete: { verb: "Complete", done: "Completed", request: completeProject },
   cancel: { verb: "Cancel", done: "Cancelled", request: cancelProject },
-  archive: { verb: "Archive", done: "Archived", request: archiveProject },
 } as const;
 
 type ProjectChangeDialogProps = {
@@ -22,7 +21,7 @@ type ProjectChangeDialogProps = {
 };
 
 /**
- * Confirms completing, cancelling or archiving a project, listing what it does to the
+ * Confirms completing or cancelling a project, listing what it does to the
  * project's items; with nothing to list it applies at once. The change is one batch,
  * which the toast's Undo restores.
  */
@@ -37,7 +36,7 @@ export function ProjectChangeDialog({ project, change, onClose }: ProjectChangeD
     <ConfirmDialog
       title={`${verb} “${project.title}”?`}
       action={`${verb} project`}
-      tone={change === "archive" ? "archive" : "undo"}
+      tone="undo"
       groups={groups}
       previewError={preview.error}
       appliesAtOnceWhenEmpty

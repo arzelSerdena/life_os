@@ -48,6 +48,7 @@ import { LifeAreaFormModal } from "../life-areas/LifeAreaFormModal";
 import { shortDate } from "../life-areas/overview/format";
 import { nextFreePalette } from "../life-areas/palette";
 import { WEEKDAY_NAMES, weekdayIndex } from "../pickers/dates";
+import { isOpenProject } from "../projects/status";
 import { NewRoutineModal } from "../routines/NewRoutineModal";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import { usePageSpot } from "../tasks/newTaskShortcut";
@@ -487,9 +488,7 @@ function FirstRun({
   const openNewTask = useNewTask((state) => state.open);
   const navigate = useNavigate();
   const activeAreas = areas.filter((area) => area.archived_at === null);
-  const activeProjects = projects.filter(
-    (project) => project.status === "active" && project.archived_at === null,
-  );
+  const activeProjects = projects.filter((project) => isOpenProject(project));
   const { setup } = home;
   return (
     <Scroll

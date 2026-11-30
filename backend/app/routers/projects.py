@@ -33,7 +33,8 @@ from app.schemas.projects_overview import (
     ProjectTotalsRead,
     StalledProjectRead,
 )
-from app.services import area_page, cascades, previews
+from app.schemas.trash import DeleteContents, DeleteMode, TrashChange
+from app.services import area_page, cascades, previews, trash
 from app.services import projects as service
 from app.services import projects_overview as overview_service
 
@@ -56,7 +57,6 @@ def _read(session: SessionDep, project: Project) -> ProjectRead:
         status=project.status,  # type: ignore[arg-type]
         completed_at=project.completed_at,
         cancelled_at=project.cancelled_at,
-        archived_at=project.archived_at,
         sort_order=project.sort_order,
         metrics_enabled=project.metrics_enabled,
         created_at=project.created_at,
@@ -171,19 +171,26 @@ def reschedule_project(
 
 @router.post("/projects/{project_id}/move", responses={**NOT_FOUND, **CONFLICT})
 def move_project(session: SessionDep, project_id: UUID, data: ProjectMove) -> ProjectChange:
-    """Move the project, and everything in it, to another life area. Undoable."""
+    """Move the project, and everything in it, to another life area or none. Undoable."""
     project, batch_id = service.move_project(session, project_id, data)
     return ProjectChange(project=_read(session, project), batch_id=batch_id)
 
 
-@router.delete(
-    "/projects/{project_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={**NOT_FOUND, **CONFLICT},
-)
-def delete_project(session: SessionDep, project_id: UUID) -> None:
-    """Delete an empty project and its sections. Refused while anything belongs to it."""
-    service.delete_project(session, project_id)
+@router.get("/projects/{project_id}/delete-preview", responses=NOT_FOUND)
+def preview_project_delete(session: SessionDep, project_id: UUID) -> DeleteContents:
+    """What the project holds, sub-projects' items included, for the delete dialog."""
+    counts = trash.count_contents(session, service.get_project(session, project_id))
+    return DeleteContents(**vars(counts), total=counts.total)
+
+
+@router.delete("/projects/{project_id}", responses={**NOT_FOUND, **CONFLICT})
+def delete_project(
+    session: SessionDep, project_id: UUID, mode: DeleteMode | None = None
+) -> TrashChange:
+    """Move the project and its sections to the Trash. With contents, `mode=cascade` sends
+    them too and `mode=unlink` keeps them (sub-projects move up, items fall back to the
+    life area or the Inbox); without a mode the API answers 409. Undoable."""
+    return TrashChange(batch_id=service.delete_project(session, project_id, mode).batch_id)
 
 
 @router.post(
@@ -258,9 +265,9 @@ def get_project_page(
 
 @router.get("/projects/{project_id}/preview", responses=NOT_FOUND)
 def preview_project_change(
-    session: SessionDep, project_id: UUID, action: Literal["complete", "cancel", "archive"]
+    session: SessionDep, project_id: UUID, action: Literal["complete", "cancel"]
 ) -> ConfirmPreview:
-    """What completing, cancelling or archiving the project would do to its items."""
+    """What completing or cancelling the project would do to its items."""
     plan = cascades.plan_project(session, project_id, action)
     return ConfirmPreview(groups=previews.cascade(session, plan))
 
@@ -282,18 +289,12 @@ def cancel_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     return _change(session, cascades.finish_project(session, project_id, "cancelled"))
 
 
+@router.post("/projects/{project_id}/hold", responses={**NOT_FOUND, **CONFLICT})
+def hold_project(session: SessionDep, project_id: UUID) -> ProjectChange:
+    """Put an active project on hold. Its items stay as they are. Undoable."""
+    return _change(session, cascades.hold_project(session, project_id))
+
+
 @router.post("/projects/{project_id}/reopen", responses={**NOT_FOUND, **CONFLICT})
 def reopen_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     return _change(session, cascades.reopen_project(session, project_id))
-
-
-@router.post("/projects/{project_id}/archive", responses=NOT_FOUND)
-def archive_project(session: SessionDep, project_id: UUID) -> ProjectChange:
-    """Archive the project and everything in it."""
-    return _change(session, cascades.archive_project(session, project_id))
-
-
-@router.post("/projects/{project_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_project(session: SessionDep, project_id: UUID) -> ProjectChange:
-    """Restore the project and the items its last archive took with it."""
-    return _change(session, cascades.restore_project(session, project_id))

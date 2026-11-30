@@ -49,7 +49,8 @@ export function NewMetricModal({
   stepId: fedBy,
   onClose,
 }: {
-  lifeArea: LifeAreaRead;
+  /** None only for a standalone project's metric. */
+  lifeArea: LifeAreaRead | null;
   /** Opened on a project page: the project owns the metric. */
   project?: { id: string; title: string };
   /** Opened from a routine step's "Feeds metric": counts that step's days. */
@@ -135,7 +136,8 @@ export function NewMetricModal({
     event.preventDefault();
     if (missing || busy) return;
     setError(null);
-    const owner = { life_area_id: lifeArea.id, ...(project && { project_id: project.id }) };
+    // A project's metric takes the project's life area.
+    const owner = project ? { project_id: project.id } : { life_area_id: lifeArea?.id };
     const body: MetricCreate = fromStep
       ? {
           title: title.trim(),
@@ -209,7 +211,7 @@ export function NewMetricModal({
                     <span className={FIELD_LABEL}>Owner</span>
                     <span className={`${FIELD} flex items-center`}>
                       <span
-                        data-area={areaDataAttribute(lifeArea.color)}
+                        data-area={areaDataAttribute(lifeArea?.color ?? null)}
                         className="flex h-5 items-center gap-1 rounded-full bg-(--area-tint-active) px-2 type-tag font-medium text-(--area-text)"
                       >
                         {project ? (
@@ -221,7 +223,7 @@ export function NewMetricModal({
                         ) : (
                           <span aria-hidden className="size-1.5 rounded-full bg-(--area-solid)" />
                         )}
-                        {project?.title ?? lifeArea.title}
+                        {project?.title ?? lifeArea?.title}
                       </span>
                     </span>
                   </div>
