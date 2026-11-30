@@ -1,4 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { useLayoutTier } from "../../layout";
 import {
   clampPanelWidth,
   PANEL_DEFAULT_WIDTH,
@@ -19,6 +20,7 @@ export function DetailPanel() {
   const target = useDetailPanel((state) => state.target);
   const close = useDetailPanel((state) => state.close);
   const width = useDetailPanel((state) => state.width);
+  const mobile = useLayoutTier() === "mobile";
   const panel = useRef<HTMLElement>(null);
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const isOpen = target !== null;
@@ -52,12 +54,14 @@ export function DetailPanel() {
     <aside
       ref={panel}
       aria-label="Details"
-      style={{ width }}
-      className="animate-detail-panel-in fixed top-2 right-2 bottom-2 z-30 flex flex-col rounded-(--radius-12) border border-(--border-default) bg-(--bg-surface) shadow-(--effect-overlay) min-[1600px]:relative min-[1600px]:top-auto min-[1600px]:right-auto min-[1600px]:bottom-auto min-[1600px]:my-2 min-[1600px]:mr-2 min-[1600px]:h-[calc(100vh-16px)] min-[1600px]:shrink-0 min-[1600px]:shadow-none"
+      style={mobile ? undefined : { width }}
+      className={mobile ? MOBILE_SHEET : DOCKED_PANEL}
     >
-      <ResizeHandle />
+      {!mobile && <ResizeHandle />}
       <ToolbarSlot.Provider value={toolbar}>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius-12)">
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden ${mobile ? "" : "rounded-(--radius-12)"}`}
+        >
           <EntityPanel key={key} target={target} />
         </div>
       </ToolbarSlot.Provider>
@@ -65,6 +69,14 @@ export function DetailPanel() {
     </aside>
   );
 }
+
+/** Mobile: the panel is a full-screen sheet over the page. */
+const MOBILE_SHEET =
+  "fixed inset-0 z-50 flex flex-col bg-(--bg-surface) motion-safe:animate-[sheet-in_180ms_cubic-bezier(0.16,1,0.3,1)]";
+
+/** Wider windows: a floating card on the right, docked beside the page from 1600 px. */
+const DOCKED_PANEL =
+  "animate-detail-panel-in fixed top-2 right-2 bottom-2 z-30 flex flex-col rounded-(--radius-12) border border-(--border-default) bg-(--bg-surface) shadow-(--effect-overlay) min-[1600px]:relative min-[1600px]:top-auto min-[1600px]:right-auto min-[1600px]:bottom-auto min-[1600px]:my-2 min-[1600px]:mr-2 min-[1600px]:h-[calc(100vh-16px)] min-[1600px]:shrink-0 min-[1600px]:shadow-none";
 
 /** Drag the left edge to resize (360–560 px); double-click resets it. */
 function ResizeHandle() {

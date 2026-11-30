@@ -29,6 +29,7 @@ import {
   updateProjectMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { ProjectPageRead, ProjectRead, TaskRead } from "../../client/types.gen";
+import { Badge } from "../../components/Badge";
 import { PeriodSwitch } from "../../components/PeriodSwitch";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
@@ -144,9 +145,7 @@ export function ProjectPage() {
               strokeWidth={2}
             />
             <h1 className="truncate type-page-title text-(--page-title)">{project.title}</h1>
-            <span className={`${CHIP} shrink-0 bg-(--bg-hover) text-(--text-secondary)`}>
-              {STATUS[project.status]}
-            </span>
+            <Badge className="shrink-0">{STATUS[project.status]}</Badge>
             <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-(--border-default)" />
             <SegmentSwitch
               label="Page view"

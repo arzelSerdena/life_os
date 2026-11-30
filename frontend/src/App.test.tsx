@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "./stores/sidebarStore";
@@ -77,20 +77,43 @@ test("the hide button hides the sidebar", async () => {
   expect(screen.queryByRole("complementary", { name: "Main" })).not.toBeInTheDocument();
 });
 
-test("in a narrow window the sidebar is shown and docked, not floating", async () => {
+/** Pretends the window is `width` px wide for the shell's media queries. */
+function stubWidth(width: number) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("max-width"),
+    matches: Number(query.match(/max-width: (\d+)px/)?.[1] ?? 0) >= width,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
+}
+
+test("on a laptop-width window the sidebar is a drawer opened from the strip", async () => {
+  stubWidth(1024);
   const user = userEvent.setup();
   renderApp("/areas");
 
-  const sidebar = await screen.findByRole("complementary", { name: "Main" });
-  expect(sidebar).not.toHaveClass("absolute");
-  expect(screen.getByRole("separator", { name: "Resize sidebar" })).toBeInTheDocument();
+  await screen.findByRole("navigation", { name: "Shortcuts" });
+  expect(screen.queryByRole("complementary", { name: "Main" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Open sidebar (Ctrl B)" }));
+  const drawer = screen.getByRole("complementary", { name: "Main" });
+  expect(drawer).toHaveClass("fixed");
+  expect(screen.queryByRole("separator", { name: "Resize sidebar" })).not.toBeInTheDocument();
 
-  // A choice in the sidebar keeps it open.
-  await user.click(screen.getByRole("link", { name: "Archive" }));
+  // Opening a page closes the drawer.
+  await user.click(within(drawer).getByRole("link", { name: "Archive" }));
+  await screen.findByRole("heading", { name: "Finished & archived" });
+  expect(screen.queryByRole("complementary", { name: "Main" })).not.toBeInTheDocument();
+});
+
+test("on a phone-width window there is a top bar and a bottom nav", async () => {
+  stubWidth(390);
+  const user = userEvent.setup();
+  renderApp("/home");
+
+  const bottom = await screen.findByRole("navigation", { name: "Bottom navigation" });
+  for (const name of ["Home", "Inbox", "Today", "Calendar"]) {
+    expect(within(bottom).getByRole("link", { name })).toBeInTheDocument();
+  }
+  expect(within(bottom).getByRole("button", { name: "New task" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Open sidebar" }));
   expect(screen.getByRole("complementary", { name: "Main" })).toBeInTheDocument();
 });

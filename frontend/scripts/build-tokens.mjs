@@ -193,6 +193,9 @@ const DARK_AREA_STEPS = {
   done: "800",
   "tint-past": "950",
 };
+// Dark mode tints mix the palette's 400 step into the surface instead of using a dark step,
+// so areas stay calm: 10–14% backgrounds, 25–30% borders (Stage 2 colour rules).
+const DARK_AREA_MIX = { "tint-active": 12, "tint-past": 8, border: 28 };
 const DARK_NONE_ROLES = [
   ["solid", "var(--color-neutral-400)"],
   ["button-bg", "var(--color-neutral-700)"],
@@ -214,6 +217,16 @@ push("}");
 for (const hue of palettes) {
   push(`[data-theme="dark"] [data-area="${hue}"] {`);
   for (const [role, step] of roles) {
+    const mix = DARK_AREA_MIX[role];
+    if (mix !== undefined) {
+      push(
+        decl(
+          `--area-${role}`,
+          `color-mix(in oklab, var(--color-area-${hue}-400) ${mix}%, transparent)`,
+        ),
+      );
+      continue;
+    }
     const darkStep = DARK_AREA_STEPS[role] ?? step;
     push(decl(`--area-${role}`, `var(--color-area-${hue}-${darkStep})`));
   }

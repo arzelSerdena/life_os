@@ -45,9 +45,18 @@
   - Fixed regressions from the shell work: the Tasks and Plan layouts get their flex-column `<main>` back (headers and boards had laid out side by side), and the Calendar filters and Settings sections use a new `PageSidebar` with their own hide state instead of sharing the main sidebar's.
   - Tests: unit tests for module gating, legacy redirects, breadcrumbs, the List view and the error boundary (`360/360`); e2e specs moved to the new sidebar and `/projects/:id`.
 
+- **Slice 2A.2 (Responsive shell & design system)** on `feat/responsive-design-system`:
+  - `src/layout.ts` (`useLayoutTier`: wide ≥ 1280, laptop 768–1279, mobile < 768). `AppLayout` drops its fixed `min-w-[1280px]`; on a laptop the sidebar is an overlay drawer opened from a 48 px strip (`ShellBars.tsx`), on a phone there's a top bar and a bottom nav with `+` New task. The drawer (`stores/shellStore.ts`) closes on navigation, when the detail panel opens and on wide windows; Ctrl B toggles it below wide.
+  - The detail panel is a full-screen sheet on a phone. Home reflows 3 → 2 → 1 columns (dragging stays on wide). Boards snap one column at a time on a phone. The Calendar opens with its filters and right panel folded below wide, and on one day on a phone.
+  - Tokens: 15 area palettes (new: sky, olive, pine, violet, sand, generated in OKLCH on the existing ramps' lightness and chroma profile), a 10 px radius, and dark-mode area tints as `color-mix` of the 400 step (12% / 8% / 28% border) in `scripts/build-tokens.mjs`.
+  - `index.css`: 110 ms colour-only hover transitions, 98% press, drawer/sheet keyframes, a `prefers-reduced-motion` guard, `app-focus-ring` and `app-numeric` utilities, tabular numbers on `time` and timers.
+  - Shared primitives `EmptyState`, `Skeleton`/`SkeletonRows`, `PropertyRow`, `Badge` (used by the project List view and status pill).
+  - Fixed: sidebar area dots and project folders used a non-existent `--area-accent` token and showed no colour; now `--area-solid`.
+  - Style guide "Current rules" updated. Tests: `layout.test.ts`, drawer and phone-shell tests in `App.test.tsx`, Playwright `responsive.spec.ts` at 1440, 1024 and 390 px (no sideways scroll, 44 px tabs, full-width sheet).
+
 **Next**
 
-- Slice `2A.2` (`feat/responsive-design-system`): 3-tier responsive shell, 15-colour area palette, motion and focus polish, shared primitives.
+- Slice `2A.3` (`feat/detail-panel-and-menus`): resizable 420 px slide-over with 2-column property grid, borderless Notes with flush-on-switch and safe Markdown, 3-group menus with submenus, standardized modals with date presets.
 - Settings still uses a sections panel; 2A.4 turns it into one centred column.
 - After Slice `3.3` merges (Stop Gate), review and finalize **Stage 5** (Evern favicon package, OpenGraph card, tagline/voice), **Stage 6** (onboarding seed, legal pages, Free vs. Pro & Lemon Squeezy), and **Stage 7** (production deploy & Sentry).
 

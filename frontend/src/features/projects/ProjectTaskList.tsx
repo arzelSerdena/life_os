@@ -1,14 +1,16 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarDays, Flag } from "lucide-react";
+import { CalendarDays, Flag, ListChecks } from "lucide-react";
 import {
   completeTaskMutation,
   listTasksOptions,
   reopenTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
+import { EmptyState } from "../../components/EmptyState";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
+import { SkeletonRows } from "../../components/Skeleton";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { PanelLink } from "../detail-panel/PanelLink";
@@ -66,14 +68,20 @@ export function ProjectTaskList({
       </div>
     );
   }
-  if (!tasks.data) return null;
+  if (!tasks.data) {
+    return (
+      <div className="max-w-3xl px-(--page-gutter) pt-4">
+        <SkeletonRows label="Loading tasks" />
+      </div>
+    );
+  }
   const visible = tasks.data.filter((task) => !isPendingDelete(pending, "task", task.id));
   const groups = listGroups(project, visible);
 
   return (
     <Scroll className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
       {groups.length === 0 ? (
-        <p className="type-body text-(--text-tertiary)">No tasks in this project yet.</p>
+        <EmptyState icon={ListChecks} title="No tasks in this project yet." />
       ) : (
         <div data-area={areaDataAttribute(area.color)} className="flex max-w-3xl flex-col gap-5">
           {groups.map((group) => (

@@ -190,9 +190,65 @@
   --color-area-slate-800: #3c4754;
   --color-area-slate-900: #343d47;
   --color-area-slate-950: #21272f;
+  --color-area-sky-50: #f1f9fc;
+  --color-area-sky-100: #dcf2fa;
+  --color-area-sky-200: #b9e4f4;
+  --color-area-sky-300: #88cfe8;
+  --color-area-sky-400: #4ab4d5;
+  --color-area-sky-500: #079abe;
+  --color-area-sky-600: #01809e;
+  --color-area-sky-700: #05677f;
+  --color-area-sky-800: #02556a;
+  --color-area-sky-900: #00485a;
+  --color-area-sky-950: #012935;
+  --color-area-olive-50: #f7f8f2;
+  --color-area-olive-100: #ecf0df;
+  --color-area-olive-200: #d9e1c0;
+  --color-area-olive-300: #beca95;
+  --color-area-olive-400: #9fae66;
+  --color-area-olive-500: #869442;
+  --color-area-olive-600: #6e7b2a;
+  --color-area-olive-700: #58631f;
+  --color-area-olive-800: #48511d;
+  --color-area-olive-900: #3d451c;
+  --color-area-olive-950: #23270d;
+  --color-area-pine-50: #f2faf6;
+  --color-area-pine-100: #dff4eb;
+  --color-area-pine-200: #bfe7d6;
+  --color-area-pine-300: #92d3ba;
+  --color-area-pine-400: #5dba99;
+  --color-area-pine-500: #2ea17e;
+  --color-area-pine-600: #008766;
+  --color-area-pine-700: #036d52;
+  --color-area-pine-800: #0b5a44;
+  --color-area-pine-900: #134b3a;
+  --color-area-pine-950: #072c20;
+  --color-area-violet-50: #f8f6fd;
+  --color-area-violet-100: #f0ebfc;
+  --color-area-violet-200: #e1d6f7;
+  --color-area-violet-300: #cab9ed;
+  --color-area-violet-400: #af96dc;
+  --color-area-violet-500: #967ac7;
+  --color-area-violet-600: #7d62ab;
+  --color-area-violet-700: #654f8b;
+  --color-area-violet-800: #534171;
+  --color-area-violet-900: #46385e;
+  --color-area-violet-950: #281f38;
+  --color-area-sand-50: #f9f7f5;
+  --color-area-sand-100: #f2ede8;
+  --color-area-sand-200: #e4dad0;
+  --color-area-sand-300: #cfc0b0;
+  --color-area-sand-400: #b5a18c;
+  --color-area-sand-500: #9c8770;
+  --color-area-sand-600: #836f59;
+  --color-area-sand-700: #6a5947;
+  --color-area-sand-800: #57493b;
+  --color-area-sand-900: #493e33;
+  --color-area-sand-950: #2a231c;
   --radius-4: 4px;
   --radius-6: 6px;
   --radius-8: 8px;
+  --radius-10: 10px;
   --radius-12: 12px;
   --radius-20: 20px;
   --radius-full: 999px; /* Pill / fully rounded */
@@ -538,6 +594,56 @@
   --area-done: var(--color-area-slate-200);
   --area-tint-past: var(--color-area-slate-50);
 }
+[data-area="sky"] {
+  --area-solid: var(--color-area-sky-500);
+  --area-button-bg: var(--color-area-sky-700);
+  --area-tint-active: var(--color-area-sky-100);
+  --area-text: var(--color-area-sky-900);
+  --area-ink: var(--color-area-sky-950);
+  --area-border: var(--color-area-sky-300);
+  --area-done: var(--color-area-sky-200);
+  --area-tint-past: var(--color-area-sky-50);
+}
+[data-area="olive"] {
+  --area-solid: var(--color-area-olive-500);
+  --area-button-bg: var(--color-area-olive-700);
+  --area-tint-active: var(--color-area-olive-100);
+  --area-text: var(--color-area-olive-900);
+  --area-ink: var(--color-area-olive-950);
+  --area-border: var(--color-area-olive-300);
+  --area-done: var(--color-area-olive-200);
+  --area-tint-past: var(--color-area-olive-50);
+}
+[data-area="pine"] {
+  --area-solid: var(--color-area-pine-500);
+  --area-button-bg: var(--color-area-pine-700);
+  --area-tint-active: var(--color-area-pine-100);
+  --area-text: var(--color-area-pine-900);
+  --area-ink: var(--color-area-pine-950);
+  --area-border: var(--color-area-pine-300);
+  --area-done: var(--color-area-pine-200);
+  --area-tint-past: var(--color-area-pine-50);
+}
+[data-area="violet"] {
+  --area-solid: var(--color-area-violet-500);
+  --area-button-bg: var(--color-area-violet-700);
+  --area-tint-active: var(--color-area-violet-100);
+  --area-text: var(--color-area-violet-900);
+  --area-ink: var(--color-area-violet-950);
+  --area-border: var(--color-area-violet-300);
+  --area-done: var(--color-area-violet-200);
+  --area-tint-past: var(--color-area-violet-50);
+}
+[data-area="sand"] {
+  --area-solid: var(--color-area-sand-500);
+  --area-button-bg: var(--color-area-sand-700);
+  --area-tint-active: var(--color-area-sand-100);
+  --area-text: var(--color-area-sand-900);
+  --area-ink: var(--color-area-sand-950);
+  --area-border: var(--color-area-sand-300);
+  --area-done: var(--color-area-sand-200);
+  --area-tint-past: var(--color-area-sand-50);
+}
 
 /* ── Dark mode life area roles (STYLE_GUIDE.md) ───────────────────────────── */
 [data-theme="dark"], [data-theme="dark"] [data-area="none"] {
@@ -553,102 +659,152 @@
 [data-theme="dark"] [data-area="blue"] {
   --area-solid: var(--color-area-blue-400);
   --area-button-bg: var(--color-area-blue-700);
-  --area-tint-active: var(--color-area-blue-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-blue-400) 12%, transparent);
   --area-text: var(--color-area-blue-300);
   --area-ink: var(--color-area-blue-100);
-  --area-border: var(--color-area-blue-700);
+  --area-border: color-mix(in oklab, var(--color-area-blue-400) 28%, transparent);
   --area-done: var(--color-area-blue-800);
-  --area-tint-past: var(--color-area-blue-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-blue-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="teal"] {
   --area-solid: var(--color-area-teal-400);
   --area-button-bg: var(--color-area-teal-700);
-  --area-tint-active: var(--color-area-teal-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-teal-400) 12%, transparent);
   --area-text: var(--color-area-teal-300);
   --area-ink: var(--color-area-teal-100);
-  --area-border: var(--color-area-teal-700);
+  --area-border: color-mix(in oklab, var(--color-area-teal-400) 28%, transparent);
   --area-done: var(--color-area-teal-800);
-  --area-tint-past: var(--color-area-teal-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-teal-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="rose"] {
   --area-solid: var(--color-area-rose-400);
   --area-button-bg: var(--color-area-rose-700);
-  --area-tint-active: var(--color-area-rose-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-rose-400) 12%, transparent);
   --area-text: var(--color-area-rose-300);
   --area-ink: var(--color-area-rose-100);
-  --area-border: var(--color-area-rose-700);
+  --area-border: color-mix(in oklab, var(--color-area-rose-400) 28%, transparent);
   --area-done: var(--color-area-rose-800);
-  --area-tint-past: var(--color-area-rose-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-rose-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="plum"] {
   --area-solid: var(--color-area-plum-400);
   --area-button-bg: var(--color-area-plum-700);
-  --area-tint-active: var(--color-area-plum-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-plum-400) 12%, transparent);
   --area-text: var(--color-area-plum-300);
   --area-ink: var(--color-area-plum-100);
-  --area-border: var(--color-area-plum-700);
+  --area-border: color-mix(in oklab, var(--color-area-plum-400) 28%, transparent);
   --area-done: var(--color-area-plum-800);
-  --area-tint-past: var(--color-area-plum-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-plum-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="ochre"] {
   --area-solid: var(--color-area-ochre-400);
   --area-button-bg: var(--color-area-ochre-700);
-  --area-tint-active: var(--color-area-ochre-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-ochre-400) 12%, transparent);
   --area-text: var(--color-area-ochre-300);
   --area-ink: var(--color-area-ochre-100);
-  --area-border: var(--color-area-ochre-700);
+  --area-border: color-mix(in oklab, var(--color-area-ochre-400) 28%, transparent);
   --area-done: var(--color-area-ochre-800);
-  --area-tint-past: var(--color-area-ochre-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-ochre-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="terracotta"] {
   --area-solid: var(--color-area-terracotta-400);
   --area-button-bg: var(--color-area-terracotta-700);
-  --area-tint-active: var(--color-area-terracotta-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-terracotta-400) 12%, transparent);
   --area-text: var(--color-area-terracotta-300);
   --area-ink: var(--color-area-terracotta-100);
-  --area-border: var(--color-area-terracotta-700);
+  --area-border: color-mix(in oklab, var(--color-area-terracotta-400) 28%, transparent);
   --area-done: var(--color-area-terracotta-800);
-  --area-tint-past: var(--color-area-terracotta-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-terracotta-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="indigo"] {
   --area-solid: var(--color-area-indigo-400);
   --area-button-bg: var(--color-area-indigo-700);
-  --area-tint-active: var(--color-area-indigo-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-indigo-400) 12%, transparent);
   --area-text: var(--color-area-indigo-300);
   --area-ink: var(--color-area-indigo-100);
-  --area-border: var(--color-area-indigo-700);
+  --area-border: color-mix(in oklab, var(--color-area-indigo-400) 28%, transparent);
   --area-done: var(--color-area-indigo-800);
-  --area-tint-past: var(--color-area-indigo-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-indigo-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="sage"] {
   --area-solid: var(--color-area-sage-400);
   --area-button-bg: var(--color-area-sage-700);
-  --area-tint-active: var(--color-area-sage-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-sage-400) 12%, transparent);
   --area-text: var(--color-area-sage-300);
   --area-ink: var(--color-area-sage-100);
-  --area-border: var(--color-area-sage-700);
+  --area-border: color-mix(in oklab, var(--color-area-sage-400) 28%, transparent);
   --area-done: var(--color-area-sage-800);
-  --area-tint-past: var(--color-area-sage-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-sage-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="amber"] {
   --area-solid: var(--color-area-amber-400);
   --area-button-bg: var(--color-area-amber-700);
-  --area-tint-active: var(--color-area-amber-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-amber-400) 12%, transparent);
   --area-text: var(--color-area-amber-300);
   --area-ink: var(--color-area-amber-100);
-  --area-border: var(--color-area-amber-700);
+  --area-border: color-mix(in oklab, var(--color-area-amber-400) 28%, transparent);
   --area-done: var(--color-area-amber-800);
-  --area-tint-past: var(--color-area-amber-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-amber-400) 8%, transparent);
 }
 [data-theme="dark"] [data-area="slate"] {
   --area-solid: var(--color-area-slate-400);
   --area-button-bg: var(--color-area-slate-700);
-  --area-tint-active: var(--color-area-slate-950);
+  --area-tint-active: color-mix(in oklab, var(--color-area-slate-400) 12%, transparent);
   --area-text: var(--color-area-slate-300);
   --area-ink: var(--color-area-slate-100);
-  --area-border: var(--color-area-slate-700);
+  --area-border: color-mix(in oklab, var(--color-area-slate-400) 28%, transparent);
   --area-done: var(--color-area-slate-800);
-  --area-tint-past: var(--color-area-slate-950);
+  --area-tint-past: color-mix(in oklab, var(--color-area-slate-400) 8%, transparent);
+}
+[data-theme="dark"] [data-area="sky"] {
+  --area-solid: var(--color-area-sky-400);
+  --area-button-bg: var(--color-area-sky-700);
+  --area-tint-active: color-mix(in oklab, var(--color-area-sky-400) 12%, transparent);
+  --area-text: var(--color-area-sky-300);
+  --area-ink: var(--color-area-sky-100);
+  --area-border: color-mix(in oklab, var(--color-area-sky-400) 28%, transparent);
+  --area-done: var(--color-area-sky-800);
+  --area-tint-past: color-mix(in oklab, var(--color-area-sky-400) 8%, transparent);
+}
+[data-theme="dark"] [data-area="olive"] {
+  --area-solid: var(--color-area-olive-400);
+  --area-button-bg: var(--color-area-olive-700);
+  --area-tint-active: color-mix(in oklab, var(--color-area-olive-400) 12%, transparent);
+  --area-text: var(--color-area-olive-300);
+  --area-ink: var(--color-area-olive-100);
+  --area-border: color-mix(in oklab, var(--color-area-olive-400) 28%, transparent);
+  --area-done: var(--color-area-olive-800);
+  --area-tint-past: color-mix(in oklab, var(--color-area-olive-400) 8%, transparent);
+}
+[data-theme="dark"] [data-area="pine"] {
+  --area-solid: var(--color-area-pine-400);
+  --area-button-bg: var(--color-area-pine-700);
+  --area-tint-active: color-mix(in oklab, var(--color-area-pine-400) 12%, transparent);
+  --area-text: var(--color-area-pine-300);
+  --area-ink: var(--color-area-pine-100);
+  --area-border: color-mix(in oklab, var(--color-area-pine-400) 28%, transparent);
+  --area-done: var(--color-area-pine-800);
+  --area-tint-past: color-mix(in oklab, var(--color-area-pine-400) 8%, transparent);
+}
+[data-theme="dark"] [data-area="violet"] {
+  --area-solid: var(--color-area-violet-400);
+  --area-button-bg: var(--color-area-violet-700);
+  --area-tint-active: color-mix(in oklab, var(--color-area-violet-400) 12%, transparent);
+  --area-text: var(--color-area-violet-300);
+  --area-ink: var(--color-area-violet-100);
+  --area-border: color-mix(in oklab, var(--color-area-violet-400) 28%, transparent);
+  --area-done: var(--color-area-violet-800);
+  --area-tint-past: color-mix(in oklab, var(--color-area-violet-400) 8%, transparent);
+}
+[data-theme="dark"] [data-area="sand"] {
+  --area-solid: var(--color-area-sand-400);
+  --area-button-bg: var(--color-area-sand-700);
+  --area-tint-active: color-mix(in oklab, var(--color-area-sand-400) 12%, transparent);
+  --area-text: var(--color-area-sand-300);
+  --area-ink: var(--color-area-sand-100);
+  --area-border: color-mix(in oklab, var(--color-area-sand-400) 28%, transparent);
+  --area-done: var(--color-area-sand-800);
+  --area-tint-past: color-mix(in oklab, var(--color-area-sand-400) 8%, transparent);
 }
 
 /* Re-declared so they pick up the nearest data-area, not the :root value. */

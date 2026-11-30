@@ -3,6 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { type ItemTarget, itemMenuProps } from "../features/item-menu/target";
 import { isEditable, isModKey, isOverlayOpen } from "../keyboard";
+import { currentTier } from "../layout";
+import { useShell } from "../stores/shellStore";
 import {
   SIDEBAR_COLLAPSE_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
@@ -30,6 +32,12 @@ export function useSidebarShortcut(): void {
         return;
       }
       event.preventDefault();
+      // Narrow windows open and close the drawer; wide ones dock or hide the sidebar.
+      if (currentTier() !== "wide") {
+        const shell = useShell.getState();
+        shell.setDrawerOpen(!shell.drawerOpen);
+        return;
+      }
       const state = useSidebarStore.getState();
       state.setCollapsed(!state.collapsed);
     };
@@ -40,6 +48,8 @@ export function useSidebarShortcut(): void {
 
 type SidebarProps = {
   label: string;
+  /** Laptop and mobile: an overlay drawer, opened from the shell, instead of a docked column. */
+  drawer?: boolean;
   children: ReactNode;
 };
 
@@ -47,10 +57,36 @@ type SidebarProps = {
  * A group's sidebar beside the rail, docked at every window width. It can be hidden and
  * resized by dragging its right border (double-click resets it).
  */
-export function Sidebar({ label, children }: SidebarProps) {
+export function Sidebar({ label, drawer = false, children }: SidebarProps) {
   const { collapsed, width, setCollapsed, setWidth } = useSidebarStore();
   const asideRef = useRef<HTMLElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const drawerOpen = useShell((state) => state.drawerOpen);
+  const setDrawerOpen = useShell((state) => state.setDrawerOpen);
+
+  if (drawer) {
+    if (!drawerOpen) return null;
+    return (
+      <>
+        <div
+          aria-hidden
+          onClick={() => setDrawerOpen(false)}
+          className="fixed inset-0 z-40 bg-black/30 motion-safe:animate-[fade-in_150ms_ease-out]"
+        />
+        <aside
+          aria-label={label}
+          className="fixed top-0 bottom-0 left-0 z-50 flex w-[min(85vw,280px)] flex-col border-r border-(--border-default) bg-(--bg-surface) px-(--sidebar-gutter-x) py-(--sidebar-gutter-y) shadow-(--effect-overlay) motion-safe:animate-[drawer-in_180ms_cubic-bezier(0.16,1,0.3,1)]"
+        >
+          {children}
+          <div className="absolute right-3 bottom-(--sidebar-gutter-y)">
+            <IconButton label="Close sidebar" onPress={() => setDrawerOpen(false)}>
+              <PanelLeftClose />
+            </IconButton>
+          </div>
+        </aside>
+      </>
+    );
+  }
 
   if (collapsed) return null;
 
