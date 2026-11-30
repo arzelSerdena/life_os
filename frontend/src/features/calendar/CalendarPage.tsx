@@ -1,7 +1,7 @@
 import { Button } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   editEventOccurrenceMutation,
   getDaysOptions,
@@ -19,6 +19,7 @@ import {
 import type { DaysRead, EventChange, ProjectRead } from "../../client/types.gen";
 import { AnchoredPopover } from "../../components/AnchoredPopover";
 import { QueryError } from "../../components/QueryError";
+import { useLayoutTier } from "../../layout";
 import { today as localToday } from "../../period";
 import { useCalendarStore } from "../../stores/calendarStore";
 import { useChangeToast } from "../../stores/changeToastStore";
@@ -109,6 +110,19 @@ export function CalendarPage() {
     filters,
     setFilters,
   } = useCalendarStore();
+  const tier = useLayoutTier();
+  // Smaller windows open with the side panels folded; a phone opens on one day.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the page opens
+  useEffect(() => {
+    const store = useCalendarStore.getState();
+    if (tier === "wide") return;
+    store.setPanel(null);
+    store.setFiltersHidden(true);
+    if (tier === "mobile") {
+      store.setView("days");
+      store.setDayCount(1);
+    }
+  }, []);
   const showToast = useChangeToast((state) => state.show);
   const openPanel = useDetailPanel((state) => state.open);
   const openNewTask = useNewTask((state) => state.open);

@@ -274,7 +274,7 @@ export function Next7Board({
       <Scroll
         direction="horizontal"
         fade={!panelOpen}
-        className="@container min-h-0 flex-1 px-(--page-gutter) pt-4"
+        className="board-scroll @container min-h-0 flex-1 px-(--page-gutter) pt-4"
       >
         <div className="flex h-full min-w-min gap-4">
           {columns.map((column) => {
@@ -401,7 +401,7 @@ function DayColumnView({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-h-0 min-w-[260px] flex-[0_0_calc((100cqw_-_64px)/5)] flex-col"
+      className="board-column flex min-h-0 min-w-[260px] flex-[0_0_calc((100cqw_-_64px)/5)] flex-col"
     >
       <header className="shrink-0 px-0.5">
         <div className="flex h-7 items-center gap-2">

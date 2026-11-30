@@ -379,7 +379,7 @@ export function ProjectBoard({
         <Scroll
           direction="horizontal"
           fade={!panelOpen}
-          className="@container min-h-0 flex-1 px-(--page-gutter) pt-4"
+          className="board-scroll @container min-h-0 flex-1 px-(--page-gutter) pt-4"
         >
           <div className="flex h-full min-w-min gap-4">
             <SortableContext
@@ -606,7 +606,7 @@ function BoardColumn({
       ref={setSortableRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-labelledby={headingId}
-      className={`flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col ${
+      className={`board-column flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col ${
         isDragging ? "z-10 opacity-60" : ""
       }`}
     >

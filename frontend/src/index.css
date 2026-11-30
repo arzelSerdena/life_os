@@ -57,3 +57,109 @@
     animation: none;
   }
 }
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ── Interaction baseline (Stage 2: hover, press, focus, motion) ───────────────── */
+
+/* The one focus ring: 2 px in the focus colour, outside the element. */
+@utility app-focus-ring {
+  outline: none;
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+/* Counts, dates, times and timers line up digit for digit. */
+@utility app-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  /* Hover tints change colour only (no border or size shift), in 100–120 ms. */
+  button,
+  a,
+  [role="button"],
+  [role="menuitem"],
+  [role="option"] {
+    transition-property: background-color, color, box-shadow, opacity, transform;
+    transition-duration: 110ms;
+    transition-timing-function: ease-out;
+  }
+
+  /* A light press on buttons and chips. */
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.98);
+  }
+
+  time,
+  [role="timer"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation */
+    animation-duration: 1ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation */
+    transition-duration: 1ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every animation */
+    scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: none;
+  }
+}
+
+/* Mobile: a 16 px page gutter. */
+[data-tier="mobile"] {
+  --page-gutter: var(--space-16);
+}
+
+/* Mobile boards: one column at a time, snapping as you swipe. */
+[data-tier="mobile"] .board-scroll {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--page-gutter);
+}
+
+[data-tier="mobile"] .board-scroll .board-column {
+  flex: 0 0 85cqw;
+  scroll-snap-align: start;
+}

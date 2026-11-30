@@ -16,6 +16,11 @@ export const AREA_PALETTES = [
   { key: "sage", name: "Sage", swatch: "var(--color-area-sage-500)" },
   { key: "amber", name: "Amber", swatch: "var(--color-area-amber-500)" },
   { key: "slate", name: "Slate", swatch: "var(--color-area-slate-500)" },
+  { key: "sky", name: "Sky", swatch: "var(--color-area-sky-500)" },
+  { key: "olive", name: "Olive", swatch: "var(--color-area-olive-500)" },
+  { key: "pine", name: "Pine", swatch: "var(--color-area-pine-500)" },
+  { key: "violet", name: "Violet", swatch: "var(--color-area-violet-500)" },
+  { key: "sand", name: "Sand", swatch: "var(--color-area-sand-500)" },
 ] as const;
 
 export type AreaPaletteKey = (typeof AREA_PALETTES)[number]["key"];

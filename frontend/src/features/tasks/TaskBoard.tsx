@@ -258,7 +258,7 @@ export function Board({
       <Scroll
         direction="horizontal"
         fade={!panelOpen}
-        className="@container min-h-0 flex-1 px-(--page-gutter) pt-4"
+        className="board-scroll @container min-h-0 flex-1 px-(--page-gutter) pt-4"
       >
         <div className="flex h-full min-w-min gap-4">
           {columns.map((column) => (
@@ -328,7 +328,7 @@ function BoardColumn({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col"
+      className="board-column flex min-h-0 min-w-[200px] flex-[0_0_calc((100cqw_-_68px)/5.25)] flex-col"
     >
       <header className="flex h-7 shrink-0 items-center gap-2">
         <MarkerSquare marker={column.marker} size="column" />

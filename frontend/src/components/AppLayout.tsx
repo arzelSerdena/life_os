@@ -1,6 +1,6 @@
 import { PanelLeftOpen } from "lucide-react";
-import { lazy, Suspense } from "react";
-import { Outlet } from "react-router";
+import { lazy, Suspense, useEffect } from "react";
+import { Outlet, useLocation } from "react-router";
 import { BlockRunnerHost } from "../features/blocks/BlockRunnerBar";
 import { CommandPaletteHost } from "../features/commands/CommandPalette";
 import { useCommandShortcuts } from "../features/commands/commandShortcuts";
@@ -10,10 +10,13 @@ import { NewEventHost } from "../features/events/NewEventModal";
 import { ItemMenuHost } from "../features/item-menu/ItemMenuHost";
 import { NewTaskHost } from "../features/tasks/NewTaskModal";
 import { useNewTaskShortcut } from "../features/tasks/newTaskShortcut";
+import { useLayoutTier } from "../layout";
 import { useDetailPanel } from "../stores/detailPanelStore";
+import { useShell } from "../stores/shellStore";
 import { IconButton } from "./IconButton";
 import { OfflineBanner } from "./OfflineBanner";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
+import { MobileBottomNav, MobileTopBar, ShellStrip } from "./ShellBars";
 import { useSidebarShortcut, useSidebarVisibility } from "./Sidebar";
 import { UnifiedSidebar } from "./UnifiedSidebar";
 
@@ -31,22 +34,41 @@ export function AppLayout() {
   useCommandShortcuts();
   const hasPanel = useDetailPanel((state) => state.target !== null);
   const sidebar = useSidebarVisibility();
+  const tier = useLayoutTier();
+  const { pathname } = useLocation();
+  const setDrawerOpen = useShell((state) => state.setDrawerOpen);
+
+  // The drawer closes when a page opens, when the detail panel opens, and on wide windows.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closes on each change of these
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname, hasPanel, tier, setDrawerOpen]);
+
+  const page = (
+    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <RouteErrorBoundary>
+        <Outlet />
+      </RouteErrorBoundary>
+    </div>
+  );
 
   return (
-    <div className="relative flex h-screen min-h-[720px] min-w-[1280px] bg-(--bg-canvas)">
-      <UnifiedSidebar />
-      {sidebar.isHidden && (
+    <div
+      data-tier={tier}
+      className={`relative flex h-dvh bg-(--bg-canvas) ${tier === "mobile" ? "flex-col" : ""}`}
+    >
+      <UnifiedSidebar drawer={tier !== "wide"} />
+      {tier === "laptop" && <ShellStrip />}
+      {tier === "mobile" && <MobileTopBar />}
+      {tier === "wide" && sidebar.isHidden && (
         <div className="fixed top-3 left-3 z-30">
           <IconButton label="Show sidebar (Ctrl B)" onPress={sidebar.show}>
             <PanelLeftOpen />
           </IconButton>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 overflow-hidden">
-        <RouteErrorBoundary>
-          <Outlet />
-        </RouteErrorBoundary>
-      </div>
+      {page}
+      {tier === "mobile" && <MobileBottomNav />}
       <Suspense fallback={null}>{hasPanel && <DetailPanel />}</Suspense>
       <BlockRunnerHost />
       <UndoToast />

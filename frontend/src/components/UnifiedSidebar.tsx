@@ -57,7 +57,7 @@ const NAV_ICON = "size-4 shrink-0 text-(--text-secondary)";
  * Projects tree, the optional modules that are on, and Archive and Settings at the foot.
  * One + New button captures anything.
  */
-export function UnifiedSidebar() {
+export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const openNewTask = useNewTask((state) => state.open);
@@ -155,7 +155,7 @@ export function UnifiedSidebar() {
 
   return (
     <>
-      <Sidebar label="Main">
+      <Sidebar label="Main" drawer={drawer}>
         {/* Brand + quick actions */}
         <div className="mb-3 flex items-center gap-1.5 px-1">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -436,7 +436,7 @@ function AreaLabel({ area }: { area: LifeAreaRead }) {
       data-area={areaDataAttribute(area.color)}
       className={`${SIDEBAR_ROW} text-(--sidebar-item-text)`}
     >
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-accent)" />
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-solid)" />
       <span className="truncate">{area.title}</span>
     </div>
   );
@@ -471,7 +471,7 @@ function AreaTreeRow({
           item={{ kind: "area", id: area.id }}
           className="min-w-0 flex-1"
         >
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-accent)" />
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-solid)" />
           <span className="truncate">{area.title}</span>
         </SidebarLink>
         {projects.length > 0 && (
@@ -545,7 +545,7 @@ function ProjectLink({
       className="min-w-0 flex-1"
     >
       {icon && (
-        <Folder aria-hidden className="size-3.5 shrink-0 text-(--area-accent)" strokeWidth={2} />
+        <Folder aria-hidden className="size-3.5 shrink-0 text-(--area-solid)" strokeWidth={2} />
       )}
       <span className="min-w-0 flex-1 truncate">{project.title}</span>
       {count > 0 && <span className="type-meta tabular-nums text-(--text-tertiary)">{count}</span>}

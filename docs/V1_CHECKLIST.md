@@ -54,7 +54,7 @@ This is the single active roadmap for getting Life OS ready to launch commercial
   - Keyboard-first list navigation (`↑`/`↓` or `J`/`K` row focus, `Space` to complete, `Enter` to open Detail Panel, single-key `P`/`D`/`M` triage).
   - Crisp DnD feedback: `5–6px` activation guard, slight lift (`scale(1.01)` + soft shadow + `0.95` opacity), `2px` brand insertion line for reorders, dashed brand outline for cross-column/calendar drops, shake + toast on forbidden drops.
   - Fast, purposeful timings (`120–150ms` popovers, `160–180ms` panels/modals with `cubic-bezier(0.16, 1, 0.3, 1)`), respecting `prefers-reduced-motion`.
-- [ ] **Responsive Layout (Desktop → Split-Screen → Mobile Web):**
+- [x] **Responsive Layout (Desktop → Split-Screen → Mobile Web):** *(Slice 2A.2; Tasks' List default on mobile lands with the List view in 2A.4)*
   - **Wide Desktop (`≥ 1280px`):** Full 240px Sidebar + Main Canvas + optional 420px Detail Panel.
   - **Laptop / Split-Screen (`768px – 1279px`):** Sidebar collapses to a drawer (or auto-collapses when Detail Panel opens); Detail Panel overlays cleanly; Home reflows 3 → 2 columns; Calendar's right panel defaults to collapsed.
   - **Mobile Web (`< 768px`):** Compact top bar + slide-over Sidebar drawer + bottom nav bar (`Home`, `Inbox`, `Today`, `Calendar`, `+` capture); full-screen Detail Panel sheet; 1-column Home; Tasks defaults to List (horizontal snap on Board); Calendar defaults to Day/Agenda view; touch-friendly `40–44px` tap targets.

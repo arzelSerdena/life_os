@@ -32,6 +32,7 @@ import type { HomeRead, LifeAreaRead, ProjectRead } from "../../client/types.gen
 import { PageHeader } from "../../components/PageHeader";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
+import { useLayoutTier } from "../../layout";
 import {
   type HomeCardId,
   type HomeColumnRatios,
@@ -138,6 +139,7 @@ function HomeGrid({
 }) {
   const columns = useHomeStore((state) => state.columns);
   const modules = useModules((state) => state.enabled);
+  const tier = useLayoutTier();
   const setColumns = useHomeStore((state) => state.setColumns);
   const columnRatios = useHomeStore((state) => state.columnRatios);
   const setColumnRatios = useHomeStore((state) => state.setColumnRatios);
@@ -270,6 +272,26 @@ function HomeGrid({
       setColumns(next);
     }
   };
+
+  // Narrower windows reflow the three columns into two (laptop) or one (mobile), in reading
+  // order; cards are arranged on a wide window, where they can be dragged.
+  if (tier !== "wide") {
+    const shown = columns.map((col) => col.filter(cardShown));
+    const reflowed = tier === "mobile" ? [shown.flat()] : [shown[0], [...shown[1], ...shown[2]]];
+    return (
+      <Scroll className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
+        <div className={`grid gap-4 ${tier === "mobile" ? "grid-cols-1" : "grid-cols-2"}`}>
+          {reflowed.map((col) => (
+            <div key={col.join("-")} className="flex min-w-0 flex-col gap-4">
+              {col.map((cardId) => (
+                <div key={cardId}>{renderCard(cardId)}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Scroll>
+    );
+  }
 
   return (
     <DndContext
