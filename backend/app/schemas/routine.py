@@ -32,7 +32,7 @@ class ScheduleRead(BaseModel):
 class RoutineStepRead(BaseModel):
     id: UUID
     routine_id: UUID
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     title: str
     notes: str | None
@@ -179,7 +179,7 @@ class RoutineStepDay(BaseModel):
     routine_start_time: time | None = None
     routine_end_time: time | None = None
     title: str
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     day: date
     status: DayStatus
@@ -248,7 +248,7 @@ class StepDayState(BaseModel):
 class StepHistoryRead(BaseModel):
     id: UUID
     title: str
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     # The first due day from today on (today when it is due); None while paused.
     next_due: date | None
@@ -349,7 +349,7 @@ class RoutinePageRead(BaseModel):
 class OverviewStepRead(BaseModel):
     id: UUID
     title: str
-    life_area_id: UUID
+    life_area_id: UUID | None
     project_id: UUID | None
     days: list[StepDayState]
 
@@ -381,7 +381,7 @@ class LongestRunRead(BaseModel):
 class OverviewStepRef(BaseModel):
     step_id: UUID
     title: str
-    life_area_id: UUID
+    life_area_id: UUID | None
     routine_id: UUID
     routine_title: str
 

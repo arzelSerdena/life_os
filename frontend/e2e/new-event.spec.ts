@@ -51,8 +51,8 @@ test("the Calendar's add menu creates a timed event on that day", async ({ page,
   await expect(modal.getByRole("button", { name: "Start date" })).toContainText(dayDate(tuesday));
   const title = unique("Coffee with Mia");
   await modal.getByRole("textbox", { name: "Name" }).fill(title);
-  // An event always has an owner.
-  await expect(create).toBeDisabled();
+  // The owner is optional; this one goes in an area.
+  await expect(create).toBeEnabled();
   await pickOwner(page, area.title);
   await expect(modal.getByRole("button", { name: "Owner" })).toContainText(area.title);
 

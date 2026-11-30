@@ -41,7 +41,6 @@ function project(fields: Partial<FinishedProjectRead> = {}): FinishedProjectRead
     life_area_id: "1",
     title: "Couch to 5K",
     status: "done",
-    archived_at: null,
     on: "2026-11-03",
     done: 18,
     total: 20,
@@ -127,10 +126,10 @@ describe("projects", () => {
     );
   });
 
-  it("groups by Done, Cancelled and Archived, leaving out empty groups and hidden areas", () => {
+  it("groups by Done and Cancelled, leaving out empty groups and hidden areas", () => {
     const projects = [
-      project({ id: "1", status: "active", archived_at: "2026-11-10T00:00:00Z" }),
-      project({ id: "2", status: "done", archived_at: "2026-11-09T00:00:00Z" }),
+      project({ id: "1", status: "cancelled" }),
+      project({ id: "2", status: "done", life_area_id: null }),
       project({ id: "3", status: "done" }),
       project({ id: "4", status: "done", life_area_id: "2" }),
     ];
@@ -138,8 +137,8 @@ describe("projects", () => {
     const groups = groupProjects(projects, ["2"]);
 
     expect(groups.map((group) => [group.key, group.projects.map((p) => p.id)])).toEqual([
-      ["done", ["3"]],
-      ["archived", ["1", "2"]],
+      ["done", ["2", "3"]],
+      ["cancelled", ["1"]],
     ]);
   });
 

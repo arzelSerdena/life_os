@@ -92,7 +92,7 @@ class AreaPageRead(BaseModel):
             return [TaskRead.model_validate(task) for task in rows]  # type: ignore[attr-defined]
 
         return cls(
-            life_area=LifeAreaRead.model_validate(page.life_area),
+            life_area=LifeAreaRead.model_validate(page.life_area) if page.life_area else None,  # type: ignore[arg-type]
             period=page.period,  # type: ignore[arg-type]
             range=DateRangeRead(start=page.range.start, end=page.range.end),
             today=page.today,
@@ -164,6 +164,8 @@ class ProjectPageRead(AreaPageRead):
     passed (null with no due date); pace_status compares it with the share of tasks done,
     within 5 points counting as on pace."""
 
+    # None for a standalone project.
+    life_area: LifeAreaRead | None  # type: ignore[assignment]
     project: ProjectRead
     parent_project: ProjectRead | None = None
     sub_projects: list[AreaProjectRead] = []

@@ -75,7 +75,6 @@ def test_archive_preview_lists_everything_the_area_owns(
     area = make_life_area(session, "Career")
     project = make_project(session, area, "Resume")
     fill(session, area)
-    add(session, Task(title="Already hidden", life_area_id=area.id, archived_at=STAMP))
 
     response = client.get(f"/api/life-areas/{area.id}/archive/preview")
 
@@ -123,35 +122,41 @@ def test_archiving_an_area_archives_its_items_and_undo_restores_them(
     project = make_project(session, area)
     items = fill(session, area)
 
+    archivable = ["template", "upcoming_event", "past_event", "running_series"]
+    archivable += ["future_series", "step", "metric"]
+
     body = client.post(f"/api/life-areas/{area.id}/archive").json()
 
     assert body["life_area"]["archived_at"] is not None
-    for row in [project, *(v for k, v in items.items() if k != "subtask")]:
-        assert fresh(session, row).archived_at is not None
-    assert fresh(session, items["subtask"]).status == "cancelled"
+    for key in archivable:
+        assert fresh(session, items[key]).archived_at is not None
+    # Projects and tasks are only hidden while the area is archived.
+    assert project.id not in {row["id"] for row in client.get("/api/projects").json()}
+    assert client.get("/api/tasks", params={"life_area_id": str(area.id)}).json() == []
+    assert fresh(session, items["subtask"]).status == "todo"
 
     assert client.post(f"/api/undo/{body['batch_id']}").status_code == 200
 
     assert fresh(session, area).archived_at is None
-    for row in [project, *(v for k, v in items.items() if k != "subtask")]:
-        assert fresh(session, row).archived_at is None
-    assert fresh(session, items["subtask"]).status == "todo"
+    for key in archivable:
+        assert fresh(session, items[key]).archived_at is None
+    assert project.id in {row["id"] for row in client.get("/api/projects").json()}
 
 
 def test_restoring_an_area_brings_back_only_what_its_archive_took(
     client: TestClient, session: Session
 ) -> None:
     area = make_life_area(session, "Career")
-    earlier = Task(title="Archived before", life_area_id=area.id, archived_at=STAMP)
-    task = Task(title="Write", life_area_id=area.id)
-    add(session, earlier, task)
+    earlier = TaskTemplate(title="Archived before", life_area_id=area.id, archived_at=STAMP)
+    template = TaskTemplate(title="Write", life_area_id=area.id)
+    add(session, earlier, template)
     client.post(f"/api/life-areas/{area.id}/archive")
 
     body = client.post(f"/api/life-areas/{area.id}/unarchive").json()
 
     assert body["life_area"]["archived_at"] is None
     assert body["batch_id"]
-    assert fresh(session, task).archived_at is None
+    assert fresh(session, template).archived_at is None
     assert fresh(session, earlier).archived_at == STAMP
 
 
@@ -187,7 +192,8 @@ def test_completing_a_project_previews_and_applies_its_cascade(
     assert body["project"]["completed_at"] is not None
     task = fresh(session, items["open_task"])
     assert (task.status, task.cancelled_at is not None) == ("cancelled", True)
-    assert fresh(session, items["subtask"]).status == "cancelled"
+    # A checklist is to do or done: finishing the task leaves it as it is.
+    assert fresh(session, items["subtask"]).status == "todo"
     assert fresh(session, items["done_task"]).status == "done"
     assert fresh(session, items["upcoming_event"]).cancelled_at is not None
     assert fresh(session, items["past_event"]).cancelled_at is None
@@ -225,21 +231,33 @@ def test_reopening_a_project_makes_it_active_again(client: TestClient, session: 
     assert body["project"]["completed_at"] is None
 
 
-def test_archiving_and_restoring_a_project(client: TestClient, session: Session) -> None:
+def test_holding_a_project_pauses_it_and_leaves_its_items(
+    client: TestClient, session: Session
+) -> None:
     area = make_life_area(session)
     project = make_project(session, area)
     items = fill(session, area, project)
 
-    preview = client.get(f"/api/projects/{project.id}/preview", params={"action": "archive"})
-    assert [group["effect"] for group in preview.json()["groups"]] == ["archived"]
-    client.post(f"/api/projects/{project.id}/archive")
-    assert fresh(session, items["template"]).archived_at is not None
+    body = client.post(f"/api/projects/{project.id}/hold").json()
 
-    body = client.post(f"/api/projects/{project.id}/unarchive").json()
-
-    assert body["project"]["archived_at"] is None
+    assert body["project"]["status"] == "on_hold"
+    assert fresh(session, items["open_task"]).status == "todo"
     assert fresh(session, items["template"]).archived_at is None
-    assert fresh(session, items["open_task"]).archived_at is None
+    # Still open for new items.
+    response = client.post("/api/tasks", json={"title": "Later", "project_id": project.id})
+    assert response.status_code == 201
+
+    assert client.post(f"/api/undo/{body['batch_id']}").status_code == 200
+    assert fresh(session, project).status == "active"
+    client.post(f"/api/projects/{project.id}/hold")
+    reopened = client.post(f"/api/projects/{project.id}/reopen").json()
+    assert reopened["project"]["status"] == "active"
+
+
+def test_a_finished_project_cant_be_put_on_hold(client: TestClient, session: Session) -> None:
+    project = make_project(session, make_life_area(session), status="done", completed_at=STAMP)
+
+    assert client.post(f"/api/projects/{project.id}/hold").status_code == 409
 
 
 def test_a_project_in_an_archived_area_stays_put(client: TestClient, session: Session) -> None:
@@ -255,9 +273,9 @@ def test_a_project_in_an_archived_area_stays_put(client: TestClient, session: Se
     assert response.json() == {"detail": f"Life area {area.id} is archived. Restore it first."}
 
 
-def test_an_archived_project_cant_be_completed(client: TestClient, session: Session) -> None:
-    project = make_project(session, make_life_area(session), archived_at=STAMP)
+def test_a_project_on_hold_can_be_completed(client: TestClient, session: Session) -> None:
+    project = make_project(session, make_life_area(session), status="on_hold")
 
     response = client.post(f"/api/projects/{project.id}/complete")
 
-    assert response.status_code == 409
+    assert response.json()["project"]["status"] == "done"

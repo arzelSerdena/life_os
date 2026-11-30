@@ -125,7 +125,7 @@ def test_effort_counts_done_tasks_by_area_in_both_periods(
         done_task(career, TODAY, project_id=project.id),
         done_task(career, date(2026, 9, 30)),  # previous quarter
         done_task(health, date(2026, 11, 1)),
-        done_task(health, date(2026, 11, 2), archived_at=noon(TODAY)),  # archived: hidden
+        done_task(health, date(2026, 11, 2), deleted_at=noon(TODAY)),  # in the Trash: hidden
         Task(title="Inbox", status="done", completed_at=noon(TODAY)),  # no area
         Task(life_area_id=health.id, title="Open"),
     )

@@ -68,10 +68,11 @@ def test_a_projects_event_inherits_its_life_area(client: TestClient, session: Se
     assert response.json()["life_area_id"] == project.life_area_id
 
 
-def test_an_event_needs_an_owner(client: TestClient) -> None:
+def test_an_event_may_have_no_owner(client: TestClient) -> None:
     response = client.post(URL, json={"title": "Race", "start_date": "2026-12-06"})
 
-    assert response.status_code == 422
+    assert response.status_code == 201
+    assert (response.json()["life_area_id"], response.json()["project_id"]) == (None, None)
 
 
 def test_no_events_under_an_archived_life_area(client: TestClient, session: Session) -> None:
@@ -469,7 +470,8 @@ def test_moving_an_event_into_a_project(client: TestClient, session: Session, ar
     moved = _post(client, f"/{event['id']}/move", {"project_id": project.id})
 
     assert (moved["event"]["life_area_id"], moved["event"]["project_id"]) == (other.id, project.id)
-    assert client.post(f"{URL}/{event['id']}/move", json={}).status_code == 422
+    unowned = _post(client, f"/{event['id']}/move", {})
+    assert (unowned["event"]["life_area_id"], unowned["event"]["project_id"]) == (None, None)
 
 
 def test_moving_a_project_moves_its_events(client: TestClient, session: Session) -> None:

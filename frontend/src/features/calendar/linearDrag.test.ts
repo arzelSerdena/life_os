@@ -109,7 +109,7 @@ test("the label says the new dates", () => {
 test("what can be dragged", () => {
   expect(canDragBar(projectBar())).toBe(true);
   expect(canDragBar(projectBar({ status: "done" }))).toBe(false);
-  expect(canDragBar(projectBar({ archived_at: "2026-11-01T00:00:00Z" }))).toBe(false);
+  expect(canDragBar(projectBar({ status: "cancelled" }))).toBe(false);
   expect(canDragBar(eventBar("2026-11-26", "2026-11-29"))).toBe(true);
   expect(canDragBar(eventBar("2026-11-26", "2026-11-29", true))).toBe(false);
 

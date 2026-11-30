@@ -3,10 +3,10 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, BaseMixin
+from app.models.base import Base, BaseMixin, SoftDeleteMixin
 
 
-class LifeArea(BaseMixin, Base):
+class LifeArea(SoftDeleteMixin, BaseMixin, Base):
     __tablename__ = "life_areas"
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),

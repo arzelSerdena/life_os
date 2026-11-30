@@ -367,38 +367,33 @@ export function EntryPreviewPopover({
           aria-label="Subtasks"
           className="flex flex-col gap-0.5 border-t border-(--border-default) pt-1.5"
         >
-          {entry.task.subtasks
-            .filter((s) => s.status !== "cancelled")
-            .map((sub) => {
-              const done = sub.status === "done";
-              return (
-                <li
-                  key={sub.id}
-                  className="flex items-center gap-2 rounded-(--radius-6) px-1 py-0.5"
+          {entry.task.subtasks.map((sub) => {
+            const done = sub.status === "done";
+            return (
+              <li key={sub.id} className="flex items-center gap-2 rounded-(--radius-6) px-1 py-0.5">
+                <EntityCheckbox
+                  size="sm"
+                  checked={done}
+                  disabled={updateSubtask.isPending}
+                  label={done ? `Mark ${sub.title} not done` : `Mark ${sub.title} done`}
+                  onChange={() =>
+                    updateSubtask.mutate({
+                      path: { subtask_id: sub.id },
+                      body: { status: done ? "todo" : "done" },
+                    })
+                  }
+                  className="-m-1"
+                />
+                <span
+                  className={`min-w-0 truncate type-body ${
+                    done ? "text-(--text-tertiary) line-through" : "text-(--text-primary)"
+                  }`}
                 >
-                  <EntityCheckbox
-                    size="sm"
-                    checked={done}
-                    disabled={updateSubtask.isPending}
-                    label={done ? `Mark ${sub.title} not done` : `Mark ${sub.title} done`}
-                    onChange={() =>
-                      updateSubtask.mutate({
-                        path: { subtask_id: sub.id },
-                        body: { status: done ? "todo" : "done" },
-                      })
-                    }
-                    className="-m-1"
-                  />
-                  <span
-                    className={`min-w-0 truncate type-body ${
-                      done ? "text-(--text-tertiary) line-through" : "text-(--text-primary)"
-                    }`}
-                  >
-                    {sub.title}
-                  </span>
-                </li>
-              );
-            })}
+                  {sub.title}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
       {entry.kind === "routine" && entry.routine.steps.length > 0 && (

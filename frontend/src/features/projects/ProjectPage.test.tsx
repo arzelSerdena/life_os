@@ -18,7 +18,6 @@ const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
   status: "active",
   completed_at: null,
   cancelled_at: null,
-  archived_at: null,
   sort_order: 0,
   metrics_enabled: false,
   created_at: "2026-10-20T00:00:00Z",
@@ -131,7 +130,7 @@ test("task rows note their section", async () => {
   expect(within(lists).getByText("Resume · Overdue 10 days")).toBeInTheDocument();
 });
 
-test("Edit project opens the detail panel; Delete waits for an empty project", async () => {
+test("Edit project opens the detail panel; Delete is offered with contents too", async () => {
   const user = userEvent.setup();
   renderApp("/projects/7");
 
@@ -139,11 +138,11 @@ test("Edit project opens the detail panel; Delete waits for an empty project", a
     await screen.findByRole("button", { name: "More actions for Resume & portfolio" }),
   );
   const menu = await screen.findByRole("menu");
-  expect(within(menu).getByRole("menuitem", { name: /Delete project/ })).toHaveAttribute(
+  expect(within(menu).getByRole("menuitem", { name: /Delete project/ })).not.toHaveAttribute(
     "aria-disabled",
     "true",
   );
-  expect(within(menu).getByText("Only empty projects can be deleted. Archive it instead."));
+  expect(within(menu).getByRole("menuitem", { name: "Put on hold" })).toBeInTheDocument();
   await user.click(within(menu).getByRole("menuitem", { name: "Edit project" }));
   expect(useDetailPanel.getState().target).toEqual({ kind: "project", id: "7" });
 });

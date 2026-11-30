@@ -199,8 +199,8 @@ def test_unfinished_tasks_from_past_days_roll_over_to_today(
     _task(client, "Last week", scheduled_date="2026-11-10", due_date="2026-11-11")
     done = _task(client, "Done Monday", scheduled_date="2026-11-16")
     client.post(f"/api/tasks/{done['id']}/complete")
-    archived = _task(client, "Archived Monday", scheduled_date="2026-11-16")
-    client.post(f"/api/tasks/{archived['id']}/archive")
+    trashed = _task(client, "Archived Monday", scheduled_date="2026-11-16")
+    client.delete(f"/api/tasks/{trashed['id']}")
 
     board = _board(_week(client))
     _week(client)  # a second load changes nothing
@@ -208,7 +208,9 @@ def test_unfinished_tasks_from_past_days_roll_over_to_today(
     assert board["2026-11-16"] == ["Done Monday"]
     assert board["2026-11-18"] == ["Already today", "Last week", "Monday"]
     session.expire_all()
-    moved = {task.title: task for task in session.query(Task)}
+    moved = {
+        task.title: task for task in session.query(Task).execution_options(include_deleted=True)
+    }
     assert moved["Last week"].rollover_count == 1  # once, however many days it missed
     assert str(moved["Last week"].due_date) == "2026-11-11"  # due date unchanged
     assert str(moved["Archived Monday"].scheduled_date) == "2026-11-16"

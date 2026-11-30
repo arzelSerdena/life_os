@@ -36,3 +36,15 @@ class BaseMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )
+
+
+class SoftDeleteMixin:
+    """Rows that go to the 30-day Trash instead of being deleted at once.
+
+    `deleted_at` set means the row is in the Trash. Every ORM SELECT leaves such rows out
+    (see `app.models.soft_delete`); the Trash itself asks for them with
+    `execution_options(include_deleted=True)`. Rows deleted together share one `deleted_at`,
+    which is how the Trash knows what went with what.
+    """
+
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime)

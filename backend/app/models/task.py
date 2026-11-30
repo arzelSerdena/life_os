@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin
+from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import PRIORITY_CHECK, optional_owner_checks, project_owner_keys
 
 STATUS_CHECKS = (
@@ -25,9 +25,14 @@ STATUS_CHECKS = (
         "(status = 'cancelled') = (cancelled_at IS NOT NULL)", name="cancelled_timestamp"
     ),
 )
+# Subtasks are a plain checklist: to do or done.
+SUBTASK_STATUS_CHECKS = (
+    CheckConstraint("status IN ('todo', 'done')", name="status_values"),
+    CheckConstraint("(status = 'done') = (completed_at IS NOT NULL)", name="done_timestamp"),
+)
 
 
-class Task(BaseMixin, Base):
+class Task(SoftDeleteMixin, BaseMixin, Base):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
@@ -47,19 +52,25 @@ class Task(BaseMixin, Base):
         ),
         CheckConstraint("due_time IS NULL OR due_date IS NOT NULL", name="due_time_needs_date"),
         CheckConstraint("rollover_count >= 0", name="rollover_count"),
+        CheckConstraint(
+            "estimate_minutes IS NULL OR estimate_minutes BETWEEN 1 AND 1440",
+            name="estimate_minutes",
+        ),
         # Only occurrences of a repeating template have an occurrence date
         CheckConstraint(
             "occurrence_date IS NULL OR template_id IS NOT NULL", name="occurrence_needs_template"
         ),
         *STATUS_CHECKS,
         *optional_owner_checks(),
-        *project_owner_keys(with_section=True),
+        *project_owner_keys("tasks", with_section=True),
         Index("idx_tasks_life_area", "life_area_id"),
         Index("idx_tasks_project", "project_id", "life_area_id"),
         Index("idx_tasks_section", "section_id", "project_id"),
         Index("idx_tasks_scheduled_date", "scheduled_date"),
         Index("idx_tasks_due_date", "due_date"),
+        # Not partial on deleted_at: an occurrence in the Trash must never be made again.
         Index("uq_tasks_occurrence", "template_id", "occurrence_date", unique=True),
+        Index("idx_tasks_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
@@ -78,8 +89,9 @@ class Task(BaseMixin, Base):
     due_time: Mapped[time | None] = mapped_column(Time)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
-    archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A rough length; also how long the task is when dragged onto the Calendar.
+    estimate_minutes: Mapped[int | None]
     rollover_count: Mapped[int] = mapped_column(default=0, server_default="0")
 
     subtasks: Mapped[list[Subtask]] = relationship(
@@ -105,7 +117,7 @@ class Subtask(BaseMixin, Base):
     __tablename__ = "subtasks"
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
-        *STATUS_CHECKS,
+        *SUBTASK_STATUS_CHECKS,
         Index("idx_subtasks_task", "task_id"),
     )
 
@@ -113,5 +125,4 @@ class Subtask(BaseMixin, Base):
     title: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, default="todo", server_default="todo")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
-    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")

@@ -106,6 +106,7 @@ import { DatePickerField } from "../pickers/DatePicker";
 import { OwnerCrumb, SectionCrumb } from "../pickers/OwnerPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { projectPath } from "../projects/paths";
+import { isOpenProject, PROJECT_STATUS } from "../projects/status";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import { parseSubtaskLines } from "../tasks/newTask";
 import {
@@ -223,8 +224,8 @@ function useOwnerCrumbs(kind: Movable, item: OwnerItem | undefined) {
   const lifeAreas = (useQuery(listLifeAreasOptions()).data ?? []).filter(
     (area) => area.archived_at === null,
   );
-  const projects = (useQuery(listProjectsOptions()).data ?? []).filter(
-    (project) => project.status === "active" && project.archived_at === null,
+  const projects = (useQuery(listProjectsOptions()).data ?? []).filter((project) =>
+    isOpenProject(project),
   );
   const move = useMutation({
     mutationFn: ({ body }: { body: MoveBody; message: string }) =>
@@ -436,8 +437,6 @@ function AreaPanel({ id }: { id: string }) {
 
 // ---------- Project ----------
 
-const PROJECT_STATUS = { active: "Active", done: "Done", cancelled: "Cancelled" } as const;
-
 function ProjectPanel({ id }: { id: string }) {
   const query = useQuery(getProjectOptions({ path: { project_id: id } }));
   const area = useLifeArea(query.data?.life_area_id);
@@ -456,13 +455,14 @@ function ProjectPanel({ id }: { id: string }) {
   const dates = `${shortDate(project.start_date ?? project.created_at.slice(0, 10))} – ${
     project.due_date ? shortDate(project.due_date) : "No due date"
   }${
-    left === null || project.status !== "active"
+    left === null || !isOpenProject(project)
       ? ""
       : left < 0
         ? ` · ${plural(-left, "day")} late`
         : ` · ${left}d left`
   }`;
-  const isArchived = project.archived_at !== null;
+  // A finished project keeps its dates; reopen it to change them.
+  const isArchived = !isOpenProject(project);
 
   return (
     <AreaScope color={area?.color}>
@@ -487,7 +487,6 @@ function ProjectPanel({ id }: { id: string }) {
             <Chip icon={project.status === "done" ? CircleCheck : undefined}>
               {PROJECT_STATUS[project.status]}
             </Chip>
-            {isArchived && <Chip icon={Archive}>Archived</Chip>}
             {isArchived ? (
               <Chip icon={CalendarDays}>{dates}</Chip>
             ) : (
@@ -1364,7 +1363,8 @@ function RoutineDetailPanel({ id }: { id: string }) {
   const isArchived = routine.archived_at !== null;
   const activeRule =
     data.rrule ?? routine.schedules[routine.schedules.length - 1]?.rrule ?? "FREQ=DAILY";
-  const colorOf = (lifeAreaId: string) => lifeAreas.find((a) => a.id === lifeAreaId)?.color ?? null;
+  const colorOf = (lifeAreaId: string | null) =>
+    lifeAreas.find((a) => a.id === lifeAreaId)?.color ?? null;
 
   return (
     <AreaScope color={null}>

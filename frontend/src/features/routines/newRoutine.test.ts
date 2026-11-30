@@ -12,10 +12,8 @@ describe("newRoutineMissing", () => {
     expect(newRoutineMissing("  ", [step("Read", null)])).toBe("Add a name");
   });
 
-  it("asks for each step's owner", () => {
-    expect(newRoutineMissing("Evening", [step("Floss", "1"), step("Read", null)])).toBe(
-      "Pick an owner for “Read”",
-    );
+  it("allows steps with no owner", () => {
+    expect(newRoutineMissing("Evening", [step("Floss", "1"), step("Read", null)])).toBeNull();
   });
 
   it("allows a routine with no steps", () => {

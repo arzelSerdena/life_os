@@ -62,15 +62,15 @@ def resolve_owner(
 
 def ensure_owner_open(session: Session, life_area_id: UUID | None, project_id: UUID | None) -> None:
     """Refuse to bring an item back to life under an archived or finished parent."""
-    if life_area_id is None:
-        return
     project = session.get(Project, project_id) if project_id is not None else None
     _ensure_open(session, life_area_id, project)
 
 
-def _ensure_open(session: Session, life_area_id: UUID, project: Project | None) -> None:
+def _ensure_open(session: Session, life_area_id: UUID | None, project: Project | None) -> None:
     if project is not None and not project.is_open:
-        raise ConflictError(f"Project {project.id} isn't active. Reopen or restore it first.")
+        raise ConflictError(f"Project {project.id} is finished. Reopen it first.")
+    if life_area_id is None:
+        return
     life_area = session.get(LifeArea, life_area_id)
     if life_area is not None and life_area.archived_at is not None:
         raise ConflictError(f"Life area {life_area_id} is archived. Restore it first.")

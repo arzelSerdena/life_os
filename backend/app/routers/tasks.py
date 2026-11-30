@@ -120,16 +120,6 @@ def reopen_task(session: SessionDep, task_id: UUID) -> TaskChange:
     return _change(session, service.reopen_task(session, task_id))
 
 
-@router.post("/tasks/{task_id}/archive", responses=NOT_FOUND)
-def archive_task(session: SessionDep, task_id: UUID) -> TaskChange:
-    return _change(session, service.archive_task(session, task_id))
-
-
-@router.post("/tasks/{task_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_task(session: SessionDep, task_id: UUID) -> TaskChange:
-    return _change(session, service.unarchive_task(session, task_id))
-
-
 @router.delete(
     "/tasks/{task_id}",
     status_code=status.HTTP_204_NO_CONTENT,

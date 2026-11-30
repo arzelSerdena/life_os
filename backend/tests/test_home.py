@@ -127,7 +127,7 @@ def test_today_lists_overdue_tasks_apart_from_those_placed_today_and_those_done_
             scheduled_date=TODAY,
             **owned,
         ),
-        Task(title="Archived", scheduled_date=TODAY, archived_at=noon(TODAY), **owned),
+        Task(title="Archived", scheduled_date=TODAY, deleted_at=noon(TODAY), **owned),
     )
 
     data = home(client)

@@ -22,6 +22,7 @@ import { dayDate } from "../pickers/dates";
 import { OwnerChip } from "../pickers/OwnerPicker";
 import { RepeatChip } from "../pickers/RepeatPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
+import { isOpenProject } from "../projects/status";
 import type { Priority } from "./board";
 import {
   createRequest,
@@ -74,9 +75,7 @@ export function NewTaskHost() {
       spot={spot}
       today={today ?? localToday()}
       lifeAreas={lifeAreas.data.filter((area) => area.archived_at === null)}
-      projects={projects.data.filter(
-        (project) => project.status === "active" && project.archived_at === null,
-      )}
+      projects={projects.data.filter((project) => isOpenProject(project))}
       onClose={close}
     />
   );

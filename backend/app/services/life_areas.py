@@ -2,12 +2,12 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.errors import ConflictError, NotFoundError, UnprocessableError
+from app.errors import NotFoundError, UnprocessableError
 from app.models import LifeArea
 from app.schemas.life_area import LifeAreaCreate, LifeAreaReorder, LifeAreaUpdate
+from app.services import trash
 
 
 def list_life_areas(session: Session, *, include_archived: bool = False) -> Sequence[LifeArea]:
@@ -56,16 +56,12 @@ def reorder_life_areas(session: Session, data: LifeAreaReorder) -> Sequence[Life
     return list_life_areas(session)
 
 
-def delete_life_area(session: Session, life_area_id: UUID) -> None:
-    life_area = get_life_area(session, life_area_id)
-    session.delete(life_area)
-    try:
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        raise ConflictError(
-            f"Life area {life_area_id} still has items in it. Archive it instead."
-        ) from error
+def delete_life_area(
+    session: Session, life_area_id: UUID, mode: trash.DeleteMode | None = None
+) -> trash.TrashResult:
+    """Move the area to the Trash. With contents, `mode` says whether they go with it
+    (cascade) or stay without a life area (unlink)."""
+    return trash.delete_container(session, get_life_area(session, life_area_id), mode)
 
 
 def _save(session: Session, life_area: LifeArea) -> LifeArea:

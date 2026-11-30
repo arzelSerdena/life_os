@@ -38,7 +38,8 @@ test("New project creates the project and opens it", async ({ page, request }) =
   const create = dialog.getByRole("button", { name: "Create project" });
   await expect(create).toBeDisabled();
   await dialog.getByRole("textbox", { name: "Name" }).fill(title);
-  await expect(create).toBeDisabled();
+  // No area is fine (a standalone project); this one goes in an area.
+  await expect(dialog.getByRole("radio", { name: "No area" })).toBeChecked();
   await dialog.getByText(area.title, { exact: true }).click();
   await expect(dialog.getByRole("radio", { name: area.title })).toBeChecked();
   await dialog.getByRole("textbox", { name: "Notes" }).fill("Two case studies");
@@ -52,7 +53,7 @@ test("New project creates the project and opens it", async ({ page, request }) =
   ).toBeVisible();
 
   const saved = (await listProjects(request)).find((project) => project.title === title);
-  expect(saved).toMatchObject({ status: "active", archived_at: null, life_area_id: area.id });
+  expect(saved).toMatchObject({ status: "active", life_area_id: area.id });
 });
 
 test("New project won't save a due date before the start", async ({ page, request }) => {
@@ -148,7 +149,7 @@ test("a finished project can be reopened", async ({ page, request }) => {
   await expect.poll(async () => (await getProject(request, project.id)).status).toBe("active");
 });
 
-test("archiving a project with tasks confirms, then it can be restored", async ({
+test("putting a project on hold keeps its tasks, and Resume reopens it", async ({
   page,
   request,
 }) => {
@@ -157,19 +158,14 @@ test("archiving a project with tasks confirms, then it can be restored", async (
   const task = await createTask(request, project, unique("Write the README"));
   await openProject(page, project);
 
-  await chooseAction(page, project, "Archive project");
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog.getByRole("region", { name: "Archived" })).toContainText(task.title);
-  await expect(dialog).toContainText("You can restore it from Finished & archived");
-  await dialog.getByRole("button", { name: "Archive project" }).click();
+  await chooseAction(page, project, "Put on hold");
 
-  await expect(page.getByText(`Archived “${project.title}”`)).toBeVisible();
-  await expect.poll(async () => (await getProject(request, project.id)).archived_at).not.toBeNull();
-  await expect(page.getByText("This project is archived.", { exact: false })).toBeVisible();
+  await expect(page.getByText(`Put “${project.title}” on hold`)).toBeVisible();
+  await expect.poll(async () => (await getProject(request, project.id)).status).toBe("on_hold");
+  expect((await getTask(request, task.id)).status).toBe("todo");
 
-  await chooseAction(page, project, "Restore project");
-  await expect.poll(async () => (await getProject(request, project.id)).archived_at).toBeNull();
-  expect((await getTask(request, task.id)).archived_at).toBeNull();
+  await chooseAction(page, project, "Resume project");
+  await expect.poll(async () => (await getProject(request, project.id)).status).toBe("active");
 });
 
 test("the project page lists its tasks with their section, and Add › Section adds one", async ({

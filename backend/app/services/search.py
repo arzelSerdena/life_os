@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Text, case, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from app.models import LifeArea, Project, Routine, Task
+from app.services.visibility import in_live_area
 
 SearchKind = Literal["life_area", "project", "routine", "task"]
 
@@ -78,7 +79,7 @@ def search(session: Session, query: str, limit: int) -> list[SearchHit]:
     projects = session.execute(
         select(Project, LifeArea)
         .join(LifeArea, LifeArea.id == Project.life_area_id)
-        .where(Project.archived_at.is_(None), project_cond)
+        .where(in_live_area(Project.life_area_id), project_cond)
         .order_by(
             _rank(Project.title, query),
             (Project.status != "active"),
@@ -110,7 +111,7 @@ def search(session: Session, query: str, limit: int) -> list[SearchHit]:
         .outerjoin(LifeArea, LifeArea.id == Task.life_area_id)
         .outerjoin(owner, owner.id == Task.project_id)
         .where(
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             Task.status != "cancelled",
             task_cond,
         )

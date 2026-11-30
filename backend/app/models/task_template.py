@@ -1,14 +1,24 @@
 from datetime import date, datetime, time
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Text,
+    Time,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin
+from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import PRIORITY_CHECK, optional_owner_checks, project_owner_keys
 
 
-class TaskTemplate(BaseMixin, Base):
+class TaskTemplate(SoftDeleteMixin, BaseMixin, Base):
     """Reusable task content, as in Notion. With an rrule it is a recurring task."""
 
     __tablename__ = "task_templates"
@@ -28,11 +38,18 @@ class TaskTemplate(BaseMixin, Base):
             "(ends_on IS NULL AND paused_at IS NULL AND repeat_from = 'schedule')",
             name="schedule_needs_rule",
         ),
+        CheckConstraint(
+            "paused_until IS NULL OR paused_at IS NOT NULL", name="paused_until_needs_pause"
+        ),
+        CheckConstraint("rrule IS NOT NULL OR NOT rollover_if_missed", name="rollover_needs_rule"),
         *optional_owner_checks(),
-        *project_owner_keys(with_section=True),
+        *project_owner_keys("task_templates", with_section=True),
         Index("idx_task_templates_life_area", "life_area_id"),
         Index("idx_task_templates_project", "project_id", "life_area_id"),
         Index("idx_task_templates_section", "section_id", "project_id"),
+        Index(
+            "idx_task_templates_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"
+        ),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
@@ -48,6 +65,10 @@ class TaskTemplate(BaseMixin, Base):
     starts_on: Mapped[date | None] = mapped_column(Date)
     ends_on: Mapped[date | None] = mapped_column(Date)
     paused_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # A pause that ends by itself: the series resumes on this day.
+    paused_until: Mapped[date | None] = mapped_column(Date)
+    # Whether a missed occurrence moves to today, like a one-off task does.
+    rollover_if_missed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     subtasks: Mapped[list[TaskTemplateSubtask]] = relationship(

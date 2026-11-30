@@ -77,17 +77,15 @@ export function projectMeta(
     .join(" · ");
 }
 
-export type ProjectGroupKey = "done" | "cancelled" | "archived";
+export type ProjectGroupKey = "done" | "cancelled";
 
 export const PROJECT_GROUPS: { key: ProjectGroupKey; label: string }[] = [
   { key: "done", label: "Done" },
   { key: "cancelled", label: "Cancelled" },
-  { key: "archived", label: "Archived" },
 ];
 
-/** Archived projects go under ARCHIVED whatever their status; the others by status. */
+/** Finished projects go under their status. */
 export function projectGroup(project: FinishedProjectRead): ProjectGroupKey {
-  if (project.archived_at !== null) return "archived";
   return project.status === "cancelled" ? "cancelled" : "done";
 }
 
@@ -97,7 +95,7 @@ export function groupProjects(
   projects: readonly FinishedProjectRead[],
   hiddenAreas: readonly string[],
 ): { key: ProjectGroupKey; label: string; projects: FinishedProjectRead[] }[] {
-  const shown = projects.filter((project) => !hiddenAreas.includes(project.life_area_id));
+  const shown = projects.filter((project) => !hiddenAreas.includes(project.life_area_id ?? "none"));
   return PROJECT_GROUPS.map((group) => ({
     ...group,
     projects: shown.filter((project) => projectGroup(project) === group.key),

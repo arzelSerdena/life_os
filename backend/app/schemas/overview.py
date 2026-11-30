@@ -149,7 +149,7 @@ class WinRead(BaseModel):
     reach-by target reached. day is when it happened (for periods, the last one's end)."""
 
     kind: Literal["project_finished", "target_periods_met", "target_reached"]
-    life_area_id: UUID
+    life_area_id: UUID | None
     title: str
     day: dt.date
     project_id: UUID | None

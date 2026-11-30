@@ -6,8 +6,6 @@ from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Subtask, Task, TaskTemplate
-from app.models.base import utc_now
-from app.services.history import ChangeRecorder
 
 
 def on_day(day: date | None) -> ColumnElement[bool]:
@@ -16,11 +14,12 @@ def on_day(day: date | None) -> ColumnElement[bool]:
 
 
 def in_inbox() -> ColumnElement[bool]:
-    """The Inbox: tasks that still need sorting. That is any task with no life area, and a
-    one-off task with no scheduled date or no priority. Recurring occurrences are dated and
-    prioritised by their series, so only a missing life area puts them here."""
+    """The Inbox: tasks that still need sorting. That is any task with no owner (no life
+    area and no project), and a one-off task with no scheduled date or no priority.
+    Recurring occurrences are dated and prioritised by their series, so only a missing owner
+    puts them here."""
     return or_(
-        Task.life_area_id.is_(None),
+        and_(Task.life_area_id.is_(None), Task.project_id.is_(None)),
         and_(
             Task.occurrence_date.is_(None),
             or_(Task.scheduled_date.is_(None), Task.priority == "none"),
@@ -32,14 +31,6 @@ def next_position(session: Session, day: date | None) -> int:
     """New tasks go to the end of their day (by the placement rule), or of Unscheduled."""
     last_position = session.scalar(select(func.max(Task.sort_order)).where(on_day(day)))
     return 0 if last_position is None else last_position + 1
-
-
-def cancel_open_subtasks(task: Task, history: ChangeRecorder) -> None:
-    now = utc_now()
-    for subtask in task.subtasks:
-        if subtask.status == "todo":
-            history.set(subtask, "status", "cancelled")
-            history.set(subtask, "cancelled_at", now)
 
 
 def task_from_template(

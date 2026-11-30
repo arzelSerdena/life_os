@@ -192,16 +192,17 @@ test("project bars follow the filters, and a project with no due date has none",
     project({ id: "2", due_date: null }),
     project({ id: "3", status: "done" }),
     project({ id: "4", status: "cancelled" }),
-    project({ id: "5", archived_at: "2026-11-01T00:00:00Z" }),
+    project({ id: "5", status: "on_hold" }),
     project({ id: "6", life_area_id: "2" }),
     project({ id: "7", start_date: "2027-01-05", due_date: "2027-02-01" }),
   ];
   const ids = (found: LinearBar[]) =>
     found.map((bar) => (bar.kind === "project" ? bar.project.id : null));
 
-  expect(ids(projectBars(all, filters(), QUARTER, TODAY))).toEqual(["1", "3", "6"]);
+  // On hold still shows: it is paused, not finished.
+  expect(ids(projectBars(all, filters(), QUARTER, TODAY))).toEqual(["1", "3", "5", "6"]);
   const cancelledOnly = filters({ completed: false, cancelled: true }, ["2"]);
-  expect(ids(projectBars(all, cancelledOnly, QUARTER, TODAY))).toEqual(["1", "4"]);
+  expect(ids(projectBars(all, cancelledOnly, QUARTER, TODAY))).toEqual(["1", "4", "5"]);
   expect(projectBars(all, filters({ projects: false }), QUARTER, TODAY)).toEqual([]);
 });
 

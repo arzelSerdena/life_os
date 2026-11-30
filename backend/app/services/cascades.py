@@ -28,10 +28,10 @@ from app.models import (
 from app.models.base import utc_now
 from app.services.history import ENTITY_MODELS, ENTITY_TYPES, ChangeRecorder
 from app.services.ownership import ensure_owner_open
-from app.services.task_rules import cancel_open_subtasks
 
-# What happens to an item: archive it, cancel it, or end its repeating series from today.
-ARCHIVE, CANCEL, END_SERIES = "archive", "cancel", "end_series"
+# What happens to an item: archive it, cancel it, end its repeating series from today, or
+# nothing but being hidden with its archived area (projects and tasks).
+ARCHIVE, CANCEL, END_SERIES, HIDE = "archive", "cancel", "end_series", "hide"
 
 
 @dataclass(frozen=True)
@@ -66,9 +66,23 @@ class CascadeResult:
 
 
 def plan_area_archive(session: Session, life_area_id: UUID) -> Plan:
-    """Archiving an area archives everything it owns."""
+    """Archiving an area archives the templates, events, metrics and routine steps it owns,
+    its projects' included. Its projects and tasks have no archive of their own: they are
+    hidden while the area is archived."""
     area = _area(session, life_area_id)
-    return _archive_everything(session, area.id, None)
+    plan = Plan()
+    for hidden in (Project, Task):
+        query = select(hidden).where(hidden.life_area_id == area.id)
+        if hidden is Task:
+            query = query.options(selectinload(Task.subtasks))
+        plan.add(session.scalars(query.order_by(hidden.id)), HIDE)
+    for model in (TaskTemplate, Event, Metric, RoutineStep):
+        query = select(model).where(
+            model.archived_at.is_(None),  # type: ignore[attr-defined]
+            model.life_area_id == area.id,  # type: ignore[attr-defined]
+        )
+        plan.add(session.scalars(query.order_by(model.id)), ARCHIVE)  # type: ignore[attr-defined]
+    return plan
 
 
 def archive_area(session: Session, life_area_id: UUID) -> CascadeResult:
@@ -97,10 +111,8 @@ def restore_area(session: Session, life_area_id: UUID) -> CascadeResult:
 
 def plan_project(session: Session, project_id: UUID, action: str) -> Plan:
     """complete or cancel: cancel open tasks and upcoming events, end repeating events from
-    today, and archive templates, routine steps and metrics. archive: archive everything."""
+    today, and archive templates, routine steps and metrics."""
     project = _project(session, project_id)
-    if action == "archive":
-        return _archive_everything(session, project.life_area_id, project.id)
     if action not in ("complete", "cancel"):
         raise NotFoundError(f"Unknown project action {action}")
 
@@ -118,12 +130,8 @@ def plan_project(session: Session, project_id: UUID, action: str) -> Plan:
             plan.add([event], END_SERIES)
     for model in (TaskTemplate, RoutineStep, Metric):
         plan.add(session.scalars(_open(model, project.id)), ARCHIVE)
-    for sub in session.scalars(
-        select(Project).where(
-            Project.parent_project_id == project.id, Project.archived_at.is_(None)
-        )
-    ):
-        if sub.status == "active":
+    for sub in session.scalars(select(Project).where(Project.parent_project_id == project.id)):
+        if sub.status in ("active", "on_hold"):
             plan.add([sub], CANCEL)
         sub_plan = plan_project(session, sub.id, action)
         plan.effects.extend(sub_plan.effects)
@@ -133,8 +141,6 @@ def plan_project(session: Session, project_id: UUID, action: str) -> Plan:
 def finish_project(session: Session, project_id: UUID, status: str) -> CascadeResult:
     """Mark a project done or cancelled, with its cascade."""
     project = _project(session, project_id)
-    if project.archived_at is not None:
-        raise ConflictError(f"Project {project_id} is archived. Restore it first.")
     if project.status == status:
         return CascadeResult(project, None)
     history = ChangeRecorder(session)
@@ -148,11 +154,23 @@ def finish_project(session: Session, project_id: UUID, status: str) -> CascadeRe
     return CascadeResult(project, history.batch_id)
 
 
-def reopen_project(session: Session, project_id: UUID) -> CascadeResult:
-    """Back to active. Items the cascade changed stay as they are; undo brings them back."""
+def hold_project(session: Session, project_id: UUID) -> CascadeResult:
+    """Put an active project on hold: it pauses, and its items stay as they are."""
     project = _project(session, project_id)
-    if project.archived_at is not None:
-        raise ConflictError(f"Project {project_id} is archived. Restore it first.")
+    if project.status == "on_hold":
+        return CascadeResult(project, None)
+    if project.status != "active":
+        raise ConflictError(f"Project {project_id} is finished. Reopen it first.")
+    history = ChangeRecorder(session)
+    history.set(project, "status", "on_hold")
+    session.commit()
+    return CascadeResult(project, history.batch_id)
+
+
+def reopen_project(session: Session, project_id: UUID) -> CascadeResult:
+    """Back to active, from on hold, done or cancelled. Items a finishing cascade changed
+    stay as they are; undo brings them back."""
+    project = _project(session, project_id)
     ensure_owner_open(session, project.life_area_id, project.parent_project_id)
     history = ChangeRecorder(session)
     history.set(project, "status", "active")
@@ -162,52 +180,14 @@ def reopen_project(session: Session, project_id: UUID) -> CascadeResult:
     return CascadeResult(project, history.batch_id)
 
 
-def archive_project(session: Session, project_id: UUID) -> CascadeResult:
-    project = _project(session, project_id)
-    history = ChangeRecorder(session)
-    if project.archived_at is None:
-        _apply(plan_project(session, project_id, "archive"), history)
-        history.set(project, "archived_at", utc_now())
-    session.commit()
-    return CascadeResult(project, history.batch_id)
-
-
-def restore_project(session: Session, project_id: UUID) -> CascadeResult:
-    project = _project(session, project_id)
-    history = ChangeRecorder(session)
-    if project.archived_at is not None:
-        ensure_owner_open(session, project.life_area_id, project.parent_project_id)
-        _restore_with_batch(session, project, history)
-    session.commit()
-    return CascadeResult(project, history.batch_id)
-
-
 # ---------- Shared ----------
 
 
-def _archive_everything(session: Session, life_area_id: UUID, project_id: UUID | None) -> Plan:
-    plan = Plan()
-    for model in (Project, Task, TaskTemplate, Event, Metric, RoutineStep):
-        query = select(model).where(model.archived_at.is_(None))  # type: ignore[attr-defined]
-        if project_id is None:
-            query = query.where(model.life_area_id == life_area_id)  # type: ignore[attr-defined]
-        elif model is Project:
-            query = query.where(Project.parent_project_id == project_id)
-            subs = session.scalars(query).all()
-            plan.add(subs, ARCHIVE)
-            for sub in subs:
-                plan.effects.extend(_archive_everything(session, life_area_id, sub.id).effects)
-            continue
-        else:
-            query = query.where(model.project_id == project_id)  # type: ignore[attr-defined]
-        if model is Task:
-            query = query.options(selectinload(Task.subtasks))
-        plan.add(session.scalars(query.order_by(model.id)), ARCHIVE)  # type: ignore[attr-defined]
-    return plan
-
-
 def _open(model: Any, project_id: UUID) -> Any:
-    return select(model).where(model.project_id == project_id, model.archived_at.is_(None))
+    query = select(model).where(model.project_id == project_id)
+    if hasattr(model, "archived_at"):
+        query = query.where(model.archived_at.is_(None))
+    return query
 
 
 def _apply(plan: Plan, history: ChangeRecorder) -> None:
@@ -215,15 +195,14 @@ def _apply(plan: Plan, history: ChangeRecorder) -> None:
     yesterday = clock.today() - timedelta(days=1)
     for effect in plan.effects:
         item = effect.item
+        if effect.effect == HIDE:
+            continue
         if effect.effect == ARCHIVE:
             history.set(item, "archived_at", now)
-            if isinstance(item, Task):
-                cancel_open_subtasks(item, history)
         elif effect.effect == CANCEL:
             history.set(item, "cancelled_at", now)
             if isinstance(item, Task):
                 history.set(item, "status", "cancelled")
-                cancel_open_subtasks(item, history)
         else:
             history.set(item, "repeat_ends_on", yesterday)
 

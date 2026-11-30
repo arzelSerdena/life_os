@@ -2,6 +2,7 @@
 
 from datetime import date, time
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -27,10 +28,10 @@ def test_task_must_share_its_projects_life_area(session: Session) -> None:
     _rejected(session, Task(title="Run", project_id=project.id, life_area_id=career.id))
 
 
-def test_project_link_needs_a_life_area(session: Session) -> None:
-    project = make_project(session, make_life_area(session))
-
-    _rejected(session, Task(title="Run", project_id=project.id))
+def test_project_link_needs_an_existing_project(session: Session) -> None:
+    """A standalone project's tasks have no life area, so the composite key isn't checked;
+    the plain key on project_id still is."""
+    _rejected(session, Task(title="Run", project_id=uuid4()))
 
 
 def test_section_must_be_in_the_tasks_project(session: Session) -> None:

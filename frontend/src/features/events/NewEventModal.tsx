@@ -19,6 +19,7 @@ import { PickerRow, PopoverField } from "../pickers/chips";
 import { DatePickerField } from "../pickers/DatePicker";
 import { type Owner, OwnerPanel } from "../pickers/OwnerPicker";
 import { RepeatField } from "../pickers/RepeatPicker";
+import { isOpenProject } from "../projects/status";
 import { formatTime, type TimeFormat, useTimeFormat } from "../tasks/format";
 import {
   canCreate,
@@ -47,9 +48,7 @@ export function NewEventHost() {
       spot={spot}
       today={today ?? localToday()}
       lifeAreas={lifeAreas.data.filter((area) => area.archived_at === null)}
-      projects={projects.data.filter(
-        (project) => project.status === "active" && project.archived_at === null,
-      )}
+      projects={projects.data.filter((project) => isOpenProject(project))}
       onClose={close}
     />
   );
@@ -58,7 +57,7 @@ export function NewEventHost() {
 /**
  * The New event pop-up (480 px; Approved: Calendar): Name, Owner, All day beside its switch,
  * Starts → Ends (each with its time under its date), then Repeat and Location. Create stays
- * disabled until it has a name and an owner. Enter submits, Esc cancels.
+ * disabled until it has a name (the owner is optional). Enter submits, Esc cancels.
  */
 export function NewEventModal({
   spot,

@@ -1,5 +1,5 @@
-"""Finished & archived: archived areas, finished or archived projects and archived
-routines, newest first."""
+"""Finished & archived: archived areas, finished projects and archived routines, newest
+first."""
 
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -64,8 +64,7 @@ def test_an_area_row_counts_what_restoring_it_brings_back(
         session,
         task(project, "Kanji"),
         Task(life_area_id=area.id, title="Read"),
-        # Archived on its own before the area: it stays archived after a restore.
-        Task(life_area_id=area.id, title="Old", archived_at=datetime(2026, 10, 1)),
+        Task(life_area_id=area.id, title="Old", status="done", completed_at=datetime(2026, 10, 1)),
         Metric(title="Words", life_area_id=area.id, aggregation="sum"),
     )
     post(client, f"/api/life-areas/{area.id}/archive")
@@ -77,14 +76,15 @@ def test_an_area_row_counts_what_restoring_it_brings_back(
     # Newest first; the ids break the tie between two archives in the same second.
     assert [row["title"] for row in rows] == ["Side projects", "Language"]
     language = rows[1]
-    assert (language["projects"], language["tasks"], language["metrics"]) == (1, 2, 1)
+    # Its projects and tasks are hidden while it is archived: all of them come back.
+    assert (language["projects"], language["tasks"], language["metrics"]) == (1, 3, 1)
     assert language["has_items"] is True
     assert language["archived_on"] == stamped_today()
     assert rows[0]["has_items"] is False
     assert (rows[0]["projects"], rows[0]["tasks"], rows[0]["metrics"]) == (0, 0, 0)
 
 
-def test_projects_list_done_cancelled_and_archived_with_their_task_counts(
+def test_projects_list_done_and_cancelled_with_their_task_counts(
     client: TestClient, session: Session
 ) -> None:
     area = make_life_area(session)
@@ -109,33 +109,33 @@ def test_projects_list_done_cancelled_and_archived_with_their_task_counts(
     post(client, f"/api/projects/{run.id}/complete")
     paint = make_project(session, area, "Kitchen repaint")
     post(client, f"/api/projects/{paint.id}/cancel")
-    blog = make_project(session, area, "Old blog")
-    post(client, f"/api/projects/{blog.id}/archive")
+    held = make_project(session, area, "Old blog")
+    post(client, f"/api/projects/{held.id}/hold")
 
     rows = archive(client)["projects"]
 
-    assert [row["title"] for row in rows] == ["Old blog", "Kitchen repaint", "Couch to 5K"]
-    blog_row, paint_row, run_row = rows
-    assert blog_row["status"] == "active" and blog_row["archived_at"] is not None
-    assert paint_row["status"] == "cancelled" and paint_row["archived_at"] is None
+    # On hold is paused, not finished.
+    assert [row["title"] for row in rows] == ["Kitchen repaint", "Couch to 5K"]
+    paint_row, run_row = rows
+    assert paint_row["status"] == "cancelled"
     # The open task was cancelled with the project and still counts.
     assert (run_row["done"], run_row["total"], run_row["has_items"]) == (1, 2, True)
     assert run_row["on"] == stamped_today()
     assert paint_row["has_items"] is False
 
 
-def test_a_project_archived_with_its_area_is_listed_and_cant_be_restored_alone(
+def test_a_project_in_an_archived_area_is_hidden_and_comes_back_with_it(
     client: TestClient, session: Session
 ) -> None:
     area = make_life_area(session)
     project = make_project(session, area, "Etsy shop")
     post(client, f"/api/life-areas/{area.id}/archive")
 
-    (row,) = archive(client)["projects"]
-    assert row["id"] == project.id
+    assert archive(client)["projects"] == []
+    assert project.id not in {row["id"] for row in client.get("/api/projects").json()}
 
-    response = client.post(f"/api/projects/{project.id}/unarchive")
-    assert response.status_code == 409
+    post(client, f"/api/life-areas/{area.id}/unarchive")
+    assert project.id in {row["id"] for row in client.get("/api/projects").json()}
 
 
 def _routine(client: TestClient, area: UUID, steps: list[str]) -> dict[str, Any]:

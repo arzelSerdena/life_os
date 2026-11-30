@@ -101,12 +101,12 @@ def test_leaves_out_archived_items_and_cancelled_tasks(
 ) -> None:
     make_life_area(session, "Old plan", archived_at=NOW)
     live = make_life_area(session, "Home")
-    make_project(session, live, "Plan the garden", archived_at=NOW)
+    make_project(session, live, "Plan the garden", deleted_at=NOW)
     add(
         session,
         Routine(title="Plan the week", archived_at=NOW),
         Task(title="Plan dinner", status="cancelled", cancelled_at=NOW),
-        Task(title="Plan the trip", archived_at=NOW),
+        Task(title="Plan the trip", deleted_at=NOW),
         Task(title="Plan holidays"),
     )
 

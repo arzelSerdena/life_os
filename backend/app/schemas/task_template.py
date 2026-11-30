@@ -49,6 +49,10 @@ class TaskTemplateRead(BaseModel):
     starts_on: date | None
     ends_on: date | None
     paused_at: UtcDatetime | None
+    # Set when a pause ends by itself: the series resumes on this day.
+    paused_until: date | None
+    # A missed occurrence moves to today, like a one-off task.
+    rollover_if_missed: bool
     archived_at: UtcDatetime | None
     created_at: UtcDatetime
     updated_at: UtcDatetime
@@ -80,6 +84,7 @@ class TaskTemplateCreate(BaseModel):
     repeat_from: RepeatFrom = "schedule"
     starts_on: date | None = None
     ends_on: date | None = None
+    rollover_if_missed: bool = False
     life_area_id: UUID | None = None
     project_id: UUID | None = None
     section_id: UUID | None = None
@@ -105,12 +110,21 @@ class TaskTemplateUpdate(BaseModel):
     repeat_from: RepeatFrom | None = None
     starts_on: date | None = None
     ends_on: date | None = None
+    rollover_if_missed: bool | None = None
     subtasks: Checklist | None = None
 
     _rule = field_validator("rrule")(_normalize_rule)
-    _no_nulls = field_validator("title", "priority", "repeat_from", "subtasks", mode="before")(
-        _reject_null
-    )
+    _no_nulls = field_validator(
+        "title", "priority", "repeat_from", "rollover_if_missed", "subtasks", mode="before"
+    )(_reject_null)
+
+
+class TemplatePause(BaseModel):
+    """Pause a recurring task, until a day if given (it then resumes by itself)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    until: date | None = None
 
 
 class TaskFromTemplate(BaseModel):

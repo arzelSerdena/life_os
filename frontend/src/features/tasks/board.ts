@@ -299,7 +299,7 @@ function projectSubgroups(
   tasks: readonly TaskRead[],
   { projects, lifeAreas }: Pick<BoardContext, "lifeAreas" | "projects">,
 ) {
-  const colorOf = (lifeAreaId: string) =>
+  const colorOf = (lifeAreaId: string | null) =>
     lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const ordered = [...projects].sort(
     (a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id),

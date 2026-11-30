@@ -1,8 +1,6 @@
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import {
-  Archive,
-  ArchiveRestore,
   CalendarDays,
   ChartLine,
   ChevronDown,
@@ -12,6 +10,7 @@ import {
   Ellipsis,
   Folder,
   ListChecks,
+  Pause,
   Pencil,
   Plus,
   Repeat,
@@ -23,18 +22,19 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   getProjectPageOptions,
+  holdProjectMutation,
   listProjectsOptions,
   reopenProjectMutation,
-  unarchiveProjectMutation,
   updateProjectMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type { ProjectPageRead, ProjectRead, TaskRead } from "../../client/types.gen";
+import type { LifeAreaRead, ProjectPageRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { Badge } from "../../components/Badge";
 import { PeriodSwitch } from "../../components/PeriodSwitch";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SectionCard } from "../../components/SectionCard";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
+import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
@@ -57,6 +57,7 @@ import { ProjectBoard } from "./ProjectBoard";
 import { type ProjectChange, ProjectChangeDialog } from "./ProjectChangeDialog";
 import { ProjectTaskList } from "./ProjectTaskList";
 import { projectPath } from "./paths";
+import { isOpenProject, PROJECT_STATUS } from "./status";
 
 /** One project's page over the selected period: the area page's cards for its own items. */
 export function ProjectPage() {
@@ -80,8 +81,15 @@ export function ProjectPage() {
     placeholderData: keepPreviousData,
   });
   const projects = useQuery(listProjectsOptions());
-  const reopen = useMutation(reopenProjectMutation());
-  const restore = useMutation(unarchiveProjectMutation());
+  const showToast = useChangeToast((state) => state.show);
+  const reopen = useMutation({
+    ...reopenProjectMutation(),
+    onSuccess: (change) => showToast(`Reopened “${change.project.title}”`, change.batch_id),
+  });
+  const hold = useMutation({
+    ...holdProjectMutation(),
+    onSuccess: (change) => showToast(`Put “${change.project.title}” on hold`, change.batch_id),
+  });
   const updateProject = useMutation(updateProjectMutation());
   const pending = usePendingDeletes((state) => state.pending);
   const shown = useMemo(
@@ -99,33 +107,48 @@ export function ProjectPage() {
   }
   if (!shown) return null;
 
-  const { project, life_area: area } = shown;
+  const { project } = shown;
+  // A standalone project has no life area.
+  const area = shown.life_area;
+  // The cards show the page in an area's shape; a standalone project's says "No area".
+  const cardsPage = { ...shown, life_area: area ?? noArea(project) };
   const parent =
     project.parent_project_id === null
       ? undefined
       : projects.data?.find((p) => p.id === project.parent_project_id);
-  const isArchived = project.archived_at !== null;
-  const isActive = project.status === "active" && !isArchived;
-  const canAdd = isActive && area.archived_at === null;
+  const isOpen = isOpenProject(project);
+  const canAdd = isOpen && (area === null || area.archived_at === null);
   const path = { path: { project_id: project.id } };
-  const owner = { lifeAreaId: area.id, projectId: project.id };
+  const owner = { lifeAreaId: area?.id ?? null, projectId: project.id };
   const addTask = () => openNewTask(owner, shown.today);
 
   return (
-    <div data-area={areaDataAttribute(area.color)} className="flex min-h-0 flex-1 flex-col">
+    <div
+      data-area={areaDataAttribute(area?.color ?? null)}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <header className="flex shrink-0 items-start gap-4 px-(--page-gutter) pt-(--page-gutter)">
         <div className="min-w-0">
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-1.5 type-meta text-(--text-tertiary)"
           >
-            <Link
-              to={`/areas/${area.id}`}
-              className="flex min-w-0 items-center gap-1.5 rounded-[4px] hover:text-(--text-primary) hover:underline"
-            >
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-solid)" />
-              <span className="truncate">{area.title}</span>
-            </Link>
+            {area ? (
+              <Link
+                to={`/areas/${area.id}`}
+                className="flex min-w-0 items-center gap-1.5 rounded-[4px] hover:text-(--text-primary) hover:underline"
+              >
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--area-solid)" />
+                <span className="truncate">{area.title}</span>
+              </Link>
+            ) : (
+              <Link
+                to="/areas/projects"
+                className="rounded-[4px] hover:text-(--text-primary) hover:underline"
+              >
+                Projects
+              </Link>
+            )}
             {parent && (
               <>
                 <ChevronRight aria-hidden className="size-3.5 shrink-0" />
@@ -145,7 +168,7 @@ export function ProjectPage() {
               strokeWidth={2}
             />
             <h1 className="truncate type-page-title text-(--page-title)">{project.title}</h1>
-            <Badge className="shrink-0">{STATUS[project.status]}</Badge>
+            <Badge className="shrink-0">{PROJECT_STATUS[project.status]}</Badge>
             <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-(--border-default)" />
             <SegmentSwitch
               label="Page view"
@@ -182,7 +205,7 @@ export function ProjectPage() {
               sections={project.sections}
             />
           ) : (
-            !isArchived && <PeriodSwitch />
+            <PeriodSwitch />
           )}
           <ProjectMenu
             project={project}
@@ -195,9 +218,9 @@ export function ProjectPage() {
                   body: { metrics_enabled: !project.metrics_enabled },
                 });
               }
-              if (key === "complete" || key === "cancel" || key === "archive") setChange(key);
+              if (key === "complete" || key === "cancel") setChange(key);
               if (key === "reopen") reopen.mutate(path);
-              if (key === "restore") restore.mutate(path);
+              if (key === "hold") hold.mutate(path);
               if (key === "delete") setIsDeleting(true);
             }}
           />
@@ -228,15 +251,10 @@ export function ProjectPage() {
           direction="both"
           className="flex min-h-0 flex-1 flex-col gap-4 px-(--page-gutter) pt-4 pb-(--page-gutter)"
         >
-          {isArchived && (
-            <p className="type-body text-(--text-tertiary)">
-              This project is archived. Restore it to plan in it again.
-            </p>
-          )}
-          {(reopen.error ?? restore.error) && <QueryError error={reopen.error ?? restore.error} />}
+          {(reopen.error ?? hold.error) && <QueryError error={reopen.error ?? hold.error} />}
           {page.isError && <QueryError error={page.error} onRetry={page.refetch} />}
           <ProjectCards
-            page={shown}
+            page={cardsPage}
             onAddMetric={
               canAdd && project.metrics_enabled && project.parent_project_id === null
                 ? () => setAdding("metric")
@@ -257,8 +275,8 @@ export function ProjectPage() {
       )}
       {adding === "subproject" && (
         <NewProjectModal
-          lifeAreas={[area]}
-          lifeAreaId={area.id}
+          lifeAreas={area ? [area] : []}
+          lifeAreaId={area?.id}
           parentProjectId={project.id}
           onClose={() => setAdding(null)}
         />
@@ -273,7 +291,9 @@ export function ProjectPage() {
         <DeleteProjectDialog
           project={project}
           onClose={() => setIsDeleting(false)}
-          onDeleted={() => navigate(`/areas/${area.id}`, { replace: true })}
+          onDeleted={() =>
+            navigate(area ? `/areas/${area.id}` : "/areas/projects", { replace: true })
+          }
         />
       )}
     </div>
@@ -295,10 +315,21 @@ export function pageView(value: string | null): PageView {
   return PAGE_VIEWS.find((key) => key === value) ?? "overview";
 }
 
-const STATUS = { active: "Active", done: "Done", cancelled: "Cancelled" } as const;
+/** What the cards show as a standalone project's life area. */
+function noArea(project: ProjectRead): LifeAreaRead {
+  return {
+    id: "",
+    title: "No area",
+    vision: null,
+    notes: null,
+    color: null,
+    sort_order: 0,
+    archived_at: null,
+    created_at: project.created_at,
+    updated_at: project.updated_at,
+  } as LifeAreaRead;
+}
 const PACE = { on_pace: "on pace", ahead: "ahead of pace", behind: "behind pace" } as const;
-const CHIP =
-  "inline-flex h-5 items-center gap-1 rounded-full px-2 type-tag font-medium whitespace-nowrap";
 
 /** The line under the name: area tag, status, dates, and progress against pace. */
 function HeaderFacts({ page }: { page: ProjectPageRead }) {
@@ -306,7 +337,7 @@ function HeaderFacts({ page }: { page: ProjectPageRead }) {
   const start = project.start_date ?? project.created_at.slice(0, 10);
   const { done, total } = project.progress;
   const share = total ? Math.round((done / total) * 100) : 0;
-  const isActive = project.status === "active";
+  const isActive = isOpenProject(project);
 
   let dates: string;
   if (!project.due_date) {
@@ -331,12 +362,6 @@ function HeaderFacts({ page }: { page: ProjectPageRead }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 pl-7 type-meta text-(--text-tertiary)">
-      {project.archived_at && (
-        <span className={`${CHIP} bg-(--bg-hover) text-(--text-secondary)`}>
-          <Archive aria-hidden className="size-[11px]" />
-          Archived
-        </span>
-      )}
       <span className="whitespace-nowrap">
         {dates}
         {finished}
@@ -385,7 +410,7 @@ function ProjectCards({
   onAddEvent,
   onAddTask,
 }: {
-  page: ProjectPageRead;
+  page: ProjectPageRead & { life_area: LifeAreaRead };
   onAddMetric?: () => void;
   onAddSubproject?: () => void;
   onAddEvent?: () => void;
@@ -509,8 +534,8 @@ function MenuItem({ id, label, icon }: { id: string; label: string; icon: ReactN
   );
 }
 
-/** Edit (the detail panel), Complete, Cancel or Reopen, Archive or Restore, then Delete,
- * which only an empty project allows. */
+/** Edit (the detail panel), Complete, Cancel, Put on hold or Reopen, then Delete, which
+ * asks what happens to the project's contents. */
 function ProjectMenu({
   project,
   hasMetrics,
@@ -520,12 +545,8 @@ function ProjectMenu({
   hasMetrics: boolean;
   onAction: (key: string) => void;
 }) {
-  const isArchived = project.archived_at !== null;
-  const isActive = project.status === "active";
-  const disabledKeys = [
-    ...(project.has_items ? ["delete"] : []),
-    ...(project.metrics_enabled && hasMetrics ? ["toggle-metrics"] : []),
-  ];
+  const isOpen = isOpenProject(project);
+  const disabledKeys = project.metrics_enabled && hasMetrics ? ["toggle-metrics"] : [];
   return (
     <Dropdown>
       <Button
@@ -547,39 +568,29 @@ function ProjectMenu({
               icon={<ChartLine aria-hidden className={ICON} />}
             />
           )}
-          {!isArchived && isActive && (
+          {project.status !== "active" && (
+            <MenuItem
+              id="reopen"
+              label={project.status === "on_hold" ? "Resume project" : "Reopen project"}
+              icon={<RotateCcw aria-hidden className={ICON} />}
+            />
+          )}
+          {isOpen && (
             <MenuItem
               id="complete"
               label="Complete project"
               icon={<CircleCheck aria-hidden className={ICON} />}
             />
           )}
-          {!isArchived && isActive && (
+          {isOpen && (
             <MenuItem
               id="cancel"
               label="Cancel project"
               icon={<CircleX aria-hidden className={ICON} />}
             />
           )}
-          {!isArchived && !isActive && (
-            <MenuItem
-              id="reopen"
-              label="Reopen project"
-              icon={<RotateCcw aria-hidden className={ICON} />}
-            />
-          )}
-          {isArchived ? (
-            <MenuItem
-              id="restore"
-              label="Restore project"
-              icon={<ArchiveRestore aria-hidden className={ICON} />}
-            />
-          ) : (
-            <MenuItem
-              id="archive"
-              label="Archive project"
-              icon={<Archive aria-hidden className={ICON} />}
-            />
+          {project.status === "active" && (
+            <MenuItem id="hold" label="Put on hold" icon={<Pause aria-hidden className={ICON} />} />
           )}
           <Separator />
           <Dropdown.Item
@@ -591,11 +602,6 @@ function ProjectMenu({
             <Trash2 aria-hidden className="mt-1 size-4 shrink-0" />
             <span className="flex flex-col py-1">
               <Label>Delete project</Label>
-              {project.has_items && (
-                <span className="type-tag leading-[14px] text-(--text-tertiary)">
-                  Only empty projects can be deleted. Archive it instead.
-                </span>
-              )}
             </span>
           </Dropdown.Item>
         </Dropdown.Menu>

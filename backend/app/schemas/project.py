@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.common import Notes, Title, UtcDatetime
 
-ProjectStatus = Literal["active", "done", "cancelled"]
+ProjectStatus = Literal["active", "on_hold", "done", "cancelled"]
 
 
 def _reject_null(value: object) -> object:
@@ -33,7 +33,8 @@ class ProjectProgress(BaseModel):
 
 class ProjectRead(BaseModel):
     id: UUID
-    life_area_id: UUID
+    # None for a standalone project.
+    life_area_id: UUID | None
     parent_project_id: UUID | None
     title: str
     notes: str | None
@@ -42,21 +43,21 @@ class ProjectRead(BaseModel):
     status: ProjectStatus
     completed_at: UtcDatetime | None
     cancelled_at: UtcDatetime | None
-    archived_at: UtcDatetime | None
     sort_order: int
     metrics_enabled: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime
     sections: list[SectionRead]
     progress: ProjectProgress
-    # Only an empty project can be deleted.
+    # Whether deleting it asks what happens to its contents.
     has_items: bool
 
 
 class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: UUID
+    # Leave out for a standalone project. A sub-project takes its parent's.
+    life_area_id: UUID | None = None
     parent_project_id: UUID | None = None
     title: Title
     notes: Notes | None = None
@@ -83,11 +84,12 @@ class ProjectUpdate(BaseModel):
 
 
 class ProjectMove(BaseModel):
-    """Move the project to another life area. Everything in it moves too."""
+    """Move the project to another life area, or null to make it standalone. Everything in
+    it moves too."""
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: UUID
+    life_area_id: UUID | None
 
 
 class ProjectReschedule(BaseModel):

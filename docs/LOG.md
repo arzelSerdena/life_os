@@ -1,5 +1,26 @@
 # Life OS — Log
 
+## 2026-12-01
+
+**Done**
+
+- **Slice 4.2 (Domain v2 & 30-day Trash)** on `feat/domain-v2-and-trash`:
+  - Migration `0002_domain_v2_and_trash.py` (CHECKs and partial indexes written by hand, round-tripped up/down/up on a scratch DB): tasks and projects lose `archived_at` (archived open ones would become cancelled; your data had none), projects gain `on_hold`, subtasks are `todo`/`done` only, projects/events/routine steps may have no life area, plain FKs on `project_id` and `parent_project_id`, `deleted_at` on 8 tables with partial indexes, `tasks.estimate_minutes`, `task_templates.paused_until` and `rollover_if_missed`. It also renames the subtask CHECKs 0001 had named `ck_tasks_*`.
+  - **Trash** (`services/trash.py`, `routers/trash.py`): deleting now moves items to the Trash; `soft_delete.py` hides them from every query. `GET /api/trash` (search, `expires_in_days`), restore (`restore_with_parent` / `restore_to_inbox`; a purged parent means it comes back without it), `DELETE /api/trash/{kind}/{id}` (Delete forever), `DELETE /api/trash` (Empty trash), and `purge_older_than` for the 30-day clean-up (its cron endpoint is 4.5). Undo restores a delete's exact batch.
+  - **Two-option delete** for life areas and projects (`mode=cascade|unlink`, `GET .../delete-preview` counts; no mode with contents → 409). UI: `ContainerDeleteDialog` ("Move everything to the Trash" / "Keep its contents") everywhere an area or project is deleted; delete is no longer disabled for non-empty ones.
+  - **On hold**: `POST /api/projects/{id}/hold`; menus show Put on hold / Resume project; on-hold projects stay in pickers, the sidebar and the Calendar.
+  - **Standalone projects**: New project has a "No area" choice (the default); they list after the areas in the sidebar; the project page works without an area. Moving a project in or out of an area carries its items, undoable. Events and routine steps can be created with no owner.
+  - **Rollover**: a timed task rolls over as all-day; recurring occurrences roll over only with "Roll over if missed"; "Pause until" resumes a series by itself (API only for now).
+  - Archived areas hide their projects and tasks by a filter instead of stamping them; Finished & archived lists only done and cancelled projects; Archive task and Archive/Restore project are gone.
+  - `/trash` page (search, Expires in N days, Restore with the parent-in-Trash prompt, Delete forever, Empty trash) and a Trash link in the sidebar footer.
+  - Docs: `DOMAIN.md` (ownership, status, Deleting), decision log entry, `CLAUDE.md` data rules, `V1_CHECKLIST.md`.
+  - Checks: pytest 691 (new `test_trash.py`, `test_rollover_rules.py`), Vitest 396, Playwright 89 (new `e2e/trash.spec.ts`).
+
+**Next**
+
+- Slice `4.3` (`feat/multi-tenancy-timezones`): `user_id` on every table, request-scoped timezones, `test_tenancy.py`, and the `(user_id, …)` composite indexes deferred from 4.2. (Backups were retired in 4.1.)
+- Run `just migrate` (or `just app`) to apply `0002` to `evern_dev`.
+
 ## 2026-11-30
 
 **Done**

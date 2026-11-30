@@ -210,16 +210,20 @@ def test_new_tasks_with_only_a_due_date_go_to_the_end_of_that_day(client: TestCl
     assert due["sort_order"] == 1
 
 
-def test_cancelled_and_archived_tasks_are_hidden_unless_asked_for(client: TestClient) -> None:
+def test_cancelled_tasks_and_those_of_archived_areas_are_hidden_unless_asked_for(
+    client: TestClient, session: Session
+) -> None:
     cancelled = _create(client, "Cancelled")
-    archived = _create(client, "Archived")
+    area = make_life_area(session)
+    _create(client, "In an archived area", life_area_id=area.id)
     _create(client, "Open")
     _action(client, cancelled["id"], "cancel")
-    _action(client, archived["id"], "archive")
+    area.archived_at = utc_now()
+    session.commit()
 
     assert _titles(client) == ["Open"]
     assert set(_titles(client, include_cancelled=True)) == {"Open", "Cancelled"}
-    assert set(_titles(client, include_archived=True)) == {"Open", "Archived"}
+    assert set(_titles(client, include_archived=True)) == {"Open", "In an archived area"}
 
 
 @pytest.mark.parametrize(
@@ -323,7 +327,7 @@ def test_clearing_the_due_date_needs_the_due_time_cleared_too(client: TestClient
 # ---------- Status, cascades and undo ----------
 
 
-def test_completing_a_task_cancels_its_open_subtasks(client: TestClient) -> None:
+def test_completing_a_task_leaves_its_checklist_as_it_is(client: TestClient) -> None:
     task = _create(client, "Pack", subtasks=["Shoes", "Watch"])
     shoes = task["subtasks"][0]
     client.patch(f"/api/subtasks/{shoes['id']}", json={"status": "done"})
@@ -334,16 +338,16 @@ def test_completing_a_task_cancels_its_open_subtasks(client: TestClient) -> None
     assert change["task"]["status"] == "done"
     assert change["task"]["completed_at"].endswith("Z")
     statuses = {subtask["title"]: subtask["status"] for subtask in change["task"]["subtasks"]}
-    assert statuses == {"Shoes": "done", "Watch": "cancelled"}
+    assert statuses == {"Shoes": "done", "Watch": "todo"}
 
 
-def test_undo_restores_the_task_and_its_subtasks(client: TestClient) -> None:
+def test_undo_restores_the_task(client: TestClient) -> None:
     task = _create(client, "Pack", subtasks=["Shoes"])
     change = _action(client, task["id"], "cancel")
 
     response = client.post(f"/api/undo/{change['batch_id']}")
 
-    assert response.json() == {"restored_items": 2}
+    assert response.json() == {"restored_items": 1}
     restored = client.get(f"{URL}/{task['id']}").json()
     assert (restored["status"], restored["cancelled_at"]) == ("todo", None)
     assert restored["subtasks"][0]["status"] == "todo"
@@ -399,33 +403,26 @@ def test_reopen_is_refused_in_a_finished_project(client: TestClient, session: Se
     assert client.post(f"{URL}/{task['id']}/reopen").status_code == 409
 
 
-def test_archiving_hides_the_task_and_cancels_open_subtasks(client: TestClient) -> None:
+def test_a_subtask_is_to_do_or_done(client: TestClient) -> None:
     task = _create(client, subtasks=["Shoes"])
+    subtask = task["subtasks"][0]["id"]
 
-    change = _action(client, task["id"], "archive")
-    again = _action(client, task["id"], "archive")
+    cancelled = client.patch(f"/api/subtasks/{subtask}", json={"status": "cancelled"})
 
-    assert change["task"]["archived_at"].endswith("Z")
-    assert change["task"]["subtasks"][0]["status"] == "cancelled"
-    assert again["batch_id"] is None
-    assert again["task"]["archived_at"] == change["task"]["archived_at"]
-    assert client.post(f"{URL}/{task['id']}/complete").status_code == 409
+    assert cancelled.status_code == 422
+    done = client.patch(f"/api/subtasks/{subtask}", json={"status": "done"}).json()
+    assert done["status"] == "done" and done["completed_at"].endswith("Z")
+    assert "cancelled_at" not in done
 
 
-def test_unarchive_is_refused_under_an_archived_life_area(
-    client: TestClient, session: Session
-) -> None:
-    life_area = make_life_area(session)
-    task = _create(client, life_area_id=life_area.id)
-    _action(client, task["id"], "archive")
-    life_area.archived_at = utc_now()
-    session.commit()
+def test_a_task_has_an_optional_estimate(client: TestClient) -> None:
+    task = _create(client, estimate_minutes=30)
+    assert task["estimate_minutes"] == 30
 
-    assert client.post(f"{URL}/{task['id']}/unarchive").status_code == 409
-
-    life_area.archived_at = None
-    session.commit()
-    assert _action(client, task["id"], "unarchive")["task"]["archived_at"] is None
+    response = client.patch(f"{URL}/{task['id']}", json={"estimate_minutes": 1441})
+    assert response.status_code == 422
+    cleared = client.patch(f"{URL}/{task['id']}", json={"estimate_minutes": None}).json()
+    assert cleared["task"]["estimate_minutes"] is None
 
 
 # ---------- Moving ----------

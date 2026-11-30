@@ -1,7 +1,6 @@
 import { Button, Popover, Tooltip } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  Archive,
   ArchiveRestore,
   Folder,
   type LucideIcon,
@@ -14,13 +13,11 @@ import {
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
-  archiveProjectMutation,
   getArchiveOptions,
   listLifeAreasOptions,
   listProjectsOptions,
   reopenProjectMutation,
   unarchiveLifeAreaMutation,
-  unarchiveProjectMutation,
   unarchiveRoutineMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type {
@@ -186,8 +183,6 @@ function AreaRows({ data, onDelete }: { data: ArchiveRead; onDelete: (target: De
                 label: "Delete area",
                 icon: Trash2,
                 isDanger: true,
-                isDisabled: area.has_items,
-                hint: area.has_items ? "Only empty areas can be deleted." : undefined,
                 onAction: () => onDelete({ kind: "area", area }),
               },
             ]}
@@ -211,10 +206,8 @@ function ProjectRows({
 }) {
   const navigate = useNavigate();
   const toast = useRestoreToast();
-  const restore = useMutation(unarchiveProjectMutation());
   const reopen = useMutation(reopenProjectMutation());
-  const archive = useMutation(archiveProjectMutation());
-  const error = restore.error ?? reopen.error ?? archive.error;
+  const error = reopen.error;
   const groups = groupProjects(data.projects, hiddenAreas);
   if (data.projects.length === 0) return <Empty tab="projects" />;
   if (groups.length === 0) {
@@ -226,39 +219,23 @@ function ProjectRows({
   const row = (project: FinishedProjectRead) => {
     const area = lifeAreas.find((item) => item.id === project.life_area_id);
     const path = { project_id: project.id };
-    const isArchived = project.archived_at !== null;
     const blocker = restoreBlocker(project, lifeAreas);
-    const onRestore = () =>
-      restore.mutate(
-        { path },
-        { onSuccess: (change) => toast(`Restored “${project.title}”`, change.batch_id) },
-      );
+    const blocked = blocker ? `Restore ${blocker} first.` : undefined;
     const onReopen = () =>
       reopen.mutate(
         { path },
         { onSuccess: (change) => toast(`Reopened “${project.title}”`, change.batch_id) },
       );
-    const onArchive = () =>
-      archive.mutate(
-        { path },
-        { onSuccess: (change) => toast(`Archived “${project.title}”`, change.batch_id) },
-      );
-    const blocked = blocker ? `Restore ${blocker} first.` : undefined;
-    const statusActions: PanelAction[] = isArchived
-      ? [
-          {
-            id: "restore",
-            label: "Restore project",
-            icon: ArchiveRestore,
-            onAction: onRestore,
-            isDisabled: blocker !== null,
-            hint: blocked,
-          },
-        ]
-      : [
-          { id: "reopen", label: "Reopen project", icon: RotateCcw, onAction: onReopen },
-          { id: "archive", label: "Archive project", icon: Archive, onAction: onArchive },
-        ];
+    const statusActions: PanelAction[] = [
+      {
+        id: "reopen",
+        label: "Reopen project",
+        icon: RotateCcw,
+        onAction: onReopen,
+        isDisabled: blocker !== null,
+        hint: blocked,
+      },
+    ];
     return (
       <Row
         key={project.id}
@@ -267,11 +244,7 @@ function ProjectRows({
         title={project.title}
         meta={projectMeta(project, area?.title, THIS_YEAR)}
         onOpen={() => navigate(projectPath(project.id))}
-        quick={
-          isArchived
-            ? { label: "Restore", icon: ArchiveRestore, onPress: onRestore, blocked }
-            : { label: "Reopen", icon: RotateCcw, onPress: onReopen }
-        }
+        quick={{ label: "Reopen", icon: RotateCcw, onPress: onReopen, blocked }}
         actions={[
           ...statusActions,
           {
@@ -279,8 +252,6 @@ function ProjectRows({
             label: "Delete project",
             icon: Trash2,
             isDanger: true,
-            isDisabled: project.has_items,
-            hint: project.has_items ? "Only empty projects can be deleted." : undefined,
             onAction: () => onDelete({ kind: "project", id: project.id }),
           },
         ]}

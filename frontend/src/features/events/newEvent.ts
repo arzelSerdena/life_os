@@ -157,11 +157,8 @@ export function newEventProblem(values: NewEventValues): string | null {
 }
 
 export function canCreate(values: NewEventValues): boolean {
-  return (
-    values.title.trim() !== "" &&
-    (values.lifeAreaId !== null || values.projectId !== null) &&
-    newEventProblem(values) === null
-  );
+  // An event may have no owner (quick capture); it then sits in the Inbox.
+  return values.title.trim() !== "" && newEventProblem(values) === null;
 }
 
 /**

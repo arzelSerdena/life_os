@@ -64,6 +64,9 @@ const TasksProjectsBoardPage = lazy(() =>
 const CalendarPage = lazy(() =>
   import("./features/calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })),
 );
+const TrashPage = lazy(() =>
+  import("./features/trash/TrashPage").then((module) => ({ default: module.TrashPage })),
+);
 const SettingsPage = lazy(() =>
   import("./features/settings/SettingsPage").then((module) => ({ default: module.SettingsPage })),
 );
@@ -223,6 +226,14 @@ export function App() {
           element={
             <Suspense fallback={null}>
               <CalendarPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="trash"
+          element={
+            <Suspense fallback={null}>
+              <TrashPage />
             </Suspense>
           }
         />

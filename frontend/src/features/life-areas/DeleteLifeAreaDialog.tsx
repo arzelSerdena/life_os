@@ -1,7 +1,5 @@
-import { deleteLifeArea } from "../../client/sdk.gen";
 import type { LifeAreaRead } from "../../client/types.gen";
-import { ConfirmDialog } from "../confirming/ConfirmDialog";
-import { useDeletedToast } from "../deleting/deleteDialogs";
+import { ContainerDeleteDialog } from "../deleting/ContainerDeleteDialog";
 
 type DeleteLifeAreaDialogProps = {
   lifeArea: Pick<LifeAreaRead, "id" | "title">;
@@ -9,21 +7,13 @@ type DeleteLifeAreaDialogProps = {
   onDeleted?: () => void;
 };
 
-/** Only an empty area can be deleted, so nothing goes with it; the API refuses the others. */
+/** Moves the area to the Trash; with contents, asks whether they go too or stay. */
 export function DeleteLifeAreaDialog({ lifeArea, onClose, onDeleted }: DeleteLifeAreaDialogProps) {
-  const toast = useDeletedToast();
   return (
-    <ConfirmDialog
-      title={`Delete “${lifeArea.title}”?`}
-      action="Delete area"
-      tone="delete"
-      groups={[]}
-      onConfirm={async () => {
-        await deleteLifeArea({ path: { life_area_id: lifeArea.id }, throwOnError: true });
-        toast(`Deleted “${lifeArea.title}”`);
-      }}
+    <ContainerDeleteDialog
+      item={{ kind: "life_area", id: lifeArea.id, title: lifeArea.title }}
       onClose={onClose}
-      onDone={onDeleted}
+      onDeleted={onDeleted}
     />
   );
 }

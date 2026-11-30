@@ -218,7 +218,7 @@ export function BlockTemplateEditor({ id }: { id: string }) {
         <ConfirmDialog
           title={`Delete “${data.title}”?`}
           action="Delete block"
-          tone="delete"
+          tone="purge"
           groups={[]}
           onConfirm={() => remove.mutateAsync({ path: { template_id: id } })}
           onClose={() => setDeleting(false)}
@@ -672,7 +672,7 @@ function ScheduleRow({
         <ConfirmDialog
           title="Delete this schedule?"
           action="Delete schedule"
-          tone="delete"
+          tone="purge"
           groups={[]}
           onConfirm={() => remove.mutateAsync({ path })}
           onClose={() => setDeleting(false)}

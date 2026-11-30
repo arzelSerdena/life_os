@@ -1,5 +1,6 @@
 """Import every model here so Alembic autogenerate can see it through `Base.metadata`."""
 
+from app.models import soft_delete  # noqa: F401  (registers the Trash filter)
 from app.models.app_settings import AppSettings
 from app.models.base import Base, BaseMixin
 from app.models.block import (

@@ -13,6 +13,7 @@ from app.schemas.task_template import (
     TaskTemplateCreate,
     TaskTemplateRead,
     TaskTemplateUpdate,
+    TemplatePause,
 )
 from app.services import previews
 from app.services import templates as service
@@ -66,8 +67,14 @@ def move_task_template(
 
 
 @router.post("/{template_id}/pause", responses=NOT_FOUND)
-def pause_task_template(session: SessionDep, template_id: UUID) -> TaskTemplateRead:
-    return _read(service.pause_template(session, template_id))
+def pause_task_template(
+    session: SessionDep, template_id: UUID, data: TemplatePause | None = None
+) -> TaskTemplateRead:
+    """Pause a recurring task: it makes no new occurrences. With `until`, it resumes by
+    itself on that day ("Pause until")."""
+    return _read(
+        service.pause_template(session, template_id, data.until if data is not None else None)
+    )
 
 
 @router.post("/{template_id}/resume", responses=NOT_FOUND)

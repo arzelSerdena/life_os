@@ -148,7 +148,7 @@ export function AreaPage() {
 }
 
 /** Leaves out tasks waiting to be deleted: any change refetches the page, and they'd be back. */
-export function withoutPending<Page extends AreaPageRead>(
+export function withoutPending<Page extends Omit<AreaPageRead, "life_area">>(
   page: Page,
   pending: ReturnType<typeof usePendingDeletes.getState>["pending"],
 ): Page {

@@ -19,11 +19,12 @@ from app.schemas.task import (
     TaskStatus,
     TaskUpdate,
 )
-from app.services import templates
+from app.services import templates, trash
 from app.services.block_membership import release_moved_task
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
-from app.services.task_rules import cancel_open_subtasks, in_inbox, next_position, on_day
+from app.services.task_rules import in_inbox, next_position, on_day
+from app.services.visibility import in_live_area
 
 PRIORITY_RANK = case({"high": 0, "medium": 1, "low": 2, "none": 3}, value=Task.priority, else_=3)
 
@@ -79,7 +80,7 @@ def list_tasks(session: Session, filters: TaskFilters) -> Sequence[Task]:
     if not filters.include_cancelled:
         query = query.where(Task.status != "cancelled")
     if not filters.include_archived:
-        query = query.where(Task.archived_at.is_(None))
+        query = query.where(in_live_area(Task.life_area_id))
 
     query = query.order_by(Task.sort_order, Task.placement_date, PRIORITY_RANK, Task.id)
     return session.scalars(query).all()
@@ -217,8 +218,8 @@ def cancel_task(session: Session, task_id: UUID) -> TaskChange:
 
 
 def reopen_task(session: Session, task_id: UUID) -> TaskChange:
-    """Back to to-do. Subtasks the task cancelled stay cancelled; undo restores them."""
-    task = _get_unarchived(session, task_id)
+    """Back to to-do."""
+    task = get_task(session, task_id)
     if task.status == "todo":
         raise ConflictError(f"Task {task_id} is already to-do.")
     ensure_owner_open(session, task.life_area_id, task.project_id)
@@ -229,25 +230,6 @@ def reopen_task(session: Session, task_id: UUID) -> TaskChange:
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def archive_task(session: Session, task_id: UUID) -> TaskChange:
-    """Hide the task and cancel its open subtasks. Archiving twice changes nothing."""
-    task = get_task(session, task_id)
-    history = ChangeRecorder(session)
-    if task.archived_at is None:
-        history.set(task, "archived_at", utc_now())
-        cancel_open_subtasks(task, history)
-    return TaskChange(_save(session, task), history.batch_id)
-
-
-def unarchive_task(session: Session, task_id: UUID) -> TaskChange:
-    task = get_task(session, task_id)
-    history = ChangeRecorder(session)
-    if task.archived_at is not None:
-        ensure_owner_open(session, task.life_area_id, task.project_id)
-        history.set(task, "archived_at", None)
-    return TaskChange(_save(session, task), history.batch_id)
-
-
 def delete_task(session: Session, task_id: UUID) -> None:
     task = get_task(session, task_id)
     if task.occurrence_date is not None:
@@ -255,8 +237,7 @@ def delete_task(session: Session, task_id: UUID) -> None:
         raise ConflictError(
             f"Task {task_id} is an occurrence of a recurring task. Cancel it instead."
         )
-    session.delete(task)
-    session.commit()
+    trash.trash_item(session, task)
 
 
 def create_subtask(session: Session, task_id: UUID, data: SubtaskCreate) -> Subtask:
@@ -284,7 +265,6 @@ def update_subtask(session: Session, subtask_id: UUID, data: SubtaskUpdate) -> S
         now = utc_now()
         subtask.status = new_status
         subtask.completed_at = now if new_status == "done" else None
-        subtask.cancelled_at = now if new_status == "cancelled" else None
     return _save(session, subtask)
 
 
@@ -294,28 +274,21 @@ def delete_subtask(session: Session, subtask_id: UUID) -> None:
 
 
 def _finish(session: Session, task_id: UUID, *, status: str, timestamp_field: str) -> TaskChange:
-    """Mark the task done or cancelled, and cancel its open subtasks, as one undoable batch."""
-    task = _get_unarchived(session, task_id)
+    """Mark the task done or cancelled as one undoable batch. Its checklist stays as it is."""
+    task = get_task(session, task_id)
     if task.status != "todo":
         raise ConflictError(f"Task {task_id} is already {task.status}. Reopen it first.")
     history = ChangeRecorder(session)
     history.set(task, "status", status)
     history.set(task, timestamp_field, utc_now())
-    cancel_open_subtasks(task, history)
     templates.after_occurrence_finished(session, task, history)
     return TaskChange(_save(session, task), history.batch_id)
 
 
-def _get_unarchived(session: Session, task_id: UUID) -> Task:
-    task = get_task(session, task_id)
-    if task.archived_at is not None:
-        raise ConflictError(f"Task {task_id} is archived. Restore it first.")
-    return task
-
-
 def _get_subtask(session: Session, subtask_id: UUID) -> Subtask:
     subtask = session.get(Subtask, subtask_id)
-    if subtask is None:
+    if subtask is None or session.get(Task, subtask.task_id) is None:
+        # A subtask of a task in the Trash is gone with it.
         raise NotFoundError(f"Subtask {subtask_id} not found")
     return subtask
 

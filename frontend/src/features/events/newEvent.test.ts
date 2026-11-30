@@ -109,10 +109,10 @@ describe("newEventProblem and canCreate", () => {
     );
   });
 
-  it("needs a name and an owner", () => {
+  it("needs a name; the owner is optional", () => {
     expect(canCreate(base())).toBe(true);
     expect(canCreate(base({ title: "  " }))).toBe(false);
-    expect(canCreate(base({ lifeAreaId: null }))).toBe(false);
+    expect(canCreate(base({ lifeAreaId: null }))).toBe(true);
   });
 });
 

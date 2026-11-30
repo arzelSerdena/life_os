@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addBlockTemplateItem, archiveBlockSchedule, archiveBlockStep, archiveBlockTemplate, archiveDurationPreset, archiveEvent, archiveLifeArea, archiveMetric, archiveProject, archiveRoutine, archiveRoutineStep, archiveTask, archiveTaskTemplate, attachToBlockDay, cancelEvent, cancelEventOccurrence, cancelProject, cancelTask, cancelTaskSeries, changeRoutineSchedule, clearRoutineStepDay, completeProject, completeTask, createBlockSchedule, createBlockStep, createBlockTemplate, createDurationPreset, createEvent, createLifeArea, createMetric, createMetricEntry, createMetricTarget, createProject, createRoutine, createRoutineStep, createSection, createSubtask, createTask, createTaskFromTemplate, createTaskTemplate, deleteBlockSchedule, deleteBlockStep, deleteBlockTemplate, deleteBlockTemplateItem, deleteDurationPreset, deleteEvent, deleteEventOccurrence, deleteLifeArea, deleteMetric, deleteMetricEntry, deleteMetricTarget, deleteProject, deleteRoutine, deleteRoutineStep, deleteSection, deleteSubtask, deleteTask, deleteTaskTemplate, detachFromBlockDay, editEventOccurrence, editTaskSeries, exportData, getAbout, getArchive, getAreaPage, getBlockDay, getBlockTemplate, getDays, getEvent, getEventOccurrence, getHome, getLifeArea, getMetric, getOverview, getProject, getProjectPage, getProjectsOverview, getRoutine, getRoutinePage, getRoutinesHistory, getRoutinesOverview, getSettings, getTask, getTaskTemplate, getWeek, health, listBlockDays, listBlockEligible, listBlockSchedules, listBlockSteps, listBlockTemplates, listDurationPresets, listEventOccurrences, listEvents, listLifeAreas, listMetricEntries, listMetrics, listProjects, listRoutines, listRoutineStepsForDay, listTasks, listTaskTemplates, moveEvent, moveMetric, moveProject, moveRoutineStep, moveTask, moveTaskTemplate, type Options, pauseBlockSchedule, pauseRoutine, pauseRoutineStep, pauseTaskTemplate, previewEventDelete, previewLifeAreaArchive, previewMetricDelete, previewProjectChange, previewRoutineDelete, previewRoutineStepDelete, previewTaskTemplateDelete, reopenProject, reopenTask, reorderBlockSteps, reorderBlockTemplateItems, reorderBlockTemplates, reorderDurationPresets, reorderLifeAreas, reorderProjects, reorderRoutines, reorderSections, reorderTasks, replaceMetricTarget, rescheduleEvent, rescheduleProject, restoreEventOccurrence, resumeBlockSchedule, resumeRoutine, resumeRoutineStep, resumeTaskTemplate, search, setRoutineStepDay, skipRoutineDay, unarchiveBlockSchedule, unarchiveBlockStep, unarchiveBlockTemplate, unarchiveDurationPreset, unarchiveEvent, unarchiveLifeArea, unarchiveMetric, unarchiveProject, unarchiveRoutine, unarchiveRoutineStep, unarchiveTask, unarchiveTaskTemplate, uncancelEvent, undoBatch, updateBlockDay, updateBlockDayItem, updateBlockSchedule, updateBlockStep, updateBlockTemplate, updateBlockTemplateItem, updateDurationPreset, updateEvent, updateLifeArea, updateMetric, updateMetricEntry, updateProject, updateRoutine, updateRoutineStep, updateSection, updateSettings, updateSubtask, updateTask, updateTaskTemplate } from '../sdk.gen';
-import type { AddBlockTemplateItemData, AddBlockTemplateItemError, AddBlockTemplateItemResponse, ArchiveBlockScheduleData, ArchiveBlockScheduleError, ArchiveBlockScheduleResponse, ArchiveBlockStepData, ArchiveBlockStepError, ArchiveBlockStepResponse, ArchiveBlockTemplateData, ArchiveBlockTemplateError, ArchiveBlockTemplateResponse, ArchiveDurationPresetData, ArchiveDurationPresetError, ArchiveDurationPresetResponse, ArchiveEventData, ArchiveEventError, ArchiveEventResponse, ArchiveLifeAreaData, ArchiveLifeAreaError, ArchiveLifeAreaResponse, ArchiveMetricData, ArchiveMetricError, ArchiveMetricResponse, ArchiveProjectData, ArchiveProjectError, ArchiveProjectResponse, ArchiveRoutineData, ArchiveRoutineError, ArchiveRoutineResponse, ArchiveRoutineStepData, ArchiveRoutineStepError, ArchiveRoutineStepResponse, ArchiveTaskData, ArchiveTaskError, ArchiveTaskResponse, ArchiveTaskTemplateData, ArchiveTaskTemplateError, ArchiveTaskTemplateResponse, AttachToBlockDayData, AttachToBlockDayError, AttachToBlockDayResponse, CancelEventData, CancelEventError, CancelEventOccurrenceData, CancelEventOccurrenceError, CancelEventOccurrenceResponse, CancelEventResponse, CancelProjectData, CancelProjectError, CancelProjectResponse, CancelTaskData, CancelTaskError, CancelTaskResponse, CancelTaskSeriesData, CancelTaskSeriesError, CancelTaskSeriesResponse, ChangeRoutineScheduleData, ChangeRoutineScheduleError, ChangeRoutineScheduleResponse, ClearRoutineStepDayData, ClearRoutineStepDayError, ClearRoutineStepDayResponse, CompleteProjectData, CompleteProjectError, CompleteProjectResponse, CompleteTaskData, CompleteTaskError, CompleteTaskResponse, CreateBlockScheduleData, CreateBlockScheduleError, CreateBlockScheduleResponse, CreateBlockStepData, CreateBlockStepError, CreateBlockStepResponse, CreateBlockTemplateData, CreateBlockTemplateError, CreateBlockTemplateResponse, CreateDurationPresetData, CreateDurationPresetError, CreateDurationPresetResponse, CreateEventData, CreateEventError, CreateEventResponse, CreateLifeAreaData, CreateLifeAreaError, CreateLifeAreaResponse, CreateMetricData, CreateMetricEntryData, CreateMetricEntryError, CreateMetricEntryResponse, CreateMetricError, CreateMetricResponse, CreateMetricTargetData, CreateMetricTargetError, CreateMetricTargetResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, CreateRoutineStepData, CreateRoutineStepError, CreateRoutineStepResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateSubtaskData, CreateSubtaskError, CreateSubtaskResponse, CreateTaskData, CreateTaskError, CreateTaskFromTemplateData, CreateTaskFromTemplateError, CreateTaskFromTemplateResponse, CreateTaskResponse, CreateTaskTemplateData, CreateTaskTemplateError, CreateTaskTemplateResponse, DeleteBlockScheduleData, DeleteBlockScheduleError, DeleteBlockScheduleResponse, DeleteBlockStepData, DeleteBlockStepError, DeleteBlockStepResponse, DeleteBlockTemplateData, DeleteBlockTemplateError, DeleteBlockTemplateItemData, DeleteBlockTemplateItemError, DeleteBlockTemplateItemResponse, DeleteBlockTemplateResponse, DeleteDurationPresetData, DeleteDurationPresetError, DeleteDurationPresetResponse, DeleteEventData, DeleteEventError, DeleteEventOccurrenceData, DeleteEventOccurrenceError, DeleteEventOccurrenceResponse, DeleteEventResponse, DeleteLifeAreaData, DeleteLifeAreaError, DeleteLifeAreaResponse, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryError, DeleteMetricEntryResponse, DeleteMetricError, DeleteMetricResponse, DeleteMetricTargetData, DeleteMetricTargetError, DeleteMetricTargetResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteRoutineStepData, DeleteRoutineStepError, DeleteRoutineStepResponse, DeleteSectionData, DeleteSectionError, DeleteSectionResponse, DeleteSubtaskData, DeleteSubtaskError, DeleteSubtaskResponse, DeleteTaskData, DeleteTaskError, DeleteTaskResponse, DeleteTaskTemplateData, DeleteTaskTemplateError, DeleteTaskTemplateResponse, DetachFromBlockDayData, DetachFromBlockDayError, DetachFromBlockDayResponse, EditEventOccurrenceData, EditEventOccurrenceError, EditEventOccurrenceResponse, EditTaskSeriesData, EditTaskSeriesError, EditTaskSeriesResponse, ExportDataData, ExportDataResponse, GetAboutData, GetAboutResponse, GetArchiveData, GetArchiveResponse, GetAreaPageData, GetAreaPageError, GetAreaPageResponse, GetBlockDayData, GetBlockDayError, GetBlockDayResponse, GetBlockTemplateData, GetBlockTemplateError, GetBlockTemplateResponse, GetDaysData, GetDaysError, GetDaysResponse, GetEventData, GetEventError, GetEventOccurrenceData, GetEventOccurrenceError, GetEventOccurrenceResponse, GetEventResponse, GetHomeData, GetHomeResponse, GetLifeAreaData, GetLifeAreaError, GetLifeAreaResponse, GetMetricData, GetMetricError, GetMetricResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetProjectData, GetProjectError, GetProjectPageData, GetProjectPageError, GetProjectPageResponse, GetProjectResponse, GetProjectsOverviewData, GetProjectsOverviewError, GetProjectsOverviewResponse, GetRoutineData, GetRoutineError, GetRoutinePageData, GetRoutinePageError, GetRoutinePageResponse, GetRoutineResponse, GetRoutinesHistoryData, GetRoutinesHistoryError, GetRoutinesHistoryResponse, GetRoutinesOverviewData, GetRoutinesOverviewError, GetRoutinesOverviewResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, GetTaskTemplateData, GetTaskTemplateError, GetTaskTemplateResponse, GetWeekData, GetWeekError, GetWeekResponse, HealthData, HealthResponse2, ListBlockDaysData, ListBlockDaysError, ListBlockDaysResponse, ListBlockEligibleData, ListBlockEligibleError, ListBlockEligibleResponse, ListBlockSchedulesData, ListBlockSchedulesError, ListBlockSchedulesResponse, ListBlockStepsData, ListBlockStepsError, ListBlockStepsResponse, ListBlockTemplatesData, ListBlockTemplatesError, ListBlockTemplatesResponse, ListDurationPresetsData, ListDurationPresetsError, ListDurationPresetsResponse, ListEventOccurrencesData, ListEventOccurrencesError, ListEventOccurrencesResponse, ListEventsData, ListEventsError, ListEventsResponse, ListLifeAreasData, ListLifeAreasError, ListLifeAreasResponse, ListMetricEntriesData, ListMetricEntriesError, ListMetricEntriesResponse, ListMetricsData, ListMetricsError, ListMetricsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRoutinesData, ListRoutinesError, ListRoutinesResponse, ListRoutineStepsForDayData, ListRoutineStepsForDayError, ListRoutineStepsForDayResponse, ListTasksData, ListTasksError, ListTasksResponse, ListTaskTemplatesData, ListTaskTemplatesError, ListTaskTemplatesResponse, MoveEventData, MoveEventError, MoveEventResponse, MoveMetricData, MoveMetricError, MoveMetricResponse, MoveProjectData, MoveProjectError, MoveProjectResponse, MoveRoutineStepData, MoveRoutineStepError, MoveRoutineStepResponse, MoveTaskData, MoveTaskError, MoveTaskResponse, MoveTaskTemplateData, MoveTaskTemplateError, MoveTaskTemplateResponse, PauseBlockScheduleData, PauseBlockScheduleError, PauseBlockScheduleResponse, PauseRoutineData, PauseRoutineError, PauseRoutineResponse, PauseRoutineStepData, PauseRoutineStepError, PauseRoutineStepResponse, PauseTaskTemplateData, PauseTaskTemplateError, PauseTaskTemplateResponse, PreviewEventDeleteData, PreviewEventDeleteError, PreviewEventDeleteResponse, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveError, PreviewLifeAreaArchiveResponse, PreviewMetricDeleteData, PreviewMetricDeleteError, PreviewMetricDeleteResponse, PreviewProjectChangeData, PreviewProjectChangeError, PreviewProjectChangeResponse, PreviewRoutineDeleteData, PreviewRoutineDeleteError, PreviewRoutineDeleteResponse, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteError, PreviewRoutineStepDeleteResponse, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteError, PreviewTaskTemplateDeleteResponse, ReopenProjectData, ReopenProjectError, ReopenProjectResponse, ReopenTaskData, ReopenTaskError, ReopenTaskResponse, ReorderBlockStepsData, ReorderBlockStepsError, ReorderBlockStepsResponse, ReorderBlockTemplateItemsData, ReorderBlockTemplateItemsError, ReorderBlockTemplateItemsResponse, ReorderBlockTemplatesData, ReorderBlockTemplatesError, ReorderBlockTemplatesResponse, ReorderDurationPresetsData, ReorderDurationPresetsError, ReorderDurationPresetsResponse, ReorderLifeAreasData, ReorderLifeAreasError, ReorderLifeAreasResponse, ReorderProjectsData, ReorderProjectsError, ReorderProjectsResponse, ReorderRoutinesData, ReorderRoutinesError, ReorderRoutinesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ReorderTasksData, ReorderTasksError, ReorderTasksResponse, ReplaceMetricTargetData, ReplaceMetricTargetError, ReplaceMetricTargetResponse, RescheduleEventData, RescheduleEventError, RescheduleEventResponse, RescheduleProjectData, RescheduleProjectError, RescheduleProjectResponse, RestoreEventOccurrenceData, RestoreEventOccurrenceError, RestoreEventOccurrenceResponse, ResumeBlockScheduleData, ResumeBlockScheduleError, ResumeBlockScheduleResponse, ResumeRoutineData, ResumeRoutineError, ResumeRoutineResponse, ResumeRoutineStepData, ResumeRoutineStepError, ResumeRoutineStepResponse, ResumeTaskTemplateData, ResumeTaskTemplateError, ResumeTaskTemplateResponse, SearchData, SearchError, SearchResponse, SetRoutineStepDayData, SetRoutineStepDayError, SetRoutineStepDayResponse, SkipRoutineDayData, SkipRoutineDayError, SkipRoutineDayResponse, UnarchiveBlockScheduleData, UnarchiveBlockScheduleError, UnarchiveBlockScheduleResponse, UnarchiveBlockStepData, UnarchiveBlockStepError, UnarchiveBlockStepResponse, UnarchiveBlockTemplateData, UnarchiveBlockTemplateError, UnarchiveBlockTemplateResponse, UnarchiveDurationPresetData, UnarchiveDurationPresetError, UnarchiveDurationPresetResponse, UnarchiveEventData, UnarchiveEventError, UnarchiveEventResponse, UnarchiveLifeAreaData, UnarchiveLifeAreaError, UnarchiveLifeAreaResponse, UnarchiveMetricData, UnarchiveMetricError, UnarchiveMetricResponse, UnarchiveProjectData, UnarchiveProjectError, UnarchiveProjectResponse, UnarchiveRoutineData, UnarchiveRoutineError, UnarchiveRoutineResponse, UnarchiveRoutineStepData, UnarchiveRoutineStepError, UnarchiveRoutineStepResponse, UnarchiveTaskData, UnarchiveTaskError, UnarchiveTaskResponse, UnarchiveTaskTemplateData, UnarchiveTaskTemplateError, UnarchiveTaskTemplateResponse, UncancelEventData, UncancelEventError, UncancelEventResponse, UndoBatchData, UndoBatchError, UndoBatchResponse, UpdateBlockDayData, UpdateBlockDayError, UpdateBlockDayItemData, UpdateBlockDayItemError, UpdateBlockDayItemResponse, UpdateBlockDayResponse, UpdateBlockScheduleData, UpdateBlockScheduleError, UpdateBlockScheduleResponse, UpdateBlockStepData, UpdateBlockStepError, UpdateBlockStepResponse, UpdateBlockTemplateData, UpdateBlockTemplateError, UpdateBlockTemplateItemData, UpdateBlockTemplateItemError, UpdateBlockTemplateItemResponse, UpdateBlockTemplateResponse, UpdateDurationPresetData, UpdateDurationPresetError, UpdateDurationPresetResponse, UpdateEventData, UpdateEventError, UpdateEventResponse, UpdateLifeAreaData, UpdateLifeAreaError, UpdateLifeAreaResponse, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryError, UpdateMetricEntryResponse, UpdateMetricError, UpdateMetricResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse, UpdateRoutineStepData, UpdateRoutineStepError, UpdateRoutineStepResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateSubtaskData, UpdateSubtaskError, UpdateSubtaskResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse, UpdateTaskTemplateData, UpdateTaskTemplateError, UpdateTaskTemplateResponse } from '../types.gen';
+import { addBlockTemplateItem, archiveBlockSchedule, archiveBlockStep, archiveBlockTemplate, archiveDurationPreset, archiveEvent, archiveLifeArea, archiveMetric, archiveRoutine, archiveRoutineStep, archiveTaskTemplate, attachToBlockDay, cancelEvent, cancelEventOccurrence, cancelProject, cancelTask, cancelTaskSeries, changeRoutineSchedule, clearRoutineStepDay, completeProject, completeTask, createBlockSchedule, createBlockStep, createBlockTemplate, createDurationPreset, createEvent, createLifeArea, createMetric, createMetricEntry, createMetricTarget, createProject, createRoutine, createRoutineStep, createSection, createSubtask, createTask, createTaskFromTemplate, createTaskTemplate, deleteBlockSchedule, deleteBlockStep, deleteBlockTemplate, deleteBlockTemplateItem, deleteDurationPreset, deleteEvent, deleteEventOccurrence, deleteForever, deleteLifeArea, deleteMetric, deleteMetricEntry, deleteMetricTarget, deleteProject, deleteRoutine, deleteRoutineStep, deleteSection, deleteSubtask, deleteTask, deleteTaskTemplate, detachFromBlockDay, editEventOccurrence, editTaskSeries, emptyTrash, exportData, getAbout, getArchive, getAreaPage, getBlockDay, getBlockTemplate, getDays, getEvent, getEventOccurrence, getHome, getLifeArea, getMetric, getOverview, getProject, getProjectPage, getProjectsOverview, getRoutine, getRoutinePage, getRoutinesHistory, getRoutinesOverview, getSettings, getTask, getTaskTemplate, getWeek, health, holdProject, listBlockDays, listBlockEligible, listBlockSchedules, listBlockSteps, listBlockTemplates, listDurationPresets, listEventOccurrences, listEvents, listLifeAreas, listMetricEntries, listMetrics, listProjects, listRoutines, listRoutineStepsForDay, listTasks, listTaskTemplates, listTrash, moveEvent, moveMetric, moveProject, moveRoutineStep, moveTask, moveTaskTemplate, type Options, pauseBlockSchedule, pauseRoutine, pauseRoutineStep, pauseTaskTemplate, previewEventDelete, previewLifeAreaArchive, previewLifeAreaDelete, previewMetricDelete, previewProjectChange, previewProjectDelete, previewRoutineDelete, previewRoutineStepDelete, previewTaskTemplateDelete, reopenProject, reopenTask, reorderBlockSteps, reorderBlockTemplateItems, reorderBlockTemplates, reorderDurationPresets, reorderLifeAreas, reorderProjects, reorderRoutines, reorderSections, reorderTasks, replaceMetricTarget, rescheduleEvent, rescheduleProject, restoreEventOccurrence, restoreFromTrash, resumeBlockSchedule, resumeRoutine, resumeRoutineStep, resumeTaskTemplate, search, setRoutineStepDay, skipRoutineDay, unarchiveBlockSchedule, unarchiveBlockStep, unarchiveBlockTemplate, unarchiveDurationPreset, unarchiveEvent, unarchiveLifeArea, unarchiveMetric, unarchiveRoutine, unarchiveRoutineStep, unarchiveTaskTemplate, uncancelEvent, undoBatch, updateBlockDay, updateBlockDayItem, updateBlockSchedule, updateBlockStep, updateBlockTemplate, updateBlockTemplateItem, updateDurationPreset, updateEvent, updateLifeArea, updateMetric, updateMetricEntry, updateProject, updateRoutine, updateRoutineStep, updateSection, updateSettings, updateSubtask, updateTask, updateTaskTemplate } from '../sdk.gen';
+import type { AddBlockTemplateItemData, AddBlockTemplateItemError, AddBlockTemplateItemResponse, ArchiveBlockScheduleData, ArchiveBlockScheduleError, ArchiveBlockScheduleResponse, ArchiveBlockStepData, ArchiveBlockStepError, ArchiveBlockStepResponse, ArchiveBlockTemplateData, ArchiveBlockTemplateError, ArchiveBlockTemplateResponse, ArchiveDurationPresetData, ArchiveDurationPresetError, ArchiveDurationPresetResponse, ArchiveEventData, ArchiveEventError, ArchiveEventResponse, ArchiveLifeAreaData, ArchiveLifeAreaError, ArchiveLifeAreaResponse, ArchiveMetricData, ArchiveMetricError, ArchiveMetricResponse, ArchiveRoutineData, ArchiveRoutineError, ArchiveRoutineResponse, ArchiveRoutineStepData, ArchiveRoutineStepError, ArchiveRoutineStepResponse, ArchiveTaskTemplateData, ArchiveTaskTemplateError, ArchiveTaskTemplateResponse, AttachToBlockDayData, AttachToBlockDayError, AttachToBlockDayResponse, CancelEventData, CancelEventError, CancelEventOccurrenceData, CancelEventOccurrenceError, CancelEventOccurrenceResponse, CancelEventResponse, CancelProjectData, CancelProjectError, CancelProjectResponse, CancelTaskData, CancelTaskError, CancelTaskResponse, CancelTaskSeriesData, CancelTaskSeriesError, CancelTaskSeriesResponse, ChangeRoutineScheduleData, ChangeRoutineScheduleError, ChangeRoutineScheduleResponse, ClearRoutineStepDayData, ClearRoutineStepDayError, ClearRoutineStepDayResponse, CompleteProjectData, CompleteProjectError, CompleteProjectResponse, CompleteTaskData, CompleteTaskError, CompleteTaskResponse, CreateBlockScheduleData, CreateBlockScheduleError, CreateBlockScheduleResponse, CreateBlockStepData, CreateBlockStepError, CreateBlockStepResponse, CreateBlockTemplateData, CreateBlockTemplateError, CreateBlockTemplateResponse, CreateDurationPresetData, CreateDurationPresetError, CreateDurationPresetResponse, CreateEventData, CreateEventError, CreateEventResponse, CreateLifeAreaData, CreateLifeAreaError, CreateLifeAreaResponse, CreateMetricData, CreateMetricEntryData, CreateMetricEntryError, CreateMetricEntryResponse, CreateMetricError, CreateMetricResponse, CreateMetricTargetData, CreateMetricTargetError, CreateMetricTargetResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreateRoutineData, CreateRoutineError, CreateRoutineResponse, CreateRoutineStepData, CreateRoutineStepError, CreateRoutineStepResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateSubtaskData, CreateSubtaskError, CreateSubtaskResponse, CreateTaskData, CreateTaskError, CreateTaskFromTemplateData, CreateTaskFromTemplateError, CreateTaskFromTemplateResponse, CreateTaskResponse, CreateTaskTemplateData, CreateTaskTemplateError, CreateTaskTemplateResponse, DeleteBlockScheduleData, DeleteBlockScheduleError, DeleteBlockScheduleResponse, DeleteBlockStepData, DeleteBlockStepError, DeleteBlockStepResponse, DeleteBlockTemplateData, DeleteBlockTemplateError, DeleteBlockTemplateItemData, DeleteBlockTemplateItemError, DeleteBlockTemplateItemResponse, DeleteBlockTemplateResponse, DeleteDurationPresetData, DeleteDurationPresetError, DeleteDurationPresetResponse, DeleteEventData, DeleteEventError, DeleteEventOccurrenceData, DeleteEventOccurrenceError, DeleteEventOccurrenceResponse, DeleteEventResponse, DeleteForeverData, DeleteForeverError, DeleteForeverResponse, DeleteLifeAreaData, DeleteLifeAreaError, DeleteLifeAreaResponse, DeleteMetricData, DeleteMetricEntryData, DeleteMetricEntryError, DeleteMetricEntryResponse, DeleteMetricError, DeleteMetricResponse, DeleteMetricTargetData, DeleteMetricTargetError, DeleteMetricTargetResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeleteRoutineData, DeleteRoutineError, DeleteRoutineResponse, DeleteRoutineStepData, DeleteRoutineStepError, DeleteRoutineStepResponse, DeleteSectionData, DeleteSectionError, DeleteSectionResponse, DeleteSubtaskData, DeleteSubtaskError, DeleteSubtaskResponse, DeleteTaskData, DeleteTaskError, DeleteTaskResponse, DeleteTaskTemplateData, DeleteTaskTemplateError, DeleteTaskTemplateResponse, DetachFromBlockDayData, DetachFromBlockDayError, DetachFromBlockDayResponse, EditEventOccurrenceData, EditEventOccurrenceError, EditEventOccurrenceResponse, EditTaskSeriesData, EditTaskSeriesError, EditTaskSeriesResponse, EmptyTrashData, EmptyTrashResponse, ExportDataData, ExportDataResponse, GetAboutData, GetAboutResponse, GetArchiveData, GetArchiveResponse, GetAreaPageData, GetAreaPageError, GetAreaPageResponse, GetBlockDayData, GetBlockDayError, GetBlockDayResponse, GetBlockTemplateData, GetBlockTemplateError, GetBlockTemplateResponse, GetDaysData, GetDaysError, GetDaysResponse, GetEventData, GetEventError, GetEventOccurrenceData, GetEventOccurrenceError, GetEventOccurrenceResponse, GetEventResponse, GetHomeData, GetHomeResponse, GetLifeAreaData, GetLifeAreaError, GetLifeAreaResponse, GetMetricData, GetMetricError, GetMetricResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetProjectData, GetProjectError, GetProjectPageData, GetProjectPageError, GetProjectPageResponse, GetProjectResponse, GetProjectsOverviewData, GetProjectsOverviewError, GetProjectsOverviewResponse, GetRoutineData, GetRoutineError, GetRoutinePageData, GetRoutinePageError, GetRoutinePageResponse, GetRoutineResponse, GetRoutinesHistoryData, GetRoutinesHistoryError, GetRoutinesHistoryResponse, GetRoutinesOverviewData, GetRoutinesOverviewError, GetRoutinesOverviewResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, GetTaskTemplateData, GetTaskTemplateError, GetTaskTemplateResponse, GetWeekData, GetWeekError, GetWeekResponse, HealthData, HealthResponse2, HoldProjectData, HoldProjectError, HoldProjectResponse, ListBlockDaysData, ListBlockDaysError, ListBlockDaysResponse, ListBlockEligibleData, ListBlockEligibleError, ListBlockEligibleResponse, ListBlockSchedulesData, ListBlockSchedulesError, ListBlockSchedulesResponse, ListBlockStepsData, ListBlockStepsError, ListBlockStepsResponse, ListBlockTemplatesData, ListBlockTemplatesError, ListBlockTemplatesResponse, ListDurationPresetsData, ListDurationPresetsError, ListDurationPresetsResponse, ListEventOccurrencesData, ListEventOccurrencesError, ListEventOccurrencesResponse, ListEventsData, ListEventsError, ListEventsResponse, ListLifeAreasData, ListLifeAreasError, ListLifeAreasResponse, ListMetricEntriesData, ListMetricEntriesError, ListMetricEntriesResponse, ListMetricsData, ListMetricsError, ListMetricsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRoutinesData, ListRoutinesError, ListRoutinesResponse, ListRoutineStepsForDayData, ListRoutineStepsForDayError, ListRoutineStepsForDayResponse, ListTasksData, ListTasksError, ListTasksResponse, ListTaskTemplatesData, ListTaskTemplatesError, ListTaskTemplatesResponse, ListTrashData, ListTrashError, ListTrashResponse, MoveEventData, MoveEventError, MoveEventResponse, MoveMetricData, MoveMetricError, MoveMetricResponse, MoveProjectData, MoveProjectError, MoveProjectResponse, MoveRoutineStepData, MoveRoutineStepError, MoveRoutineStepResponse, MoveTaskData, MoveTaskError, MoveTaskResponse, MoveTaskTemplateData, MoveTaskTemplateError, MoveTaskTemplateResponse, PauseBlockScheduleData, PauseBlockScheduleError, PauseBlockScheduleResponse, PauseRoutineData, PauseRoutineError, PauseRoutineResponse, PauseRoutineStepData, PauseRoutineStepError, PauseRoutineStepResponse, PauseTaskTemplateData, PauseTaskTemplateError, PauseTaskTemplateResponse, PreviewEventDeleteData, PreviewEventDeleteError, PreviewEventDeleteResponse, PreviewLifeAreaArchiveData, PreviewLifeAreaArchiveError, PreviewLifeAreaArchiveResponse, PreviewLifeAreaDeleteData, PreviewLifeAreaDeleteError, PreviewLifeAreaDeleteResponse, PreviewMetricDeleteData, PreviewMetricDeleteError, PreviewMetricDeleteResponse, PreviewProjectChangeData, PreviewProjectChangeError, PreviewProjectChangeResponse, PreviewProjectDeleteData, PreviewProjectDeleteError, PreviewProjectDeleteResponse, PreviewRoutineDeleteData, PreviewRoutineDeleteError, PreviewRoutineDeleteResponse, PreviewRoutineStepDeleteData, PreviewRoutineStepDeleteError, PreviewRoutineStepDeleteResponse, PreviewTaskTemplateDeleteData, PreviewTaskTemplateDeleteError, PreviewTaskTemplateDeleteResponse, ReopenProjectData, ReopenProjectError, ReopenProjectResponse, ReopenTaskData, ReopenTaskError, ReopenTaskResponse, ReorderBlockStepsData, ReorderBlockStepsError, ReorderBlockStepsResponse, ReorderBlockTemplateItemsData, ReorderBlockTemplateItemsError, ReorderBlockTemplateItemsResponse, ReorderBlockTemplatesData, ReorderBlockTemplatesError, ReorderBlockTemplatesResponse, ReorderDurationPresetsData, ReorderDurationPresetsError, ReorderDurationPresetsResponse, ReorderLifeAreasData, ReorderLifeAreasError, ReorderLifeAreasResponse, ReorderProjectsData, ReorderProjectsError, ReorderProjectsResponse, ReorderRoutinesData, ReorderRoutinesError, ReorderRoutinesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ReorderTasksData, ReorderTasksError, ReorderTasksResponse, ReplaceMetricTargetData, ReplaceMetricTargetError, ReplaceMetricTargetResponse, RescheduleEventData, RescheduleEventError, RescheduleEventResponse, RescheduleProjectData, RescheduleProjectError, RescheduleProjectResponse, RestoreEventOccurrenceData, RestoreEventOccurrenceError, RestoreEventOccurrenceResponse, RestoreFromTrashData, RestoreFromTrashError, RestoreFromTrashResponse, ResumeBlockScheduleData, ResumeBlockScheduleError, ResumeBlockScheduleResponse, ResumeRoutineData, ResumeRoutineError, ResumeRoutineResponse, ResumeRoutineStepData, ResumeRoutineStepError, ResumeRoutineStepResponse, ResumeTaskTemplateData, ResumeTaskTemplateError, ResumeTaskTemplateResponse, SearchData, SearchError, SearchResponse, SetRoutineStepDayData, SetRoutineStepDayError, SetRoutineStepDayResponse, SkipRoutineDayData, SkipRoutineDayError, SkipRoutineDayResponse, UnarchiveBlockScheduleData, UnarchiveBlockScheduleError, UnarchiveBlockScheduleResponse, UnarchiveBlockStepData, UnarchiveBlockStepError, UnarchiveBlockStepResponse, UnarchiveBlockTemplateData, UnarchiveBlockTemplateError, UnarchiveBlockTemplateResponse, UnarchiveDurationPresetData, UnarchiveDurationPresetError, UnarchiveDurationPresetResponse, UnarchiveEventData, UnarchiveEventError, UnarchiveEventResponse, UnarchiveLifeAreaData, UnarchiveLifeAreaError, UnarchiveLifeAreaResponse, UnarchiveMetricData, UnarchiveMetricError, UnarchiveMetricResponse, UnarchiveRoutineData, UnarchiveRoutineError, UnarchiveRoutineResponse, UnarchiveRoutineStepData, UnarchiveRoutineStepError, UnarchiveRoutineStepResponse, UnarchiveTaskTemplateData, UnarchiveTaskTemplateError, UnarchiveTaskTemplateResponse, UncancelEventData, UncancelEventError, UncancelEventResponse, UndoBatchData, UndoBatchError, UndoBatchResponse, UpdateBlockDayData, UpdateBlockDayError, UpdateBlockDayItemData, UpdateBlockDayItemError, UpdateBlockDayItemResponse, UpdateBlockDayResponse, UpdateBlockScheduleData, UpdateBlockScheduleError, UpdateBlockScheduleResponse, UpdateBlockStepData, UpdateBlockStepError, UpdateBlockStepResponse, UpdateBlockTemplateData, UpdateBlockTemplateError, UpdateBlockTemplateItemData, UpdateBlockTemplateItemError, UpdateBlockTemplateItemResponse, UpdateBlockTemplateResponse, UpdateDurationPresetData, UpdateDurationPresetError, UpdateDurationPresetResponse, UpdateEventData, UpdateEventError, UpdateEventResponse, UpdateLifeAreaData, UpdateLifeAreaError, UpdateLifeAreaResponse, UpdateMetricData, UpdateMetricEntryData, UpdateMetricEntryError, UpdateMetricEntryResponse, UpdateMetricError, UpdateMetricResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdateRoutineData, UpdateRoutineError, UpdateRoutineResponse, UpdateRoutineStepData, UpdateRoutineStepError, UpdateRoutineStepResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateSubtaskData, UpdateSubtaskError, UpdateSubtaskResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse, UpdateTaskTemplateData, UpdateTaskTemplateError, UpdateTaskTemplateResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -1066,6 +1066,10 @@ export const reorderLifeAreasMutation = (options?: Partial<Options<ReorderLifeAr
 
 /**
  * Delete Life Area
+ *
+ * Move the area to the Trash. With contents, `mode=cascade` sends them too and
+ * `mode=unlink` keeps them (projects become standalone, items lose the area; its own
+ * metrics go to the Trash); without a mode the API answers 409. Undoable.
  */
 export const deleteLifeAreaMutation = (options?: Partial<Options<DeleteLifeAreaData>>): UseMutationOptions<DeleteLifeAreaResponse, DeleteLifeAreaError, Options<DeleteLifeAreaData>> => {
     const mutationOptions: UseMutationOptions<DeleteLifeAreaResponse, DeleteLifeAreaError, Options<DeleteLifeAreaData>> = {
@@ -1195,6 +1199,26 @@ export const unarchiveLifeAreaMutation = (options?: Partial<Options<UnarchiveLif
     return mutationOptions;
 };
 
+export const previewLifeAreaDeleteQueryKey = (options: Options<PreviewLifeAreaDeleteData>) => createQueryKey('previewLifeAreaDelete', options);
+
+/**
+ * Preview Life Area Delete
+ *
+ * What the area holds, its projects' items included, for the delete dialog.
+ */
+export const previewLifeAreaDeleteOptions = (options: Options<PreviewLifeAreaDeleteData>) => queryOptions<PreviewLifeAreaDeleteResponse, PreviewLifeAreaDeleteError, PreviewLifeAreaDeleteResponse, ReturnType<typeof previewLifeAreaDeleteQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await previewLifeAreaDelete({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: previewLifeAreaDeleteQueryKey(options)
+});
+
 export const listProjectsQueryKey = (options?: Options<ListProjectsData>) => createQueryKey('listProjects', options);
 
 /**
@@ -1274,7 +1298,9 @@ export const getProjectsOverviewOptions = (options?: Options<GetProjectsOverview
 /**
  * Delete Project
  *
- * Delete an empty project and its sections. Refused while anything belongs to it.
+ * Move the project and its sections to the Trash. With contents, `mode=cascade` sends
+ * them too and `mode=unlink` keeps them (sub-projects move up, items fall back to the
+ * life area or the Inbox); without a mode the API answers 409. Undoable.
  */
 export const deleteProjectMutation = (options?: Partial<Options<DeleteProjectData>>): UseMutationOptions<DeleteProjectResponse, DeleteProjectError, Options<DeleteProjectData>> => {
     const mutationOptions: UseMutationOptions<DeleteProjectResponse, DeleteProjectError, Options<DeleteProjectData>> = {
@@ -1347,7 +1373,7 @@ export const rescheduleProjectMutation = (options?: Partial<Options<ReschedulePr
 /**
  * Move Project
  *
- * Move the project, and everything in it, to another life area. Undoable.
+ * Move the project, and everything in it, to another life area or none. Undoable.
  */
 export const moveProjectMutation = (options?: Partial<Options<MoveProjectData>>): UseMutationOptions<MoveProjectResponse, MoveProjectError, Options<MoveProjectData>> => {
     const mutationOptions: UseMutationOptions<MoveProjectResponse, MoveProjectError, Options<MoveProjectData>> = {
@@ -1362,6 +1388,26 @@ export const moveProjectMutation = (options?: Partial<Options<MoveProjectData>>)
     };
     return mutationOptions;
 };
+
+export const previewProjectDeleteQueryKey = (options: Options<PreviewProjectDeleteData>) => createQueryKey('previewProjectDelete', options);
+
+/**
+ * Preview Project Delete
+ *
+ * What the project holds, sub-projects' items included, for the delete dialog.
+ */
+export const previewProjectDeleteOptions = (options: Options<PreviewProjectDeleteData>) => queryOptions<PreviewProjectDeleteResponse, PreviewProjectDeleteError, PreviewProjectDeleteResponse, ReturnType<typeof previewProjectDeleteQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await previewProjectDelete({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: previewProjectDeleteQueryKey(options)
+});
 
 /**
  * Create Section
@@ -1459,7 +1505,7 @@ export const previewProjectChangeQueryKey = (options: Options<PreviewProjectChan
 /**
  * Preview Project Change
  *
- * What completing, cancelling or archiving the project would do to its items.
+ * What completing or cancelling the project would do to its items.
  */
 export const previewProjectChangeOptions = (options: Options<PreviewProjectChangeData>) => queryOptions<PreviewProjectChangeResponse, PreviewProjectChangeError, PreviewProjectChangeResponse, ReturnType<typeof previewProjectChangeQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -1514,50 +1560,31 @@ export const cancelProjectMutation = (options?: Partial<Options<CancelProjectDat
 };
 
 /**
+ * Hold Project
+ *
+ * Put an active project on hold. Its items stay as they are. Undoable.
+ */
+export const holdProjectMutation = (options?: Partial<Options<HoldProjectData>>): UseMutationOptions<HoldProjectResponse, HoldProjectError, Options<HoldProjectData>> => {
+    const mutationOptions: UseMutationOptions<HoldProjectResponse, HoldProjectError, Options<HoldProjectData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await holdProject({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Reopen Project
  */
 export const reopenProjectMutation = (options?: Partial<Options<ReopenProjectData>>): UseMutationOptions<ReopenProjectResponse, ReopenProjectError, Options<ReopenProjectData>> => {
     const mutationOptions: UseMutationOptions<ReopenProjectResponse, ReopenProjectError, Options<ReopenProjectData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await reopenProject({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Archive Project
- *
- * Archive the project and everything in it.
- */
-export const archiveProjectMutation = (options?: Partial<Options<ArchiveProjectData>>): UseMutationOptions<ArchiveProjectResponse, ArchiveProjectError, Options<ArchiveProjectData>> => {
-    const mutationOptions: UseMutationOptions<ArchiveProjectResponse, ArchiveProjectError, Options<ArchiveProjectData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await archiveProject({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Unarchive Project
- *
- * Restore the project and the items its last archive took with it.
- */
-export const unarchiveProjectMutation = (options?: Partial<Options<UnarchiveProjectData>>): UseMutationOptions<UnarchiveProjectResponse, UnarchiveProjectError, Options<UnarchiveProjectData>> => {
-    const mutationOptions: UseMutationOptions<UnarchiveProjectResponse, UnarchiveProjectError, Options<UnarchiveProjectData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await unarchiveProject({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -2041,40 +2068,6 @@ export const reopenTaskMutation = (options?: Partial<Options<ReopenTaskData>>): 
 };
 
 /**
- * Archive Task
- */
-export const archiveTaskMutation = (options?: Partial<Options<ArchiveTaskData>>): UseMutationOptions<ArchiveTaskResponse, ArchiveTaskError, Options<ArchiveTaskData>> => {
-    const mutationOptions: UseMutationOptions<ArchiveTaskResponse, ArchiveTaskError, Options<ArchiveTaskData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await archiveTask({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Unarchive Task
- */
-export const unarchiveTaskMutation = (options?: Partial<Options<UnarchiveTaskData>>): UseMutationOptions<UnarchiveTaskResponse, UnarchiveTaskError, Options<UnarchiveTaskData>> => {
-    const mutationOptions: UseMutationOptions<UnarchiveTaskResponse, UnarchiveTaskError, Options<UnarchiveTaskData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await unarchiveTask({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
  * Create Subtask
  */
 export const createSubtaskMutation = (options?: Partial<Options<CreateSubtaskData>>): UseMutationOptions<CreateSubtaskResponse, CreateSubtaskError, Options<CreateSubtaskData>> => {
@@ -2278,6 +2271,9 @@ export const moveTaskTemplateMutation = (options?: Partial<Options<MoveTaskTempl
 
 /**
  * Pause Task Template
+ *
+ * Pause a recurring task: it makes no new occurrences. With `until`, it resumes by
+ * itself on that day ("Pause until").
  */
 export const pauseTaskTemplateMutation = (options?: Partial<Options<PauseTaskTemplateData>>): UseMutationOptions<PauseTaskTemplateResponse, PauseTaskTemplateError, Options<PauseTaskTemplateData>> => {
     const mutationOptions: UseMutationOptions<PauseTaskTemplateResponse, PauseTaskTemplateError, Options<PauseTaskTemplateData>> = {
@@ -3378,6 +3374,86 @@ export const searchOptions = (options: Options<SearchData>) => queryOptions<Sear
     },
     queryKey: searchQueryKey(options)
 });
+
+/**
+ * Empty Trash
+ *
+ * Delete everything in the Trash for good. Can't be undone.
+ */
+export const emptyTrashMutation = (options?: Partial<Options<EmptyTrashData>>): UseMutationOptions<EmptyTrashResponse, DefaultError, Options<EmptyTrashData>> => {
+    const mutationOptions: UseMutationOptions<EmptyTrashResponse, DefaultError, Options<EmptyTrashData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await emptyTrash({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listTrashQueryKey = (options?: Options<ListTrashData>) => createQueryKey('listTrash', options);
+
+/**
+ * List Trash
+ *
+ * Everything in the Trash, one entry per delete, newest first. `q` filters by title.
+ * Entries are deleted for good `expires_in_days` from now.
+ */
+export const listTrashOptions = (options?: Options<ListTrashData>) => queryOptions<ListTrashResponse, ListTrashError, ListTrashResponse, ReturnType<typeof listTrashQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTrash({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTrashQueryKey(options)
+});
+
+/**
+ * Restore From Trash
+ *
+ * Restore the item and everything deleted with it. When its parent is in the Trash,
+ * `restore_with_parent` restores the parent too and `restore_to_inbox` restores it alone
+ * with no owner. A parent purged already means it comes back into the Inbox.
+ */
+export const restoreFromTrashMutation = (options?: Partial<Options<RestoreFromTrashData>>): UseMutationOptions<RestoreFromTrashResponse, RestoreFromTrashError, Options<RestoreFromTrashData>> => {
+    const mutationOptions: UseMutationOptions<RestoreFromTrashResponse, RestoreFromTrashError, Options<RestoreFromTrashData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await restoreFromTrash({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete Forever
+ *
+ * Delete the entry for good, with everything deleted with it. Can't be undone.
+ */
+export const deleteForeverMutation = (options?: Partial<Options<DeleteForeverData>>): UseMutationOptions<DeleteForeverResponse, DeleteForeverError, Options<DeleteForeverData>> => {
+    const mutationOptions: UseMutationOptions<DeleteForeverResponse, DeleteForeverError, Options<DeleteForeverData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteForever({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Undo Batch

@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError, UnprocessableError
@@ -31,8 +30,10 @@ from app.schemas.project import (
     SectionReorder,
     SectionUpdate,
 )
+from app.services import trash
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open
+from app.services.visibility import in_live_area
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def list_projects(
     if life_area_id is not None:
         query = query.where(Project.life_area_id == life_area_id)
     if not include_archived:
-        query = query.where(Project.archived_at.is_(None))
+        query = query.where(in_live_area(Project.life_area_id))
     return session.scalars(query.order_by(Project.sort_order, Project.id)).all()
 
 
@@ -83,7 +84,7 @@ def progress_of(session: Session, project: Project) -> Progress:
         ).where(
             Task.project_id == project.id,
             Task.occurrence_date.is_(None),
-            Task.archived_at.is_(None),
+            in_live_area(Task.life_area_id),
             Task.status != "cancelled",
         )
     ).one()
@@ -105,25 +106,32 @@ def has_items(session: Session, project: Project) -> bool:
 
 
 def create_project(session: Session, data: ProjectCreate) -> Project:
-    _open_life_area(session, data.life_area_id)
+    """A project in a life area, or standalone with none. A sub-project takes its parent's
+    life area."""
+    values = data.model_dump()
     if data.parent_project_id is not None:
         parent = session.get(Project, data.parent_project_id)
         if parent is None:
             raise UnprocessableError(f"Parent project {data.parent_project_id} not found")
         if parent.parent_project_id is not None:
             raise UnprocessableError("Sub-projects can't be nested more than one level.")
-        if data.life_area_id != parent.life_area_id:
+        if "life_area_id" in data.model_fields_set and data.life_area_id != parent.life_area_id:
             raise UnprocessableError("A sub-project must belong to its parent project's life area.")
         if data.metrics_enabled:
             raise UnprocessableError("Sub-projects cannot enable metrics.")
         ensure_owner_open(session, parent.life_area_id, parent.id)
+        values["life_area_id"] = parent.life_area_id
+    elif data.life_area_id is not None:
+        _open_life_area(session, data.life_area_id)
     _check_dates(data.start_date, data.due_date)
     last_position = session.scalar(
-        select(func.max(Project.sort_order)).where(Project.life_area_id == data.life_area_id)
+        select(func.max(Project.sort_order)).where(
+            Project.life_area_id.is_(None)
+            if values["life_area_id"] is None
+            else Project.life_area_id == values["life_area_id"]
+        )
     )
-    project = Project(
-        **data.model_dump(), sort_order=0 if last_position is None else last_position + 1
-    )
+    project = Project(**values, sort_order=0 if last_position is None else last_position + 1)
     session.add(project)
     return _save(session, project)
 
@@ -174,10 +182,10 @@ def reschedule_project(
     session: Session, project_id: UUID, data: ProjectReschedule
 ) -> tuple[Project, str | None]:
     """New start and due dates (a bar dragged or resized on the calendar), recorded so the
-    change can be undone. An archived or finished project keeps its dates."""
+    change can be undone. A finished project keeps its dates."""
     project = get_project(session, project_id)
-    if project.archived_at is not None or project.status != "active":
-        raise ConflictError(f"Project {project_id} isn't active. Reopen or restore it first.")
+    if not project.is_open:
+        raise ConflictError(f"Project {project_id} is finished. Reopen it first.")
     changes = data.model_dump(exclude_unset=True)
     start_date = changes.get("start_date", project.start_date)
     _check_dates(start_date, data.due_date)
@@ -190,31 +198,45 @@ def reschedule_project(
 def move_project(
     session: Session, project_id: UUID, data: ProjectMove
 ) -> tuple[Project, str | None]:
-    """Move the project to another life area. The database moves every item in it too,
-    through the (project_id, life_area_id) keys. Undo moves them all back."""
+    """Move the project to another life area, or out of any (standalone). Its sub-projects
+    and every item in them move too. Undo moves them all back.
+
+    The (project_id, life_area_id) keys carry items along when the project had a life area;
+    a standalone project's items have none, so the keys skip them and they are moved here.
+    """
     project = get_project(session, project_id)
     if project.parent_project_id is not None:
         raise UnprocessableError("A sub-project belongs to its parent project's life area.")
-    _open_life_area(session, data.life_area_id)
+    if data.life_area_id is not None:
+        _open_life_area(session, data.life_area_id)
     history = ChangeRecorder(session)
-    history.set(project, "life_area_id", data.life_area_id)
+    if project.life_area_id != data.life_area_id:
+        # Load everything before the move: the database's cascade would otherwise change
+        # the items first, and the change wouldn't be recorded for undo.
+        subs = session.scalars(select(Project).where(Project.parent_project_id == project.id)).all()
+        project_ids = [project.id, *(sub.id for sub in subs)]
+        items = [
+            item
+            for model in (Task, TaskTemplate, Event, Metric, RoutineStep)
+            for item in session.scalars(select(model).where(model.project_id.in_(project_ids)))
+        ]
+        # The project first, so its items' keys point at a row that exists.
+        history.set(project, "life_area_id", data.life_area_id)
+        session.flush()
+        for sub in subs:
+            history.set(sub, "life_area_id", data.life_area_id)
+        session.flush()
+        for item in items:
+            history.set(item, "life_area_id", data.life_area_id)
     return _save(session, project), history.batch_id
 
 
-def delete_project(session: Session, project_id: UUID) -> None:
-    """Delete an empty project and its sections. Refused while anything belongs to it."""
-    project = get_project(session, project_id)
-    try:
-        # Either statement can hit a foreign key: sections used by tasks, or the project
-        # still owning items. Both mean the project isn't empty.
-        session.execute(delete(ProjectSection).where(ProjectSection.project_id == project.id))
-        session.delete(project)
-        session.commit()
-    except IntegrityError as error:
-        session.rollback()
-        raise ConflictError(
-            f"Project {project_id} still has items in it. Move or delete them first."
-        ) from error
+def delete_project(
+    session: Session, project_id: UUID, mode: trash.DeleteMode | None = None
+) -> trash.TrashResult:
+    """Move the project to the Trash, its sections with it. With contents, `mode` says
+    whether they go with it (cascade) or stay, falling back to its life area (unlink)."""
+    return trash.delete_container(session, get_project(session, project_id), mode)
 
 
 # ---------- Sections ----------

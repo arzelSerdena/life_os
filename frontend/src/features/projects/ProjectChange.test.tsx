@@ -15,7 +15,6 @@ const active = {
   notes: null,
   due_date: null,
   status: "active",
-  archived_at: null,
   created_at: "2026-11-01T00:00:00Z",
   sections: [
     { id: "1", project_id: "7", title: "Resume", sort_order: 0 },
@@ -77,14 +76,14 @@ const finishPreview: PreviewGroup[] = [
   },
 ];
 
-const archivePreview: PreviewGroup[] = [
+const longPreview: PreviewGroup[] = [
   {
     effect: "archived",
     rows: [1, 2, 3, 4, 5, 6].map((id) => task(String(id), `Task ${id}`)),
   },
 ];
 
-let preview: { finish: PreviewGroup[]; archive: PreviewGroup[] };
+let preview: { finish: PreviewGroup[] };
 let project: ProjectRead;
 let requests: { method: string; path: string; search: string }[];
 
@@ -100,7 +99,7 @@ const writes = () => requests.filter((r) => r.method !== "GET").map((r) => r.pat
 beforeEach(() => {
   requests = [];
   project = active;
-  preview = { finish: finishPreview, archive: archivePreview };
+  preview = { finish: finishPreview };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
@@ -121,7 +120,7 @@ beforeEach(() => {
           return json(project);
         case "/api/projects/7/preview":
           return json({
-            groups: url.searchParams.get("action") === "archive" ? preview.archive : preview.finish,
+            groups: preview.finish,
           });
         default:
           return json([]);
@@ -189,29 +188,29 @@ test("cancelling a project uses the same confirmation", async () => {
   expect(writes()).toEqual(["/api/projects/7/cancel"]);
 });
 
-test("archiving a project folds a long group after 3 rows", async () => {
+test("a long group folds after 3 rows", async () => {
+  preview.finish = longPreview;
   const user = await openMenu();
-  await user.click(await screen.findByRole("menuitem", { name: "Archive project" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Complete project" }));
 
   const dialog = await screen.findByRole("alertdialog");
   const archived = await within(dialog).findByRole("region", { name: "Archived" });
   expect(within(archived).getAllByRole("listitem")).toHaveLength(3);
   await user.click(within(archived).getByRole("button", { name: "+3 more" }));
   expect(within(archived).getAllByRole("listitem")).toHaveLength(6);
-  expect(dialog).toHaveTextContent("You can restore it from Finished & archived");
-  await user.click(within(dialog).getByRole("button", { name: "Archive project" }));
+  await user.click(within(dialog).getByRole("button", { name: "Complete project" }));
 
-  await screen.findByText("Archived “Resume & portfolio”");
-  expect(writes()).toEqual(["/api/projects/7/archive"]);
+  await screen.findByText("Completed “Resume & portfolio”");
+  expect(writes()).toEqual(["/api/projects/7/complete"]);
 });
 
-test("an archive with nothing going with it applies at once", async () => {
-  preview.archive = [];
+test("a change with nothing going with it applies at once", async () => {
+  preview.finish = [];
   const user = await openMenu();
-  await user.click(await screen.findByRole("menuitem", { name: "Archive project" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Complete project" }));
 
-  await screen.findByText("Archived “Resume & portfolio”");
-  expect(writes()).toEqual(["/api/projects/7/archive"]);
+  await screen.findByText("Completed “Resume & portfolio”");
+  expect(writes()).toEqual(["/api/projects/7/complete"]);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 });
 
@@ -235,10 +234,18 @@ test("a finished project can be reopened", async () => {
   await waitFor(() => expect(writes()).toEqual(["/api/projects/7/reopen"]));
 });
 
-test("an archived project can only be restored", async () => {
-  project = { ...active, archived_at: "2026-11-15T00:00:00Z" };
+test("an active project can be put on hold, and resumed", async () => {
   const user = await openMenu();
   expect(screen.queryByRole("menuitem", { name: "Archive project" })).not.toBeInTheDocument();
-  await user.click(await screen.findByRole("menuitem", { name: "Restore project" }));
-  await waitFor(() => expect(writes()).toEqual(["/api/projects/7/unarchive"]));
+  await user.click(await screen.findByRole("menuitem", { name: "Put on hold" }));
+  await waitFor(() => expect(writes()).toEqual(["/api/projects/7/hold"]));
+});
+
+test("a project on hold can be resumed or finished", async () => {
+  project = { ...active, status: "on_hold" };
+  const user = await openMenu();
+  expect(screen.queryByRole("menuitem", { name: "Put on hold" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("menuitem", { name: "Complete project" })).toBeInTheDocument();
+  await user.click(await screen.findByRole("menuitem", { name: "Resume project" }));
+  await waitFor(() => expect(writes()).toEqual(["/api/projects/7/reopen"]));
 });

@@ -38,7 +38,7 @@ class OverviewProjectRead(BaseModel):
     without a due date, without tasks, and for finished projects."""
 
     id: UUID
-    life_area_id: UUID
+    life_area_id: UUID | None
     title: str
     status: ProjectStatus
     start: dt.date

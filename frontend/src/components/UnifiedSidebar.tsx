@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   Sun,
+  Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
@@ -36,6 +37,7 @@ import { LifeAreaFormModal } from "../features/life-areas/LifeAreaFormModal";
 import { areaDataAttribute, nextFreePalette } from "../features/life-areas/palette";
 import { NewProjectModal } from "../features/projects/NewProjectModal";
 import { projectPath } from "../features/projects/paths";
+import { isOpenProject } from "../features/projects/status";
 import { sidebarCounts } from "../features/tasks/board";
 import { next7Count } from "../features/tasks/next7";
 import { compareIds } from "../ids";
@@ -55,7 +57,7 @@ const NAV_ICON = "size-4 shrink-0 text-(--text-secondary)";
 
 /**
  * Option A — the unified single sidebar: Home, Inbox, Today, Calendar, Tasks, the Areas &
- * Projects tree, the optional modules that are on, and Archive and Settings at the foot.
+ * Projects tree, the optional modules that are on, and Archive, Trash and Settings at the foot.
  * One + New button captures anything.
  */
 export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
@@ -99,7 +101,7 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
 
   const rawProjects = Array.isArray(projects.data) ? projects.data : [];
   const activeProjects = rawProjects
-    .filter((p) => p.status === "active" && p.archived_at === null)
+    .filter((p) => isOpenProject(p))
     .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   const isTop = (p: ProjectRead) =>
     p.parent_project_id === null ||
@@ -269,6 +271,29 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
                 )}
               />
             )}
+            {/* Standalone projects: no life area, listed after the areas. */}
+            {activeProjects
+              .filter((p) => p.life_area_id === null && isTop(p))
+              .map((project) => (
+                <div key={project.id}>
+                  <ProjectLink
+                    project={project}
+                    count={openCountByProject.get(project.id) ?? 0}
+                    icon
+                  />
+                  {childrenOf(project.id).length > 0 && (
+                    <div className="ml-3 flex flex-col gap-0.5 border-l border-(--border-default)/70 pl-1.5">
+                      {childrenOf(project.id).map((child) => (
+                        <ProjectLink
+                          key={child.id}
+                          project={child}
+                          count={openCountByProject.get(child.id) ?? 0}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             <SidebarLink to="/areas/projects">
               <FolderKanban className={NAV_ICON} strokeWidth={1.75} />
               <span className="truncate">All projects</span>
@@ -313,6 +338,10 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
           <SidebarLink to="/areas/archived">
             <Archive className={NAV_ICON} strokeWidth={1.75} />
             <span className="truncate">Archive</span>
+          </SidebarLink>
+          <SidebarLink to="/trash">
+            <Trash2 className={NAV_ICON} strokeWidth={1.75} />
+            <span className="truncate">Trash</span>
           </SidebarLink>
           <SidebarLink to="/settings">
             <Settings className={NAV_ICON} strokeWidth={1.75} />

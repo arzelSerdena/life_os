@@ -48,7 +48,8 @@ export function ProjectTaskList({
   today,
 }: {
   project: ProjectRead;
-  area: LifeAreaRead;
+  /** None for a standalone project. */
+  area: LifeAreaRead | null;
   today: string;
 }) {
   const tasks = useQuery(listTasksOptions({ query: { project_id: project.id } }));
@@ -90,8 +91,8 @@ export function ProjectTaskList({
                     key={task.id}
                     task={task}
                     today={today}
-                    areaColor={area.color}
-                    lifeAreas={[area]}
+                    areaColor={area?.color ?? null}
+                    lifeAreas={area ? [area] : []}
                     projects={[project]}
                     showOwner={false}
                   />

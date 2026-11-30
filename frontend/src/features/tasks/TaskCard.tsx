@@ -59,7 +59,7 @@ export function TaskCard({
   const done = task.status === "done";
   const cancelled = task.status === "cancelled";
   const subtasks = task.subtasks.filter(
-    (subtask) => subtask.status !== "cancelled" && !isPendingDelete(pending, "subtask", subtask.id),
+    (subtask) => !isPendingDelete(pending, "subtask", subtask.id),
   );
   const subtasksDone = subtasks.filter((subtask) => subtask.status === "done").length;
   const late = isOverdue(task, today);

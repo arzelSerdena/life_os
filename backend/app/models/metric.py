@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin
+from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import project_owner_keys
 from app.models.routine import RoutineStep
 
@@ -23,7 +23,7 @@ ROUTINE_STEP_DISPLAY = (
 )
 
 
-class Metric(BaseMixin, Base):
+class Metric(SoftDeleteMixin, BaseMixin, Base):
     """Something measured over time, owned by a life area.
 
     aggregation says how a period's entries combine ('sum' for distance, 'average' for
@@ -48,7 +48,7 @@ class Metric(BaseMixin, Base):
             "(source = 'routine_step') = (routine_step_id IS NOT NULL)", name="step_for_source"
         ),
         CheckConstraint(ROUTINE_STEP_DISPLAY, name="routine_step_display"),
-        *project_owner_keys(),
+        *project_owner_keys("metrics"),
         Index("idx_metrics_life_area", "life_area_id"),
         Index("idx_metrics_project", "project_id", "life_area_id"),
         Index("idx_metrics_routine_step", "routine_step_id"),

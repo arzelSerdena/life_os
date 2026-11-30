@@ -1,4 +1,5 @@
-"""Delete rules: hard deletes, never recorded for undo. Today is Monday 16 November 2026."""
+"""Delete rules: deleting moves items to the Trash, and purging deletes them for good.
+Today is Monday 16 November 2026."""
 
 from datetime import date, datetime
 from typing import Any
@@ -36,11 +37,18 @@ def _ok(response: Any, status_code: int = 200) -> Any:
 # ---------- Tasks ----------
 
 
-def test_deleting_a_task_deletes_its_subtasks(client: TestClient, session: Session) -> None:
+def test_deleting_a_task_trashes_it_and_purging_deletes_its_subtasks(
+    client: TestClient, session: Session
+) -> None:
     task = _ok(client.post("/api/tasks", json={"title": "Pack"}), 201)
     _ok(client.post(f"/api/tasks/{task['id']}/subtasks", json={"title": "Socks"}), 201)
 
     _ok(client.delete(f"/api/tasks/{task['id']}"), 204)
+
+    assert client.get(f"/api/tasks/{task['id']}").status_code == 404
+    assert len(session.scalars(select(Subtask)).all()) == 1  # kept while in the Trash
+
+    _ok(client.delete(f"/api/trash/task/{task['id']}"), 204)
 
     assert session.scalars(select(Subtask)).all() == []
 
@@ -97,6 +105,9 @@ def test_deleting_a_recurring_task_keeps_finished_occurrences_as_plain_tasks(
     client: TestClient, session: Session, series: dict[str, Any]
 ) -> None:
     _ok(client.delete(f"/api/task-templates/{series['id']}"), 204)
+    # In the Trash, the open occurrences went with it; purging makes the rest plain tasks.
+    assert [task.status for task in session.scalars(select(Task))] == ["done", "cancelled", "todo"]
+    _ok(client.delete(f"/api/trash/task_template/{series['id']}"), 204)
 
     tasks = session.scalars(select(Task).order_by(Task.id)).all()
     assert [(task.status, task.template_id, task.occurrence_date) for task in tasks] == [
@@ -129,9 +140,10 @@ def test_undoing_a_change_to_a_deleted_occurrence_is_refused(
         )
     ).first()
     assert open_task is not None
-    change = _ok(client.post(f"/api/tasks/{open_task.id}/archive"))
+    change = _ok(client.patch(f"/api/tasks/{open_task.id}", json={"priority": "high"}))
     _ok(client.delete(f"/api/task-templates/{series['id']}"), 204)
 
+    # The occurrence is in the Trash with its series.
     assert client.post(f"/api/undo/{change['batch_id']}").status_code == 409
 
 

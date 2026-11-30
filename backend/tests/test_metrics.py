@@ -125,6 +125,8 @@ def test_deleting_a_metric_deletes_its_entries_and_targets(
     _target(client, metric, kind="per_period", period="week", target_value=20)
 
     assert client.delete(f"/api/metrics/{metric['id']}").status_code == 204
+    assert client.get(f"/api/metrics/{metric['id']}").status_code == 404
+    assert client.delete(f"/api/trash/metric/{metric['id']}").status_code == 204
     assert session.scalars(select(MetricEntry)).all() == []
     assert session.scalars(select(MetricTarget)).all() == []
 

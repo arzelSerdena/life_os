@@ -23,6 +23,7 @@ from app.routers import (
     search,
     task_templates,
     tasks,
+    trash,
     undo,
     week,
 )
@@ -58,6 +59,7 @@ app.include_router(events.router)
 app.include_router(week.router)
 app.include_router(routines.router)
 app.include_router(search.router)
+app.include_router(trash.router)
 app.include_router(undo.router)
 
 

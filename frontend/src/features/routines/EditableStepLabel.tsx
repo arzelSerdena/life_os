@@ -14,6 +14,7 @@ import { useStepActions } from "../item-menu/routineActions";
 import { NewMetricModal } from "../life-areas/area/NewMetricModal";
 import { Chip } from "../pickers/chips";
 import { OwnerChip } from "../pickers/OwnerPicker";
+import { isOpenProject } from "../projects/status";
 
 /** Clicks inside these are part of editing the row: its pickers, menus and dialogs. */
 const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
@@ -151,9 +152,7 @@ export function EditableStepLabel({
           <OwnerChip
             value={{ lifeAreaId: step.life_area_id, projectId: step.project_id }}
             lifeAreas={areas.filter((item) => item.archived_at === null)}
-            projects={projects.filter(
-              (item) => item.status === "active" && item.archived_at === null,
-            )}
+            projects={projects.filter((item) => isOpenProject(item))}
             allowInbox={false}
             onChange={(owner) =>
               move.mutate({

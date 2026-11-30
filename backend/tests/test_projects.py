@@ -77,7 +77,7 @@ def test_reordering_projects(client: TestClient, session: Session) -> None:
         (lambda ids: {"life_area_id": MISSING, "title": "X"}, 422),
         (lambda ids: {"life_area_id": ids["archived"], "title": "X"}, 409),
         (lambda ids: {"life_area_id": ids["area"], "title": ""}, 422),
-        (lambda ids: {"title": "No area"}, 422),
+        (lambda ids: {"title": "Standalone"}, 201),
     ],
 )
 def test_create_is_validated(
@@ -187,12 +187,12 @@ def test_progress_counts_one_off_tasks(client: TestClient, session: Session) -> 
     done = [_task(client, project_id=project["id"]) for _ in range(2)]
     _task(client, project_id=project["id"])  # still to do
     cancelled = _task(client, project_id=project["id"])
-    archived = _task(client, project_id=project["id"])
+    trashed = _task(client, project_id=project["id"])
     _task(client)  # not in the project
     for task in done:
         client.post(f"/api/tasks/{task['id']}/complete")
     client.post(f"/api/tasks/{cancelled['id']}/cancel")
-    client.post(f"/api/tasks/{archived['id']}/archive")
+    client.delete(f"/api/tasks/{trashed['id']}")
 
     assert client.get(f"{URL}/{project['id']}").json()["progress"] == {"done": 2, "total": 3}
 
@@ -253,19 +253,20 @@ def test_moving_is_validated(
 # ---------- Deleting ----------
 
 
-def test_deleting_an_empty_project_removes_its_sections(
+def test_deleting_an_empty_project_trashes_it_and_purging_removes_its_sections(
     client: TestClient, session: Session
 ) -> None:
     project = _project(client, make_life_area(session).id)
     _section(client, project)
 
     assert client.get(f"{URL}/{project['id']}").json()["has_items"] is False
-    assert client.delete(f"{URL}/{project['id']}").status_code == 204
+    assert client.delete(f"{URL}/{project['id']}").status_code == 200
     assert client.get(f"{URL}/{project['id']}").status_code == 404
+    assert client.delete(f"/api/trash/project/{project['id']}").status_code == 204
     assert session.scalars(select(ProjectSection)).all() == []
 
 
-def test_a_project_with_items_cant_be_deleted(client: TestClient, session: Session) -> None:
+def test_a_project_with_items_needs_a_delete_mode(client: TestClient, session: Session) -> None:
     project = _project(client, make_life_area(session).id)
     section = _section(client, project)
     _task(client, project_id=project["id"], section_id=section["id"])

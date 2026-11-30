@@ -307,7 +307,8 @@ function WinsCard({ overview, name, isCurrent }: CardProps) {
     <SectionCard title="Wins" description={`${wins.length} in ${name}`}>
       <ul>
         {wins.map((win) => {
-          const area = areaOf(overview, win.life_area_id);
+          // A standalone project's win has no area.
+          const area = win.life_area_id ? areaOf(overview, win.life_area_id) : undefined;
           return (
             <li
               key={`${win.kind}-${win.project_id ?? win.metric_id}-${win.day}`}
@@ -329,13 +330,15 @@ function WinsCard({ overview, name, isCurrent }: CardProps) {
                 </span>
                 <span className="truncate type-meta text-(--text-tertiary)">{winNote(win)}</span>
               </span>
-              <span
-                data-area={areaDataAttribute(area.color)}
-                className="flex shrink-0 items-center gap-1.5 text-xs text-(--text-tertiary)"
-              >
-                <span aria-hidden className="size-1.5 rounded-[2px] bg-(--area-solid)" />
-                {area.title}
-              </span>
+              {area && (
+                <span
+                  data-area={areaDataAttribute(area.color)}
+                  className="flex shrink-0 items-center gap-1.5 text-xs text-(--text-tertiary)"
+                >
+                  <span aria-hidden className="size-1.5 rounded-[2px] bg-(--area-solid)" />
+                  {area.title}
+                </span>
+              )}
             </li>
           );
         })}

@@ -51,9 +51,9 @@ test("New routine creates a routine with its steps and opens it", async ({ page,
   await dialog.getByRole("textbox", { name: "Add step" }).fill(warmUp);
   await dialog.getByRole("textbox", { name: "Add step" }).press("Enter");
   const steps = dialog.getByRole("list", { name: "Steps" });
-  // A first step has no owner yet, so Create waits for one.
+  // A first step has no owner yet, which is fine: steps may have none.
   await expect(steps.getByRole("button", { name: "Owner" })).toContainText("Owner");
-  await expect(create).toBeDisabled();
+  await expect(create).toBeEnabled();
   await steps.getByRole("button", { name: "Owner" }).click();
   await page
     .getByRole("dialog", { name: "Owner" })

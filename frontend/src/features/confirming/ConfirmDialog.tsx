@@ -18,14 +18,16 @@ import { errorMessage } from "../../errors";
 import { areaDataAttribute } from "../life-areas/palette";
 import { GROUP_LABELS, rowMeta, rowName } from "./previewText";
 
-/** What the footer says: archives can be restored, status changes undone, deletes can't;
- * a plain change (a routine's schedule) says nothing. */
-export type ConfirmTone = "archive" | "undo" | "delete" | "plain";
+/** What the footer says: archives can be restored, status changes undone, deletes wait in
+ * the Trash; a plain change (a routine's schedule) says nothing. */
+export type ConfirmTone = "archive" | "undo" | "delete" | "purge" | "plain";
 
 const FOOTER_LINES: Record<ConfirmTone, string> = {
   archive: "You can restore it from Finished & archived",
   undo: "You can undo this",
-  delete: "Can’t be undone",
+  delete: "You can restore it from the Trash for 30 days",
+  // Deletes that skip the Trash (blocks, sections).
+  purge: "Can’t be undone",
   plain: "",
 };
 
@@ -98,7 +100,7 @@ export function ConfirmDialog({
   const error = apply.error ?? previewError;
   if (!error && (appliesAtOnce || (!groups && !waited))) return null;
 
-  const isDelete = tone === "delete";
+  const isDelete = tone === "delete" || tone === "purge";
   const isLoading = !groups && !previewError;
   return (
     <AlertDialog.Backdrop
@@ -148,7 +150,7 @@ export function ConfirmDialog({
           </AlertDialog.Body>
           <AlertDialog.Footer className="m-0 flex shrink-0 items-center gap-2 border-t border-(--border-default) px-5 py-3">
             <span
-              className={`mr-auto type-meta ${isDelete ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
+              className={`mr-auto type-meta ${tone === "purge" ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
             >
               {FOOTER_LINES[tone]}
             </span>
