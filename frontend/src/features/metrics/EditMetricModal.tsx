@@ -15,6 +15,7 @@ import type {
   TargetRead,
   TargetReplace,
 } from "../../client/types.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { periodRange, today } from "../../period";
@@ -189,7 +190,12 @@ export function EditMetricModal({ metric, onClose }: { metric: MetricRead; onClo
                 <X />
               </IconButton>
             </Modal.Header>
-            <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+            <form
+              onKeyDown={submitOnModEnter}
+              noValidate
+              onSubmit={submit}
+              className="flex min-h-0 flex-col"
+            >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
                 <TextField autoFocus value={title} onChange={setTitle} className="gap-1.5">
                   <Label className={FIELD_LABEL}>Name</Label>

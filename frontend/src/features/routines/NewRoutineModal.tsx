@@ -21,6 +21,7 @@ import { CalendarDays, GripVertical, Plus, X } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { createRoutineMutation } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, RoutineRead } from "../../client/types.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
@@ -104,7 +105,12 @@ export function NewRoutineModal({
                 <X />
               </IconButton>
             </Modal.Header>
-            <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+            <form
+              onKeyDown={submitOnModEnter}
+              noValidate
+              onSubmit={submit}
+              className="flex min-h-0 flex-col"
+            >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
                 <TextField
                   fullWidth

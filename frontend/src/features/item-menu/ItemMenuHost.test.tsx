@@ -85,7 +85,14 @@ test("right-clicking a row opens its item's ⋯ menu, whose actions work", async
   const items = within(menu)
     .getAllByRole("menuitem")
     .map((item) => item.textContent);
-  expect(items).toEqual(["Complete task", "Archive task", "Delete task"]);
+  expect(items).toEqual([
+    "Priority",
+    "Schedule",
+    "Move to…",
+    "Complete task",
+    "Archive task",
+    "Delete task",
+  ]);
 
   await userEvent.click(within(menu).getByRole("menuitem", { name: "Complete task" }));
   await waitFor(() => expect(calls).toContain("POST /api/tasks/3/complete"));

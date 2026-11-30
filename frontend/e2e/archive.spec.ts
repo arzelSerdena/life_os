@@ -135,6 +135,8 @@ test("finished projects reopen, archive, filter by area and delete", async ({ pa
     "true",
   );
   await page.keyboard.press("Escape");
+  // The first menu finishes closing before the next opens, so only one lists Delete project.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await row(page, empty.title).hover();
   await page.getByRole("button", { name: `More actions for “${empty.title}”` }).click();
   await page.getByRole("menuitem", { name: "Delete project" }).click();

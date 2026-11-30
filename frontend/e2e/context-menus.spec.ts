@@ -32,6 +32,9 @@ test("right-clicking a task card opens its ⋯ menu at the pointer", async ({ pa
   const menu = page.getByRole("menu", { name: `More actions for “${task.title}”` });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem")).toHaveText([
+    "Priority",
+    "Schedule",
+    "Move to…",
     "Complete task",
     "Archive task",
     "Delete task",

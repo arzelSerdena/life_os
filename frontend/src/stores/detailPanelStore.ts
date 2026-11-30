@@ -15,8 +15,8 @@ export type PanelTarget =
   | { kind: "block"; id: number; day: string };
 
 export const PANEL_MIN_WIDTH = 360;
-export const PANEL_MAX_WIDTH = 560;
-export const PANEL_DEFAULT_WIDTH = 400;
+export const PANEL_MAX_WIDTH = 600;
+export const PANEL_DEFAULT_WIDTH = 420;
 
 type DetailPanelState = {
   target: PanelTarget | null;
@@ -50,3 +50,22 @@ export const useDetailPanel = create<DetailPanelState>()(
 
 /** Spread onto anything that opens the panel, so clicking it doesn't count as clicking away. */
 export const PANEL_OPENER = { "data-panel-opener": "" } as const;
+
+const ITEM_KINDS = ["area", "project", "task", "template", "event", "routine", "metric", "block"];
+
+/** The `?item=` value that reopens a panel: "task-12", "event-5-2026-12-01". */
+export function itemParam(target: PanelTarget): string {
+  const day = "day" in target && target.day ? `-${target.day}` : "";
+  return `${target.kind}-${target.id}${day}`;
+}
+
+/** The panel target in an `?item=` value, or null when it isn't one. */
+export function parseItemParam(value: string | null): PanelTarget | null {
+  const match = value?.match(/^([a-z]+)-(\d+)(?:-(\d{4}-\d{2}-\d{2}))?$/);
+  if (!match || !ITEM_KINDS.includes(match[1])) return null;
+  const [, kind, rawId, day] = match;
+  const id = Number(rawId);
+  if (kind === "event") return { kind, id, day: day ?? null };
+  if (kind === "block") return day ? { kind, id, day } : null;
+  return { kind, id } as PanelTarget;
+}

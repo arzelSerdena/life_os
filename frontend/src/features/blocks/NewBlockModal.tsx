@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createBlockTemplateMutation } from "../../client/@tanstack/react-query.gen";
 import type { BlockTemplateRead } from "../../client/types.gen";
+import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
@@ -52,7 +53,12 @@ export function NewBlockModal({
                 <X />
               </IconButton>
             </Modal.Header>
-            <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+            <form
+              onKeyDown={submitOnModEnter}
+              noValidate
+              onSubmit={submit}
+              className="flex min-h-0 flex-col"
+            >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
                 <TextField
                   fullWidth
