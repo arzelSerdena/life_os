@@ -1,4 +1,5 @@
 import type { TaskRead } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 import { needsSorting, type Priority } from "./board";
 
 /**
@@ -9,13 +10,13 @@ import { needsSorting, type Priority } from "./board";
 
 /** Open tasks still to be sorted, oldest first, so the list is worked through in order. */
 export function inboxList(tasks: readonly TaskRead[]): TaskRead[] {
-  return tasks.filter(needsSorting).sort((a, b) => a.id - b.id);
+  return tasks.filter(needsSorting).sort((a, b) => compareIds(a.id, b.id));
 }
 
 /** What a drop target, a menu item or a key files a task into. */
 export type FileTarget =
-  | { kind: "area"; id: number }
-  | { kind: "project"; id: number }
+  | { kind: "area"; id: string }
+  | { kind: "project"; id: string }
   | { kind: "date"; date: string }
   | { kind: "priority"; priority: Priority };
 
@@ -34,8 +35,8 @@ export function targetId(target: FileTarget): string {
 
 /** Open-task counts for the drop panels: per area, per project, per scheduled date, per priority. */
 export function fileCounts(tasks: readonly TaskRead[]) {
-  const areas = new Map<number, number>();
-  const projects = new Map<number, number>();
+  const areas = new Map<string, number>();
+  const projects = new Map<string, number>();
   const dates = new Map<string, number>();
   const priorities = new Map<Priority, number>();
   const add = <K>(map: Map<K, number>, key: K) => map.set(key, (map.get(key) ?? 0) + 1);

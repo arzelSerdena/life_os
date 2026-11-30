@@ -1,9 +1,10 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 from app.models.ownership import project_owner_keys
 from app.models.routine import RoutineStep
 
@@ -11,7 +12,7 @@ from app.models.routine import RoutineStep
 # code for currency, and nothing for percent or duration (stored in minutes).
 UNIT_FOR_FORMAT = (
     "(format = 'number' AND (unit IS NULL OR length(unit) BETWEEN 1 AND 20))"
-    " OR (format = 'currency' AND unit IS NOT NULL AND unit GLOB '[A-Z][A-Z][A-Z]')"
+    " OR (format = 'currency' AND unit IS NOT NULL AND unit ~ '^[A-Z]{3}$')"
     " OR (format IN ('percent', 'duration') AND unit IS NULL)"
 )
 # A routine-step metric counts days done (sum) or its completion rate (average).
@@ -51,18 +52,17 @@ class Metric(BaseMixin, Base):
         Index("idx_metrics_life_area", "life_area_id"),
         Index("idx_metrics_project", "project_id", "life_area_id"),
         Index("idx_metrics_routine_step", "routine_step_id"),
-        AUTOINCREMENT,
     )
 
-    life_area_id: Mapped[int] = mapped_column(ForeignKey("life_areas.id"))
-    project_id: Mapped[int | None]
+    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     format: Mapped[str] = mapped_column(Text, default="number", server_default="number")
     unit: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(Text, default="manual", server_default="manual")
     # Deleting a step is refused while a metric uses it.
-    routine_step_id: Mapped[int | None] = mapped_column(ForeignKey("routine_steps.id"))
+    routine_step_id: Mapped[UUID | None] = mapped_column(ForeignKey("routine_steps.id"))
     aggregation: Mapped[str] = mapped_column(Text)
     direction: Mapped[str] = mapped_column(Text, default="higher", server_default="higher")
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -88,10 +88,9 @@ class MetricEntry(BaseMixin, Base):
     __table_args__ = (
         CheckConstraint("note IS NULL OR length(note) <= 500", name="note_length"),
         Index("idx_metric_entries_metric_date", "metric_id", "date"),
-        AUTOINCREMENT,
     )
 
-    metric_id: Mapped[int] = mapped_column(ForeignKey("metrics.id", ondelete="CASCADE"))
+    metric_id: Mapped[UUID] = mapped_column(ForeignKey("metrics.id", ondelete="CASCADE"))
     date: Mapped[date] = mapped_column(Date)
     value: Mapped[float] = mapped_column(Float)
     note: Mapped[str | None] = mapped_column(Text)
@@ -113,10 +112,9 @@ class MetricTarget(BaseMixin, Base):
         CheckConstraint("(kind = 'per_period') = (period IS NOT NULL)", name="period_for_kind"),
         CheckConstraint("kind <> 'reach_by' OR end_date IS NOT NULL", name="deadline_for_kind"),
         Index("idx_metric_targets_metric", "metric_id"),
-        AUTOINCREMENT,
     )
 
-    metric_id: Mapped[int] = mapped_column(ForeignKey("metrics.id", ondelete="CASCADE"))
+    metric_id: Mapped[UUID] = mapped_column(ForeignKey("metrics.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(Text)
     target_value: Mapped[float] = mapped_column(Float)
     period: Mapped[str | None] = mapped_column(Text)

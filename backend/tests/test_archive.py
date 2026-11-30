@@ -3,6 +3,7 @@ routines, newest first."""
 
 from datetime import date, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -137,7 +138,7 @@ def test_a_project_archived_with_its_area_is_listed_and_cant_be_restored_alone(
     assert response.status_code == 409
 
 
-def _routine(client: TestClient, area: int, steps: list[str]) -> dict[str, Any]:
+def _routine(client: TestClient, area: UUID, steps: list[str]) -> dict[str, Any]:
     body = {
         "title": "Study sprint",
         "starts_on": "2026-11-09",

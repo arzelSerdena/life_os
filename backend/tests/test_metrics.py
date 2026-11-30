@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,11 +25,11 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
-def _metric(client: TestClient, area: int, **fields: Any) -> dict[str, Any]:
+def _metric(client: TestClient, area: UUID, **fields: Any) -> dict[str, Any]:
     body = {"title": "Distance", "unit": "km", "aggregation": "sum", "life_area_id": area, **fields}
     response = client.post("/api/metrics", json=body)
     assert response.status_code == 201, response.text
@@ -93,7 +94,7 @@ def test_create_is_validated(
     assert client.post("/api/metrics", json=make_body(ids)).status_code == status_code
 
 
-def test_list_filters_and_hides_archived(client: TestClient, session: Session, area: int) -> None:
+def test_list_filters_and_hides_archived(client: TestClient, session: Session, area: UUID) -> None:
     _metric(client, area, title="Distance")
     _metric(client, area, title="Pages")
     archived = _metric(client, area, title="Old")
@@ -107,7 +108,7 @@ def test_list_filters_and_hides_archived(client: TestClient, session: Session, a
     assert titles(include_archived=True) == ["Distance", "Pages", "Old"]
 
 
-def test_archiving_can_be_undone(client: TestClient, area: int) -> None:
+def test_archiving_can_be_undone(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
 
     change = client.post(f"/api/metrics/{metric['id']}/archive").json()
@@ -117,7 +118,7 @@ def test_archiving_can_be_undone(client: TestClient, area: int) -> None:
 
 
 def test_deleting_a_metric_deletes_its_entries_and_targets(
-    client: TestClient, session: Session, area: int
+    client: TestClient, session: Session, area: UUID
 ) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-11-18", 5)
@@ -131,7 +132,7 @@ def test_deleting_a_metric_deletes_its_entries_and_targets(
 # ---------- Entries ----------
 
 
-def test_entries_default_to_today_and_list_by_date(client: TestClient, area: int) -> None:
+def test_entries_default_to_today_and_list_by_date(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     client.post(f"/api/metrics/{metric['id']}/entries", json={"value": 5, "note": "Easy"})
     _log(client, metric, "2026-11-10", 8)
@@ -150,7 +151,7 @@ def test_entries_default_to_today_and_list_by_date(client: TestClient, area: int
     assert [e["date"] for e in some] == ["2026-11-12"]
 
 
-def test_entries_cant_be_in_the_future(client: TestClient, area: int) -> None:
+def test_entries_cant_be_in_the_future(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-11-18", 5)
     entry = client.get(f"/api/metrics/{metric['id']}/entries").json()[0]
@@ -163,7 +164,7 @@ def test_entries_cant_be_in_the_future(client: TestClient, area: int) -> None:
     assert (future.status_code, moved.status_code) == (422, 422)
 
 
-def test_entries_can_be_changed_and_deleted(client: TestClient, area: int) -> None:
+def test_entries_can_be_changed_and_deleted(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-11-18", 5)
     entry = client.get(f"/api/metrics/{metric['id']}/entries").json()[0]
@@ -176,7 +177,7 @@ def test_entries_can_be_changed_and_deleted(client: TestClient, area: int) -> No
     assert client.get(f"/api/metrics/{metric['id']}/entries").json() == []
 
 
-def test_an_archived_metric_takes_no_entries(client: TestClient, area: int) -> None:
+def test_an_archived_metric_takes_no_entries(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     client.post(f"/api/metrics/{metric['id']}/archive")
 
@@ -188,7 +189,7 @@ def test_an_archived_metric_takes_no_entries(client: TestClient, area: int) -> N
 # ---------- Reach-by targets ----------
 
 
-def test_reach_by_sums_from_its_start(client: TestClient, area: int) -> None:
+def test_reach_by_sums_from_its_start(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-10-31", 50)  # before the target started
     _log(client, metric, "2026-11-05", 40)
@@ -209,7 +210,7 @@ def test_reach_by_sums_from_its_start(client: TestClient, area: int) -> None:
 
 
 def test_reach_by_is_missed_after_its_deadline(
-    client: TestClient, area: int, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, area: UUID, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     metric = _metric(client, area)
     _target(
@@ -229,7 +230,7 @@ def test_reach_by_is_missed_after_its_deadline(
     assert (target["state"], target["value"]) == ("missed", 60.0)
 
 
-def test_lower_is_better_uses_the_latest_value(client: TestClient, area: int) -> None:
+def test_lower_is_better_uses_the_latest_value(client: TestClient, area: UUID) -> None:
     metric = _metric(
         client, area, title="Weight", unit="kg", aggregation="latest", direction="lower"
     )
@@ -249,7 +250,7 @@ def test_lower_is_better_uses_the_latest_value(client: TestClient, area: int) ->
     assert (target["state"], target["value"]) == ("in_progress", 71.2)
 
 
-def test_a_target_that_hasnt_started_is_upcoming(client: TestClient, area: int) -> None:
+def test_a_target_that_hasnt_started_is_upcoming(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
 
     target = _target(
@@ -267,7 +268,7 @@ def test_a_target_that_hasnt_started_is_upcoming(client: TestClient, area: int) 
 # ---------- Per-period targets ----------
 
 
-def test_weekly_target_judges_each_calendar_week(client: TestClient, area: int) -> None:
+def test_weekly_target_judges_each_calendar_week(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     for day, value in [
         ("2026-11-03", 12),
@@ -295,7 +296,9 @@ def test_weekly_target_judges_each_calendar_week(client: TestClient, area: int) 
     assert (target["met_periods"], target["missed_periods"]) == (1, 1)
 
 
-def test_a_period_only_counts_entries_from_the_targets_start(client: TestClient, area: int) -> None:
+def test_a_period_only_counts_entries_from_the_targets_start(
+    client: TestClient, area: UUID
+) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-11-02", 100)  # same month, but before the target
 
@@ -307,7 +310,7 @@ def test_a_period_only_counts_entries_from_the_targets_start(client: TestClient,
     assert target["current_period"]["value"] is None
 
 
-def test_daily_average_target(client: TestClient, area: int) -> None:
+def test_daily_average_target(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area, title="Sleep", unit="h", aggregation="average")
     _log(client, metric, "2026-11-17", 7)
     _log(client, metric, "2026-11-17", 9)  # two naps' worth averaged
@@ -323,7 +326,7 @@ def test_daily_average_target(client: TestClient, area: int) -> None:
     ]
 
 
-def test_a_finished_per_period_target_has_ended(client: TestClient, area: int) -> None:
+def test_a_finished_per_period_target_has_ended(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
 
     target = _target(
@@ -373,14 +376,14 @@ def test_calendar_periods(day: str, period: str, start: str, end: str) -> None:
     ],
 )
 def test_target_rules(
-    client: TestClient, area: int, body: dict[str, Any], status_code: int
+    client: TestClient, area: UUID, body: dict[str, Any], status_code: int
 ) -> None:
     metric = _metric(client, area)
 
     assert client.post(f"/api/metrics/{metric['id']}/targets", json=body).status_code == status_code
 
 
-def test_targets_of_one_kind_cant_overlap(client: TestClient, area: int) -> None:
+def test_targets_of_one_kind_cant_overlap(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     _target(
         client, metric, kind="per_period", period="week", target_value=20, start_date="2026-11-01"
@@ -403,7 +406,7 @@ def test_targets_of_one_kind_cant_overlap(client: TestClient, area: int) -> None
     assert (overlapping.status_code, other_kind.status_code) == (409, 201)
 
 
-def test_changing_a_target_keeps_its_history(client: TestClient, area: int) -> None:
+def test_changing_a_target_keeps_its_history(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     _log(client, metric, "2026-11-04", 25)
     old = _target(
@@ -418,7 +421,7 @@ def test_changing_a_target_keeps_its_history(client: TestClient, area: int) -> N
     assert previous["met_periods"] == 1  # its history is still there
 
 
-def test_changing_a_target_that_started_today_edits_it(client: TestClient, area: int) -> None:
+def test_changing_a_target_that_started_today_edits_it(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
     target = _target(client, metric, kind="per_period", period="week", target_value=20)
 
@@ -458,7 +461,7 @@ def test_changing_a_target_that_started_today_edits_it(client: TestClient, area:
 )
 def test_changing_a_target_is_validated(
     client: TestClient,
-    area: int,
+    area: UUID,
     make_target: dict[str, Any],
     body: dict[str, Any],
     status_code: int,
@@ -484,7 +487,7 @@ def test_changing_a_target_is_validated(
     ],
 )
 def test_the_database_enforces_target_rules(
-    client: TestClient, session: Session, area: int, fields: dict[str, Any]
+    client: TestClient, session: Session, area: UUID, fields: dict[str, Any]
 ) -> None:
     metric = _metric(client, area)
     session.add(

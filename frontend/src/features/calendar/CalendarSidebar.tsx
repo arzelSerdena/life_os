@@ -49,8 +49,8 @@ export function CalendarSidebar({
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   const set = (change: Partial<CalendarFilters>) => setFilters({ ...filters, ...change });
 
-  const allAreaKeys: (number | "none")[] = [...lifeAreas.map((a) => a.id), "none"];
-  const soloArea = (target: number | "none") => {
+  const allAreaKeys: (string | "none")[] = [...lifeAreas.map((a) => a.id), "none"];
+  const soloArea = (target: string | "none") => {
     const others = allAreaKeys.filter((k) => k !== target);
     const alreadySolo =
       !filters.hiddenAreas.includes(target) && others.every((k) => filters.hiddenAreas.includes(k));

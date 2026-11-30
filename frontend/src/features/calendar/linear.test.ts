@@ -17,9 +17,9 @@ const QUARTER = viewRange("quarter", TODAY); // Oct 1 – Dec 31, 2026
 
 function event(start: string, end: string, overrides: Partial<OccurrenceRead> = {}): Entry {
   const occurrence = {
-    event_id: Number(start.replaceAll("-", "")),
+    event_id: start.replaceAll("-", ""),
     occurrence_date: start,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     title: `Event ${start}`,
     notes: null,
@@ -46,9 +46,9 @@ function event(start: string, end: string, overrides: Partial<OccurrenceRead> = 
 
 const project = (overrides: Partial<ProjectRead>) =>
   ({
-    id: 1,
+    id: "1",
     title: "Portfolio site",
-    life_area_id: 1,
+    life_area_id: "1",
     start_date: "2026-10-20",
     due_date: "2026-11-30",
     status: "active",
@@ -59,7 +59,7 @@ const project = (overrides: Partial<ProjectRead>) =>
 
 const filters = (
   show: Partial<CalendarFilters["show"]> = {},
-  hiddenAreas: number[] = [],
+  hiddenAreas: string[] = [],
 ): CalendarFilters => ({
   ...DEFAULT_FILTERS,
   hiddenAreas,
@@ -78,7 +78,7 @@ test("events over several days are bars; everything on one day is a mark", () =>
     start: "2026-11-07",
     end: "2026-11-07",
     order: 3e6,
-    task: taskRead({ id: 1, title: "Call mum" }),
+    task: taskRead({ id: "1", title: "Call mum" }),
   };
 
   const split = splitEntries([trip, brunch, holiday, task]);
@@ -131,13 +131,13 @@ test("events come before projects in the lanes", () => {
 
 test("Year keeps three lanes and counts the rest, keeping the shortest projects", () => {
   const long = projectBars(
-    [project({ id: 1, start_date: "2026-09-01", due_date: "2026-12-20" })],
+    [project({ id: "1", start_date: "2026-09-01", due_date: "2026-12-20" })],
     filters(),
     QUARTER,
     TODAY,
   );
   const short = projectBars(
-    [project({ id: 2, start_date: "2026-11-03", due_date: "2026-11-12" })],
+    [project({ id: "2", start_date: "2026-11-03", due_date: "2026-11-12" })],
     filters(),
     QUARTER,
     TODAY,
@@ -188,20 +188,20 @@ test("a project bar runs from its start date, or the day it was created, to its 
 
 test("project bars follow the filters, and a project with no due date has none", () => {
   const all = [
-    project({ id: 1 }),
-    project({ id: 2, due_date: null }),
-    project({ id: 3, status: "done" }),
-    project({ id: 4, status: "cancelled" }),
-    project({ id: 5, archived_at: "2026-11-01T00:00:00Z" }),
-    project({ id: 6, life_area_id: 2 }),
-    project({ id: 7, start_date: "2027-01-05", due_date: "2027-02-01" }),
+    project({ id: "1" }),
+    project({ id: "2", due_date: null }),
+    project({ id: "3", status: "done" }),
+    project({ id: "4", status: "cancelled" }),
+    project({ id: "5", archived_at: "2026-11-01T00:00:00Z" }),
+    project({ id: "6", life_area_id: "2" }),
+    project({ id: "7", start_date: "2027-01-05", due_date: "2027-02-01" }),
   ];
   const ids = (found: LinearBar[]) =>
     found.map((bar) => (bar.kind === "project" ? bar.project.id : null));
 
-  expect(ids(projectBars(all, filters(), QUARTER, TODAY))).toEqual([1, 3, 6]);
-  const cancelledOnly = filters({ completed: false, cancelled: true }, [2]);
-  expect(ids(projectBars(all, cancelledOnly, QUARTER, TODAY))).toEqual([1, 4]);
+  expect(ids(projectBars(all, filters(), QUARTER, TODAY))).toEqual(["1", "3", "6"]);
+  const cancelledOnly = filters({ completed: false, cancelled: true }, ["2"]);
+  expect(ids(projectBars(all, cancelledOnly, QUARTER, TODAY))).toEqual(["1", "4"]);
   expect(projectBars(all, filters({ projects: false }), QUARTER, TODAY)).toEqual([]);
 });
 

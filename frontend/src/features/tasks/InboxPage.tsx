@@ -17,6 +17,7 @@ import { IconButton } from "../../components/IconButton";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
+import { compareIds } from "../../ids";
 import { useTaskBoard } from "../../stores/taskBoardStore";
 import { areaDataAttribute } from "../life-areas/palette";
 import { DatePanel } from "../pickers/DatePicker";
@@ -294,10 +295,10 @@ function AreaMenu({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const projectsOf = (areaId: number) =>
+  const projectsOf = (areaId: string) =>
     data.projects
       .filter((project) => project.life_area_id === areaId)
-      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+      .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   return (
     <Dropdown isOpen={isOpen} onOpenChange={onOpenChange}>
       <Button aria-label={`Move ${task.title} to an area`} aria-keyshortcuts="A" className={ACTION}>
@@ -309,7 +310,7 @@ function AreaMenu({
           aria-label="Move to"
           onAction={(key) => {
             const [kind, id] = String(key).split(":");
-            file(task, { kind: kind as "area" | "project", id: Number(id) });
+            file(task, { kind: kind as "area" | "project", id: String(id) });
           }}
         >
           {data.lifeAreas.flatMap((area) => [
@@ -455,7 +456,7 @@ function AreasPanel({ data, counts }: { data: TasksData; counts: Counts }) {
           <AreaTarget id={area.id} title={area.title} count={counts.areas.get(area.id) ?? 0} />
           {data.projects
             .filter((project) => project.life_area_id === area.id)
-            .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+            .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id))
             .map((project) => (
               <ProjectTarget
                 key={project.id}
@@ -470,7 +471,7 @@ function AreasPanel({ data, counts }: { data: TasksData; counts: Counts }) {
   );
 }
 
-function AreaTarget({ id, title, count }: { id: number; title: string; count: number }) {
+function AreaTarget({ id, title, count }: { id: string; title: string; count: number }) {
   const { ref, over } = useDropTarget({ kind: "area", id });
   return (
     <div
@@ -485,7 +486,7 @@ function AreaTarget({ id, title, count }: { id: number; title: string; count: nu
   );
 }
 
-function ProjectTarget({ id, title, count }: { id: number; title: string; count: number }) {
+function ProjectTarget({ id, title, count }: { id: string; title: string; count: number }) {
   const { ref, over, isOver } = useDropTarget({ kind: "project", id });
   return (
     <div

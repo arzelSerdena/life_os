@@ -11,13 +11,7 @@ import { useChangeToast } from "../../stores/changeToastStore";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
 import { MODULES, useModules } from "../../stores/modulesStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
-import {
-  OpenFolderButton,
-  SECONDARY_BUTTON,
-  SelectMenu,
-  SettingRow,
-  useUpdateSettings,
-} from "./controls";
+import { SECONDARY_BUTTON, SelectMenu, SettingRow, useUpdateSettings } from "./controls";
 import { DataSection } from "./DataSection";
 import {
   DAY_ENDS_AT,
@@ -36,7 +30,7 @@ const DEFAULT_LAYOUT: LayoutState = {
   panelWidth: PANEL_DEFAULT_WIDTH,
 };
 
-/** Settings (approved-settings.html, with Restore from backup from the Nov 16 decisions):
+/** Settings (approved-settings.html):
  * the sections in the sidebar, then a 720 px column of section cards. */
 export function SettingsPage() {
   const settings = useQuery(getSettingsOptions());
@@ -55,7 +49,7 @@ export function SettingsPage() {
               <ModuleRows />
             </Section>
             <Section id="data" title="Data">
-              <DataSection settings={settings.data} />
+              <DataSection />
             </Section>
             <Section id="about" title="About">
               <AboutRows />
@@ -192,8 +186,8 @@ function AboutRows() {
           {about.data?.version}
         </span>
       </SettingRow>
-      <SettingRow label="Database" data={about.data?.database_path}>
-        <OpenFolderButton folder="database" isDisabled={!about.data} />
+      <SettingRow label="Database" data={about.data?.database}>
+        {null}
       </SettingRow>
     </>
   );

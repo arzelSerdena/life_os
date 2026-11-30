@@ -2,12 +2,13 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.main import app
 from app.models import LifeArea
+from tests.factories import MISSING
 
 URL = "/api/life-areas"
 
@@ -173,15 +174,12 @@ def test_delete_removes_the_life_area(client: TestClient) -> None:
     assert client.get(f"{URL}/{created['id']}").status_code == 404
 
 
-def test_delete_is_refused_while_items_belong_to_it(client: TestClient, engine: Engine) -> None:
+def test_delete_is_refused_while_items_belong_to_it(client: TestClient, session: Session) -> None:
     created = _create(client)
-    with engine.begin() as connection:
-        connection.execute(
-            text("CREATE TABLE child (id INTEGER PRIMARY KEY, life_area_id REFERENCES life_areas)")
-        )
-        connection.execute(
-            text("INSERT INTO child (life_area_id) VALUES (:id)"), {"id": created["id"]}
-        )
+    session.execute(
+        text("CREATE TABLE child (id SERIAL PRIMARY KEY, life_area_id UUID REFERENCES life_areas)")
+    )
+    session.execute(text("INSERT INTO child (life_area_id) VALUES (:id)"), {"id": created["id"]})
 
     response = client.delete(f"{URL}/{created['id']}")
 
@@ -226,12 +224,12 @@ def test_reorder_rejects_an_area_listed_twice(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("method", "path", "payload"),
     [
-        ("GET", "/999", None),
-        ("PATCH", "/999", {"title": "New"}),
-        ("POST", "/999/archive", None),
-        ("POST", "/999/unarchive", None),
-        ("DELETE", "/999", None),
-        ("POST", "/reorder", {"life_area_ids": [999]}),
+        ("GET", "/00000000-0000-7000-8000-000000000000", None),
+        ("PATCH", "/00000000-0000-7000-8000-000000000000", {"title": "New"}),
+        ("POST", "/00000000-0000-7000-8000-000000000000/archive", None),
+        ("POST", "/00000000-0000-7000-8000-000000000000/unarchive", None),
+        ("DELETE", "/00000000-0000-7000-8000-000000000000", None),
+        ("POST", "/reorder", {"life_area_ids": [MISSING]}),
     ],
 )
 def test_missing_life_area_returns_404(
@@ -240,7 +238,7 @@ def test_missing_life_area_returns_404(
     response = client.request(method, f"{URL}{path}", json=payload)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Life area 999 not found"}
+    assert response.json() == {"detail": "Life area 00000000-0000-7000-8000-000000000000 not found"}
 
 
 def test_openapi_uses_function_names_for_the_generated_client() -> None:

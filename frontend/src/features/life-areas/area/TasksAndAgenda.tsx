@@ -241,8 +241,8 @@ export function TasksCard({ page, place }: { page: AreaPageRead; place?: TaskPla
 type AgendaItem =
   | { kind: "task"; task: TaskRead }
   | { kind: "event"; event: OccurrenceRead; day: string }
-  | { kind: "project"; id: number; title: string }
-  | { kind: "deadline"; id: number; title: string; note: string };
+  | { kind: "project"; id: string; title: string }
+  | { kind: "deadline"; id: string; title: string; note: string };
 
 /** Overdue first, then each day from today to the period's end. */
 export function AgendaCard({ page, place }: { page: AreaPageRead; place?: TaskPlace }) {

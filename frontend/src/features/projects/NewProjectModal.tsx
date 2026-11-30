@@ -18,7 +18,7 @@ import { DatePickerField } from "../pickers/DatePicker";
 const schema = z
   .object({
     title: z.string().trim().min(1, "Enter a name.").max(200, "Use 200 characters or fewer."),
-    lifeAreaId: z.number().nullable(),
+    lifeAreaId: z.string().nullable(),
     startDate: z.string(),
     dueDate: z.string(),
     notes: z.string().max(50000, "Use 50,000 characters or fewer."),
@@ -34,9 +34,9 @@ type NewProjectModalProps = {
   /** Active areas to choose from, in their order. */
   lifeAreas: readonly LifeAreaRead[];
   /** The area chosen to begin with, such as the page's. */
-  lifeAreaId?: number;
+  lifeAreaId?: string;
   /** When set, creates a sub-project under this parent project. */
-  parentProjectId?: number;
+  parentProjectId?: string;
   onClose: () => void;
   /** Called with the new project, after the modal closes. */
   onCreated?: (project: ProjectRead) => void;

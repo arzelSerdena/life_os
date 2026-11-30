@@ -82,10 +82,7 @@ export function TasksPage() {
         column.marker.kind === "priority"
           ? !filters.hiddenPriorities.includes(column.marker.priority)
           : column.marker.kind === "area"
-            ? areaShown(
-                filters,
-                column.key === "no-area" ? null : Number(column.key.slice("area-".length)),
-              )
+            ? areaShown(filters, column.key === "no-area" ? null : column.key.slice("area-".length))
             : true,
       )
     : [];
@@ -214,7 +211,7 @@ export function TasksPage() {
 
 /** Today's blocks, side by side above the board, each with its own tasks and events. */
 function BlocksStrip({ blocks, data }: { blocks: BlockDayRead[]; data: TasksData }) {
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     data.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   return (
     <ul

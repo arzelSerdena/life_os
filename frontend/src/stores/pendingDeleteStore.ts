@@ -6,7 +6,7 @@ export type PendingDeleteKind = "task" | "subtask" | "metric_entry" | "metric_ta
 export type PendingDelete = {
   key: string;
   kind: PendingDeleteKind;
-  id: number;
+  id: string;
   /** Shown in the toast: Deleted “Update resume”. */
   label: string;
   /** The DELETE went out: the item stays hidden until it settles, but can't be undone. */
@@ -104,7 +104,7 @@ if (typeof window !== "undefined") {
 export function isPendingDelete(
   pending: PendingDelete[],
   kind: PendingDeleteKind,
-  id: number,
+  id: string,
 ): boolean {
   return pending.some((item) => item.kind === kind && item.id === id);
 }

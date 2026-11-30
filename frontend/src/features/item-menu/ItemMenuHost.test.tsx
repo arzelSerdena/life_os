@@ -10,7 +10,7 @@ import { taskRead } from "../../test-utils";
 import { ItemMenuHost } from "./ItemMenuHost";
 import { decodeItem, encodeItem, itemMenuProps } from "./target";
 
-const task = taskRead({ id: 3, title: "Buy running shoes" });
+const task = taskRead({ id: "3", title: "Buy running shoes" });
 let calls: string[] = [];
 
 beforeEach(() => {
@@ -45,7 +45,7 @@ function renderWithRows() {
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter>
         <ul>
-          <li {...itemMenuProps({ kind: "task", id: 3 })}>
+          <li {...itemMenuProps({ kind: "task", id: "3" })}>
             <span>Buy running shoes</span>
             <input aria-label="Note" />
           </li>
@@ -60,15 +60,15 @@ function renderWithRows() {
 
 test("encodes and decodes every kind of item", () => {
   const targets = [
-    { kind: "area", id: 1 },
-    { kind: "project", id: 2 },
-    { kind: "task", id: 3 },
-    { kind: "template", id: 4 },
-    { kind: "event", id: 5, day: "2026-11-18" },
-    { kind: "event", id: 5, day: null },
-    { kind: "metric", id: 6 },
-    { kind: "routine", id: 7 },
-    { kind: "step", id: 8, routineId: 7 },
+    { kind: "area", id: "1" },
+    { kind: "project", id: "2" },
+    { kind: "task", id: "3" },
+    { kind: "template", id: "4" },
+    { kind: "event", id: "5", day: "2026-11-18" },
+    { kind: "event", id: "5", day: null },
+    { kind: "metric", id: "6" },
+    { kind: "routine", id: "7" },
+    { kind: "step", id: "8", routineId: "7" },
   ] as const;
   for (const target of targets) expect(decodeItem(encodeItem(target))).toEqual(target);
   expect(decodeItem("task:abc")).toBeNull();

@@ -41,20 +41,20 @@ function totals(fields: Partial<RoutineTotalsRead> = {}): RoutineTotalsRead {
 }
 
 function step(
-  id: number,
+  id: string,
   states: StepDayState["state"][],
   fields: Partial<RoutinePageStepRead> = {},
 ): RoutinePageStepRead {
   return {
     step: {
       id,
-      routine_id: 1,
-      life_area_id: 1,
+      routine_id: "1",
+      life_area_id: "1",
       project_id: null,
       title: `Step ${id}`,
       notes: null,
       starts_on: "2026-11-09",
-      sort_order: id,
+      sort_order: Number(id),
       is_paused: false,
       current_streak: 0,
       best_streak: 0,
@@ -75,7 +75,7 @@ function step(
 function page(fields: Partial<RoutinePageRead> = {}): RoutinePageRead {
   return {
     routine: {
-      id: 1,
+      id: "1",
       title: "Evening",
       notes: null,
       sort_order: 0,
@@ -198,8 +198,8 @@ describe("heatmap", () => {
     const map = heatmap(
       page({
         steps: [
-          step(1, ["done", "done", "done", ...UPCOMING]),
-          step(2, ["missed", "skipped", "todo", ...UPCOMING]),
+          step("1", ["done", "done", "done", ...UPCOMING]),
+          step("2", ["missed", "skipped", "todo", ...UPCOMING]),
         ],
       }),
       "week",
@@ -219,7 +219,7 @@ describe("heatmap", () => {
 
   it("puts a week in each square of the Year view", () => {
     const days: StepDayState["state"][] = ["done", "missed", "todo", ...UPCOMING];
-    const map = heatmap(page({ steps: [step(1, days)] }), "year");
+    const map = heatmap(page({ steps: [step("1", days)] }), "year");
 
     const current = map.all.find((cell) => cell.key === "2026-11-16");
     expect(current).toMatchObject({ state: "share", share: 0.5, isCurrent: true, day: null });
@@ -227,7 +227,7 @@ describe("heatmap", () => {
 
   it("marks a day every step was paused, and a day with nothing due", () => {
     const map = heatmap(
-      page({ steps: [step(1, ["paused", "not_due", "todo", ...UPCOMING])] }),
+      page({ steps: [step("1", ["paused", "not_due", "todo", ...UPCOMING])] }),
       "week",
     );
 
@@ -275,23 +275,23 @@ describe("scheduleHistory", () => {
 });
 
 describe("dayCard", () => {
-  const due = (id: number, status: RoutineStepDay["status"], day = TODAY): RoutineStepDay => ({
+  const due = (id: string, status: RoutineStepDay["status"], day = TODAY): RoutineStepDay => ({
     step_id: id,
-    routine_id: 1,
+    routine_id: "1",
     routine_title: "Evening",
     title: `Step ${id}`,
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     day,
     status,
   });
-  const steps = [step(1, []), step(2, []), step(3, [])];
+  const steps = [step("1", []), step("2", []), step("3", [])];
 
   it("counts done out of the steps that weren't skipped", () => {
     const card = dayCard(page({ steps }), TODAY, [
-      due(1, "done"),
-      due(2, "skipped"),
-      due(3, "todo"),
+      due("1", "done"),
+      due("2", "skipped"),
+      due("3", "todo"),
     ]);
 
     expect(card).toMatchObject({ kind: "steps", done: 1, total: 2, canSkipDay: true });
@@ -299,15 +299,15 @@ describe("dayCard", () => {
 
   it("leaves out other routines' steps and marks a later day upcoming", () => {
     const later = "2026-11-20";
-    const other = { ...due(9, "todo", later), routine_id: 2 };
-    const card = dayCard(page({ steps }), later, [due(1, "todo", later), other]);
+    const other = { ...due("9", "todo", later), routine_id: "2" };
+    const card = dayCard(page({ steps }), later, [due("1", "todo", later), other]);
 
     expect(card.kind === "steps" && card.rows.map((row) => row.state)).toEqual(["upcoming"]);
   });
 
   it("says when nothing is due, and when the routine was paused", () => {
     const paused = page({ steps, pauses: [{ starts_on: "2026-11-17", ends_on: null }] });
-    const sunday = page({ steps: [step(1, [], { next_due: "2026-11-22" })] });
+    const sunday = page({ steps: [step("1", [], { next_due: "2026-11-22" })] });
 
     expect(dayCard(paused, TODAY, [])).toEqual({ kind: "paused", since: "2026-11-17" });
     expect(dayCard(sunday, TODAY, [])).toEqual({ kind: "not_due", next: "2026-11-22" });

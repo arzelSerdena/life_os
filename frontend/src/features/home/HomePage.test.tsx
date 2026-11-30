@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { HomeRead } from "../../client/types.gen";
 import { emptyHome, lifeArea, renderApp, taskRead } from "../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
 
 let home: HomeRead;
 let posts: { path: string; body: unknown }[];

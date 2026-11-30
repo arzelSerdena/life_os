@@ -46,7 +46,7 @@ def add(session: Session, *rows: Any) -> None:
 
 
 def test_a_missing_project_returns_404(client: TestClient) -> None:
-    assert client.get("/api/projects/999/page").status_code == 404
+    assert client.get("/api/projects/00000000-0000-7000-8000-000000000000/page").status_code == 404
 
 
 def test_a_new_project_has_no_items_and_no_pace_without_a_due_date(

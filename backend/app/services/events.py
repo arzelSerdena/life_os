@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, selectinload
@@ -62,8 +63,8 @@ class EventChange:
 
 @dataclass(frozen=True)
 class OccurrenceFilters:
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
     include_cancelled: bool = False
 
 
@@ -73,8 +74,8 @@ class OccurrenceFilters:
 def list_events(
     session: Session,
     *,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_cancelled: bool = False,
     include_archived: bool = False,
 ) -> Sequence[Event]:
@@ -91,7 +92,7 @@ def list_events(
     return session.scalars(query.order_by(Event.start_date, Event.start_time, Event.id)).all()
 
 
-def get_event(session: Session, event_id: int) -> Event:
+def get_event(session: Session, event_id: UUID) -> Event:
     event = session.get(Event, event_id)
     if event is None:
         raise NotFoundError(f"Event {event_id} not found")
@@ -145,7 +146,7 @@ def create_event(session: Session, data: EventCreate) -> Event:
     return _save(session, event)
 
 
-def update_event(session: Session, event_id: int, data: EventUpdate) -> Event:
+def update_event(session: Session, event_id: UUID, data: EventUpdate) -> Event:
     """Change an event, or a whole series. Changing a series' timing or rule removes
     one-off changes to its occurrences; cancelled occurrences stay cancelled."""
     event = get_event(session, event_id)
@@ -153,13 +154,13 @@ def update_event(session: Session, event_id: int, data: EventUpdate) -> Event:
     return _save(session, event)
 
 
-def get_occurrence(session: Session, event_id: int, day: date) -> Occurrence:
+def get_occurrence(session: Session, event_id: UUID, day: date) -> Occurrence:
     """Return one occurrence of a repeating event by its original date."""
     event = _repeating_event(session, event_id, day)
     return _build(event, day, _exception(event, day))
 
 
-def reschedule_event(session: Session, event_id: int, data: EventReschedule) -> EventChange:
+def reschedule_event(session: Session, event_id: UUID, data: EventReschedule) -> EventChange:
     """Give a one-off event new dates (and optionally times). Recorded, so it can be undone.
 
     A repeating event's occurrences are moved one at a time (`edit_occurrence`), since moving
@@ -181,7 +182,7 @@ def reschedule_event(session: Session, event_id: int, data: EventReschedule) -> 
     return EventChange(_save(session, event), history.batch_id)
 
 
-def move_event(session: Session, event_id: int, data: EventMove) -> EventChange:
+def move_event(session: Session, event_id: UUID, data: EventMove) -> EventChange:
     event = get_event(session, event_id)
     owner = resolve_owner(
         session,
@@ -196,7 +197,7 @@ def move_event(session: Session, event_id: int, data: EventMove) -> EventChange:
     return EventChange(_save(session, event), history.batch_id)
 
 
-def cancel_event(session: Session, event_id: int) -> EventChange:
+def cancel_event(session: Session, event_id: UUID) -> EventChange:
     """Cancel an event, or every occurrence of a series."""
     event = _get_unarchived(session, event_id)
     if event.cancelled_at is not None:
@@ -206,7 +207,7 @@ def cancel_event(session: Session, event_id: int) -> EventChange:
     return EventChange(_save(session, event), history.batch_id)
 
 
-def uncancel_event(session: Session, event_id: int) -> EventChange:
+def uncancel_event(session: Session, event_id: UUID) -> EventChange:
     event = _get_unarchived(session, event_id)
     if event.cancelled_at is None:
         raise ConflictError(f"Event {event_id} isn't cancelled.")
@@ -216,7 +217,7 @@ def uncancel_event(session: Session, event_id: int) -> EventChange:
     return EventChange(_save(session, event), history.batch_id)
 
 
-def archive_event(session: Session, event_id: int) -> EventChange:
+def archive_event(session: Session, event_id: UUID) -> EventChange:
     event = get_event(session, event_id)
     history = ChangeRecorder(session)
     if event.archived_at is None:
@@ -224,7 +225,7 @@ def archive_event(session: Session, event_id: int) -> EventChange:
     return EventChange(_save(session, event), history.batch_id)
 
 
-def unarchive_event(session: Session, event_id: int) -> EventChange:
+def unarchive_event(session: Session, event_id: UUID) -> EventChange:
     event = get_event(session, event_id)
     history = ChangeRecorder(session)
     if event.archived_at is not None:
@@ -233,13 +234,13 @@ def unarchive_event(session: Session, event_id: int) -> EventChange:
     return EventChange(_save(session, event), history.batch_id)
 
 
-def delete_event(session: Session, event_id: int) -> None:
+def delete_event(session: Session, event_id: UUID) -> None:
     """Delete the event, or a whole series, with its exceptions. This can't be undone."""
     session.delete(get_event(session, event_id))
     session.commit()
 
 
-def delete_occurrence(session: Session, event_id: int, day: date, scope: str) -> Event | None:
+def delete_occurrence(session: Session, event_id: UUID, day: date, scope: str) -> Event | None:
     """Delete one occurrence of a repeating event, the series from it on, or all of it.
 
     "this" cancels the occurrence, as cancel_occurrence does. "following" ends the series
@@ -275,7 +276,7 @@ def delete_occurrence(session: Session, event_id: int, day: date, scope: str) ->
 
 
 def edit_occurrence(
-    session: Session, event_id: int, day: date, data: OccurrenceEdit
+    session: Session, event_id: UUID, day: date, data: OccurrenceEdit
 ) -> EventChange:
     """Change one occurrence ("this"), the series from it on ("following"), or all of it.
 
@@ -326,7 +327,7 @@ def edit_occurrence(
 
 
 def cancel_occurrence(
-    session: Session, event_id: int, day: date, scope: str
+    session: Session, event_id: UUID, day: date, scope: str
 ) -> tuple[Event, str | None]:
     """Cancel one occurrence, the series from it on, or all of it.
 
@@ -354,7 +355,7 @@ def cancel_occurrence(
     return _save(session, event), history.batch_id
 
 
-def restore_occurrence(session: Session, event_id: int, day: date) -> Event:
+def restore_occurrence(session: Session, event_id: UUID, day: date) -> Event:
     """Undo every one-off change to an occurrence, including cancelling it."""
     event = get_event(session, event_id)
     exception = _exception(event, day)
@@ -535,7 +536,7 @@ def _split(session: Session, event: Event, day: date) -> Event:
     return continuation
 
 
-def _repeating_event(session: Session, event_id: int, day: date) -> Event:
+def _repeating_event(session: Session, event_id: UUID, day: date) -> Event:
     event = _get_unarchived(session, event_id)
     if event.rrule is None:
         raise UnprocessableError(f"Event {event_id} doesn't repeat. Edit the event itself.")
@@ -556,7 +557,7 @@ def _add_exception(event: Event, day: date) -> EventException:
     return exception
 
 
-def _get_unarchived(session: Session, event_id: int) -> Event:
+def _get_unarchived(session: Session, event_id: UUID) -> Event:
     event = get_event(session, event_id)
     if event.archived_at is not None:
         raise ConflictError(f"Event {event_id} is archived. Restore it first.")

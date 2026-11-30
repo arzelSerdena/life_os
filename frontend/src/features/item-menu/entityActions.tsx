@@ -102,7 +102,7 @@ export function useAreaActions(
     onRestored,
   }: { withEdit?: boolean; onArchived?: Gone; onDeleted?: Gone; onRestored?: Gone },
 ): ItemActions {
-  const id = area?.id ?? 0;
+  const id = area?.id ?? "";
   const openPanel = useDetailPanel((state) => state.open);
   const { period, date } = usePeriodStore();
   const contents = useQuery({
@@ -459,7 +459,7 @@ export function scheduleChoices(now: string): { id: string; label: string; date:
 export function moveChoices(
   lifeAreas: LifeAreaRead[],
   projects: ProjectRead[],
-): { key: string; label: string; lifeAreaId: number | null; projectId: number | null }[] {
+): { key: string; label: string; lifeAreaId: string | null; projectId: string | null }[] {
   const active = projects.filter((p) => p.status === "active" && p.archived_at === null);
   return [
     { key: "inbox", label: "Inbox", lifeAreaId: null, projectId: null },

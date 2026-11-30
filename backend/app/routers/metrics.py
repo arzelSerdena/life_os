@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, status
 
@@ -62,7 +63,7 @@ def _target(metric: Metric, target: MetricTarget) -> TargetRead:
     )
 
 
-def _entry(metric_id: int, entry: Entry) -> EntryRead:
+def _entry(metric_id: UUID, entry: Entry) -> EntryRead:
     if isinstance(entry, MetricEntry):
         return EntryRead.model_validate(entry)
     return EntryRead(
@@ -103,8 +104,8 @@ def _read(metric: Metric) -> MetricRead:
 @router.get("/metrics")
 def list_metrics(
     session: SessionDep,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_archived: bool = False,
 ) -> list[MetricRead]:
     """Metrics with their targets and how each target is going."""
@@ -123,41 +124,41 @@ def create_metric(session: SessionDep, data: MetricCreate) -> MetricRead:
 
 
 @router.get("/metrics/{metric_id}", responses=NOT_FOUND)
-def get_metric(session: SessionDep, metric_id: int) -> MetricRead:
+def get_metric(session: SessionDep, metric_id: UUID) -> MetricRead:
     return _read(service.get_metric(session, metric_id))
 
 
 @router.patch("/metrics/{metric_id}", responses=NOT_FOUND)
-def update_metric(session: SessionDep, metric_id: int, data: MetricUpdate) -> MetricRead:
+def update_metric(session: SessionDep, metric_id: UUID, data: MetricUpdate) -> MetricRead:
     return _read(service.update_metric(session, metric_id, data))
 
 
 @router.post("/metrics/{metric_id}/move", responses={**NOT_FOUND, **CONFLICT})
-def move_metric(session: SessionDep, metric_id: int, data: MetricMove) -> MetricChange:
+def move_metric(session: SessionDep, metric_id: UUID, data: MetricMove) -> MetricChange:
     metric, batch_id = service.move_metric(session, metric_id, data)
     return MetricChange(metric=_read(metric), batch_id=batch_id)
 
 
 @router.post("/metrics/{metric_id}/archive", responses=NOT_FOUND)
-def archive_metric(session: SessionDep, metric_id: int) -> MetricChange:
+def archive_metric(session: SessionDep, metric_id: UUID) -> MetricChange:
     metric, batch_id = service.archive_metric(session, metric_id)
     return MetricChange(metric=_read(metric), batch_id=batch_id)
 
 
 @router.post("/metrics/{metric_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_metric(session: SessionDep, metric_id: int) -> MetricChange:
+def unarchive_metric(session: SessionDep, metric_id: UUID) -> MetricChange:
     metric, batch_id = service.unarchive_metric(session, metric_id)
     return MetricChange(metric=_read(metric), batch_id=batch_id)
 
 
 @router.get("/metrics/{metric_id}/delete-preview", responses=NOT_FOUND)
-def preview_metric_delete(session: SessionDep, metric_id: int) -> ConfirmPreview:
+def preview_metric_delete(session: SessionDep, metric_id: UUID) -> ConfirmPreview:
     """What the delete removes, for its confirmation."""
     return ConfirmPreview(groups=previews.metric_delete(service.get_metric(session, metric_id)))
 
 
 @router.delete("/metrics/{metric_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
-def delete_metric(session: SessionDep, metric_id: int) -> None:
+def delete_metric(session: SessionDep, metric_id: UUID) -> None:
     """Delete the metric with all its entries and targets. This can't be undone."""
     service.delete_metric(session, metric_id)
 
@@ -167,7 +168,7 @@ def delete_metric(session: SessionDep, metric_id: int) -> None:
 
 @router.get("/metrics/{metric_id}/entries", responses=NOT_FOUND)
 def list_metric_entries(
-    session: SessionDep, metric_id: int, first: date | None = None, last: date | None = None
+    session: SessionDep, metric_id: UUID, first: date | None = None, last: date | None = None
 ) -> list[EntryRead]:
     """Typed-in entries, or a routine-step metric's entries derived from its step."""
     entries = service.list_entries(session, metric_id, first, last)
@@ -179,21 +180,21 @@ def list_metric_entries(
     status_code=status.HTTP_201_CREATED,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def create_metric_entry(session: SessionDep, metric_id: int, data: EntryCreate) -> EntryChange:
+def create_metric_entry(session: SessionDep, metric_id: UUID, data: EntryCreate) -> EntryChange:
     """Logs a value; the batch undoes it."""
     entry, batch_id = service.add_entry(session, metric_id, data)
     return EntryChange(entry=EntryRead.model_validate(entry), batch_id=batch_id)
 
 
 @router.patch("/metric-entries/{entry_id}", responses={**NOT_FOUND, **CONFLICT})
-def update_metric_entry(session: SessionDep, entry_id: int, data: EntryUpdate) -> EntryRead:
+def update_metric_entry(session: SessionDep, entry_id: UUID, data: EntryUpdate) -> EntryRead:
     return EntryRead.model_validate(service.update_entry(session, entry_id, data))
 
 
 @router.delete(
     "/metric-entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_metric_entry(session: SessionDep, entry_id: int) -> None:
+def delete_metric_entry(session: SessionDep, entry_id: UUID) -> None:
     service.delete_entry(session, entry_id)
 
 
@@ -205,13 +206,13 @@ def delete_metric_entry(session: SessionDep, entry_id: int) -> None:
     status_code=status.HTTP_201_CREATED,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def create_metric_target(session: SessionDep, metric_id: int, data: TargetCreate) -> TargetRead:
+def create_metric_target(session: SessionDep, metric_id: UUID, data: TargetCreate) -> TargetRead:
     target = service.add_target(session, metric_id, data)
     return _target(service.get_metric(session, metric_id), target)
 
 
 @router.post("/metric-targets/{target_id}/replace", responses={**NOT_FOUND, **CONFLICT})
-def replace_metric_target(session: SessionDep, target_id: int, data: TargetReplace) -> TargetRead:
+def replace_metric_target(session: SessionDep, target_id: UUID, data: TargetReplace) -> TargetRead:
     """Change a target: it ends yesterday and the changed one starts today."""
     target = service.replace_target(session, target_id, data)
     return _target(service.get_metric(session, target.metric_id), target)
@@ -220,5 +221,5 @@ def replace_metric_target(session: SessionDep, target_id: int, data: TargetRepla
 @router.delete(
     "/metric-targets/{target_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_metric_target(session: SessionDep, target_id: int) -> None:
+def delete_metric_target(session: SessionDep, target_id: UUID) -> None:
     service.delete_target(session, target_id)

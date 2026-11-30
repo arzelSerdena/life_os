@@ -26,7 +26,7 @@ export type DragHandleProps = HTMLAttributes<HTMLElement>;
  * Sidebar rows that drag into a new order (a 4 px move lifts one; Space lifts it from the
  * keyboard, Enter still opens it). The dragged row leaves a dashed drop spot behind.
  */
-export function SortableSidebarList<T extends { id: number }>({
+export function SortableSidebarList<T extends { id: string }>({
   items,
   dropSpotTestId,
   onReorder,
@@ -35,12 +35,12 @@ export function SortableSidebarList<T extends { id: number }>({
 }: {
   items: T[];
   dropSpotTestId: string;
-  onReorder: (ids: number[]) => void;
+  onReorder: (ids: string[]) => void;
   renderItem: (item: T, handle: DragHandleProps) => ReactNode;
   /** What follows the pointer while a row is dragged. */
   renderOverlay: (item: T) => ReactNode;
 }) {
-  const [dragging, setDragging] = useState<number | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   // A drop ends with a click on the row under the pointer, which shouldn't open it.
   const justDropped = useRef(false);
   const sensors = useSensors(
@@ -51,7 +51,7 @@ export function SortableSidebarList<T extends { id: number }>({
     }),
   );
 
-  const onDragStart = ({ active }: DragStartEvent) => setDragging(Number(active.id));
+  const onDragStart = ({ active }: DragStartEvent) => setDragging(String(active.id));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null);
     justDropped.current = true;
@@ -60,8 +60,8 @@ export function SortableSidebarList<T extends { id: number }>({
     });
     if (!over || active.id === over.id) return;
     const ids = items.map((item) => item.id);
-    const from = ids.indexOf(Number(active.id));
-    const to = ids.indexOf(Number(over.id));
+    const from = ids.indexOf(String(active.id));
+    const to = ids.indexOf(String(over.id));
     if (from < 0 || to < 0) return;
     onReorder(arrayMove(ids, from, to));
   };
@@ -111,7 +111,7 @@ function SortableRow({
   dropSpotTestId,
   render,
 }: {
-  id: number;
+  id: string;
   dropSpotTestId: string;
   render: (handle: DragHandleProps) => ReactNode;
 }) {

@@ -175,7 +175,7 @@ function Shown({
   );
 }
 
-function AreaMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function AreaMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const area = useQuery(getLifeAreaOptions({ path: { life_area_id: id } })).data;
   const menu = useAreaActions(area, {
     withEdit: true,
@@ -186,7 +186,7 @@ function AreaMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
   return <Shown menu={menu} title={area?.title} {...rest} />;
 }
 
-function ProjectMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function ProjectMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const project = useQuery(getProjectOptions({ path: { project_id: id } })).data;
   const menu = useProjectActions(project, {
     withEdit: true,
@@ -195,25 +195,25 @@ function ProjectMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
   return <Shown menu={menu} title={project?.title} {...rest} />;
 }
 
-function TaskMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function TaskMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const task = useQuery(getTaskOptions({ path: { task_id: id } })).data;
   const menu = useTaskActions(task, { onDeleted: () => leave("") });
   return <Shown menu={menu} title={task?.title} {...rest} />;
 }
 
-function TemplateMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function TemplateMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const template = useQuery(getTaskTemplateOptions({ path: { template_id: id } })).data;
   const menu = useTemplateActions(template, { onDeleted: () => leave("") });
   return <Shown menu={menu} title={template?.title} {...rest} />;
 }
 
-function EventMenu({ id, day, leave, ...rest }: { id: number; day: string | null } & MenuProps) {
+function EventMenu({ id, day, leave, ...rest }: { id: string; day: string | null } & MenuProps) {
   const event = useQuery(getEventOptions({ path: { event_id: id } })).data;
   const menu = useEventActions(event, day, { onDeleted: () => leave("") });
   return <Shown menu={menu} title={event?.title} {...rest} />;
 }
 
-function MetricMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function MetricMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const metric = useQuery(getMetricOptions({ path: { metric_id: id } })).data;
   const menu = useMetricActions(metric, {
     onArchived: () => leave(""),
@@ -223,14 +223,14 @@ function MetricMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
 }
 
 /** Routines and steps read the routine page (cached when it's the page on screen). */
-function useRoutinePage(routineId: number) {
+function useRoutinePage(routineId: string) {
   const { period, date } = usePeriodStore();
   return useQuery(
     getRoutinePageOptions({ path: { routine_id: routineId }, query: { period, date } }),
   ).data;
 }
 
-function RoutineMenu({ id, leave, ...rest }: { id: number } & MenuProps) {
+function RoutineMenu({ id, leave, ...rest }: { id: string } & MenuProps) {
   const page = useRoutinePage(id);
   const menu = useRoutineActions(page, { onDeleted: () => leave("/areas") });
   return <Shown menu={menu} title={page?.routine.title} {...rest} />;
@@ -241,7 +241,7 @@ function StepMenu({
   routineId,
   leave: _leave,
   ...rest
-}: { id: number; routineId: number } & MenuProps) {
+}: { id: string; routineId: string } & MenuProps) {
   const row = useRoutinePage(routineId)?.steps.find((item) => item.step.id === id);
   const menu = useStepActions(row);
   return <Shown menu={menu} title={row?.step.title} {...rest} />;

@@ -11,6 +11,23 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: evern
+          POSTGRES_PASSWORD: evern
+          POSTGRES_DB: evern_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evern -d evern_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      LIFE_OS_DATABASE_URL: postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_test
+      LIFE_OS_TEST_DATABASE_URL: postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_test
     defaults:
       run:
         working-directory: backend
@@ -64,6 +81,23 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: evern
+          POSTGRES_PASSWORD: evern
+          POSTGRES_DB: evern_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evern -d evern_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      LIFE_OS_DATABASE_URL: postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_test
+      LIFE_OS_TEST_DATABASE_URL: postgresql+psycopg://evern:evern@127.0.0.1:5432/evern_test
     defaults:
       run:
         working-directory: frontend
@@ -77,7 +111,7 @@ jobs:
           node-version-file: frontend/.nvmrc
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      # Playwright starts the API on a throwaway database.
+      # Playwright starts the API on a throwaway database (evern_e2e) on the service above.
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           enable-cache: true

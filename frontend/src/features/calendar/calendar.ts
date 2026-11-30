@@ -6,6 +6,7 @@ import type {
   RoutineStepDay,
   TaskRead,
 } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 import { daysOutsideBlocks } from "../blocks/blockDay";
 import { shortDate } from "../life-areas/overview/format";
 import {
@@ -46,7 +47,7 @@ export type ShowKey =
 /** The sidebar's choices. Areas and priorities are stored as what is hidden, so new ones show. */
 export type CalendarFilters = {
   /** Life area ids that are hidden; "none" hides items with no area (the Inbox). */
-  hiddenAreas: (number | "none")[];
+  hiddenAreas: (string | "none")[];
   hiddenPriorities: Priority[];
   show: Record<ShowKey, boolean>;
 };
@@ -217,7 +218,7 @@ export function eventSpan(event: OccurrenceRead, time: (value: string) => string
   return `All day · until ${shortDate(event.end_date)}`;
 }
 
-function areaShown(filters: CalendarFilters, lifeAreaId: number | null): boolean {
+function areaShown(filters: CalendarFilters, lifeAreaId: string | null): boolean {
   return !filters.hiddenAreas.includes(lifeAreaId ?? "none");
 }
 
@@ -306,14 +307,14 @@ export function buildEntries(
       });
     }
     if (show.projects) {
-      for (const project of projects) {
+      for (const [index, project] of projects.entries()) {
         if (project.due_date !== day.day || !areaShown(filters, project.life_area_id)) continue;
         entries.push({
           kind: "project",
           key: `project:${project.id}`,
           start: day.day,
           end: day.day,
-          order: RANK.project * 1e6 + project.id,
+          order: RANK.project * 1e6 + index,
           project,
         });
       }
@@ -418,7 +419,7 @@ export function inboxPanelTasks(tasks: readonly TaskRead[], mode: InboxMode): Ta
         task.archived_at === null &&
         (mode === "scheduled" ? task.scheduled_date === null : task.due_date === null),
     )
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || compareIds(a.id, b.id));
 }
 
 // ---------------------------------------------------------------- moving things

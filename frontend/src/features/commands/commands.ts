@@ -71,7 +71,7 @@ export const COMMANDS: Command[] = [
   {
     id: "settings",
     label: "Go to Settings",
-    keywords: "backup restore export",
+    keywords: "export data",
     action: { kind: "go", to: "/settings" },
   },
   {
@@ -189,7 +189,7 @@ export function hitMeta(hit: SearchHitRead): string {
 }
 
 /** Where an item opens: an area, project or routine page, or a task in the detail panel. */
-export type HitTarget = { kind: "go"; to: string } | { kind: "panel"; id: number };
+export type HitTarget = { kind: "go"; to: string } | { kind: "panel"; id: string };
 
 export function hitTarget(hit: SearchHitRead): HitTarget {
   switch (hit.kind) {

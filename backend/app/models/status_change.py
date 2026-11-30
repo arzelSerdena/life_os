@@ -1,9 +1,10 @@
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import AUTOINCREMENT, Base
+from app.models.base import Base, new_id
 
 ENTITY_TYPES = (
     "life_area",
@@ -39,13 +40,12 @@ class StatusChange(Base):
         ),
         Index("idx_status_changes_batch", "batch_id"),
         Index("idx_status_changes_entity", "entity_type", "entity_id"),
-        AUTOINCREMENT,
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
     batch_id: Mapped[str] = mapped_column(Text)
     entity_type: Mapped[str] = mapped_column(Text)
-    entity_id: Mapped[int]
+    entity_id: Mapped[UUID]
     field: Mapped[str] = mapped_column(Text)
     old_value: Mapped[str | None] = mapped_column(Text)
     new_value: Mapped[str | None] = mapped_column(Text)

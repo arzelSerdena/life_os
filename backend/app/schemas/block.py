@@ -2,6 +2,7 @@
 
 from datetime import date, time
 from typing import TYPE_CHECKING, Annotated, Literal, Self
+from uuid import UUID
 
 from pydantic import (
     BaseModel,
@@ -26,7 +27,7 @@ TemplateItemKind = Literal[
 Minutes = Annotated[int, Field(ge=1, le=1440)]
 PresetName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 SortOrder = Annotated[int, Field(ge=0)]
-IdList = Annotated[list[int], Field(min_length=1, max_length=500)]
+IdList = Annotated[list[UUID], Field(min_length=1, max_length=500)]
 
 
 def _reject_null(value: object) -> object:
@@ -39,7 +40,7 @@ def _normalize_rule(value: str | None) -> str | None:
     return None if value is None else rrules.normalize(value)
 
 
-def _one_duration(minutes: int | None, preset_id: int | None) -> None:
+def _one_duration(minutes: int | None, preset_id: UUID | None) -> None:
     if minutes is not None and preset_id is not None:
         raise ValueError("Give a named duration or a number of minutes, not both.")
 
@@ -50,7 +51,7 @@ def _one_duration(minutes: int | None, preset_id: int | None) -> None:
 class DurationPresetRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     name: str
     minutes: int
     sort_order: int
@@ -87,10 +88,10 @@ class DurationPresetChange(BaseModel):
 
 
 class BlockStepRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     notes: str | None
-    duration_preset_id: int | None
+    duration_preset_id: UUID | None
     default_minutes: int | None
     # The length the step brings to a block: its own minutes, else its named duration's.
     minutes: int | None
@@ -110,7 +111,7 @@ class BlockStepCreate(BaseModel):
 
     title: Title
     notes: Notes | None = None
-    duration_preset_id: int | None = None
+    duration_preset_id: UUID | None = None
     default_minutes: Minutes | None = None
 
     @model_validator(mode="after")
@@ -127,7 +128,7 @@ class BlockStepUpdate(BaseModel):
 
     title: Title | None = None
     notes: Notes | None = None
-    duration_preset_id: int | None = None
+    duration_preset_id: UUID | None = None
     default_minutes: Minutes | None = None
     sort_order: SortOrder | None = None
 
@@ -148,20 +149,20 @@ class BlockStepChange(BaseModel):
 
 
 class BlockTemplateRef(BaseModel):
-    id: int
+    id: UUID
     title: str
 
 
 class BlockTemplateItemRead(BaseModel):
-    id: int
-    block_template_id: int
+    id: UUID
+    block_template_id: UUID
     kind: TemplateItemKind
-    block_step_id: int | None
-    child_block_template_id: int | None
-    task_template_id: int | None
-    event_id: int | None
+    block_step_id: UUID | None
+    child_block_template_id: UUID | None
+    task_template_id: UUID | None
+    event_id: UUID | None
     slot_label: str | None
-    duration_preset_id: int | None
+    duration_preset_id: UUID | None
     duration_minutes: int | None
     sort_order: int
     # What the item shows: the step's, child block's, recurring task's or event's title,
@@ -188,12 +189,12 @@ class BlockTemplateItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: TemplateItemKind
-    block_step_id: int | None = None
-    child_block_template_id: int | None = None
-    task_template_id: int | None = None
-    event_id: int | None = None
+    block_step_id: UUID | None = None
+    child_block_template_id: UUID | None = None
+    task_template_id: UUID | None = None
+    event_id: UUID | None = None
     slot_label: Title | None = None
-    duration_preset_id: int | None = None
+    duration_preset_id: UUID | None = None
     duration_minutes: Minutes | None = None
 
     @model_validator(mode="after")
@@ -226,7 +227,7 @@ class BlockTemplateItemUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     slot_label: Title | None = None
-    duration_preset_id: int | None = None
+    duration_preset_id: UUID | None = None
     duration_minutes: Minutes | None = None
 
     @model_validator(mode="after")
@@ -242,8 +243,8 @@ class BlockTemplateItemReorder(BaseModel):
 
 
 class BlockScheduleRead(BaseModel):
-    id: int
-    block_template_id: int
+    id: UUID
+    block_template_id: UUID
     block_template_title: str
     starts_on: date
     ends_on: date | None
@@ -263,7 +264,7 @@ class BlockScheduleRead(BaseModel):
 
 
 class BlockTemplateRead(BaseModel):
-    id: int
+    id: UUID
     title: str
     sort_order: int
     archived_at: UtcDatetime | None
@@ -315,7 +316,7 @@ class BlockScheduleCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    block_template_id: int
+    block_template_id: UUID
     starts_on: date | None = None
     ends_on: date | None = None
     rrule: str | None = None
@@ -379,8 +380,8 @@ class BlockDayItemRead(BaseModel):
 
     position: int
     # The stored row, once the day is stored; none while it still follows the template.
-    id: int | None
-    template_item_id: int | None
+    id: UUID | None
+    template_item_id: UUID | None
     # The child block it came from, for a group header.
     group: str | None
     # A slot filled with a task or event keeps its slot kind; `task` or `event` is set.
@@ -406,12 +407,12 @@ class BlockDayRead(BaseModel):
     """A block on one day, expanded from its schedule. Its start is the day's shifted
     time, else the schedule's; its span covers any fixed-time events in it."""
 
-    schedule_id: int
-    block_template_id: int
+    schedule_id: UUID
+    block_template_id: UUID
     title: str
     day: date
     # Stored once something about the day changed.
-    instance_id: int | None
+    instance_id: UUID | None
     start_time: time | None
     end_time: time | None
     # The schedule's own start, and this day's shifted one (none when not shifted).
@@ -499,8 +500,8 @@ class BlockAttach(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    task_id: int | None = None
-    event_id: int | None = None
+    task_id: UUID | None = None
+    event_id: UUID | None = None
     # The occurrence's original date (default: the block's day).
     event_occurrence_date: date | None = None
     position: Annotated[int, Field(ge=0)] | None = None
@@ -535,7 +536,7 @@ class BlockDayItemUpdate(BaseModel):
 class BlockHomeRef(BaseModel):
     """The block's day an item is already in."""
 
-    schedule_id: int
+    schedule_id: UUID
     day: date
     title: str
 

@@ -25,7 +25,7 @@ export function RoutinesTodayCard({
   projects,
 }: {
   home: HomeRead;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
   projects: readonly ProjectRead[];
 }) {
   const totals = home.routines.reduce(
@@ -69,7 +69,7 @@ function RoutineBlock({
 }: {
   routine: HomeRoutineRead;
   today: string;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
   projects: readonly ProjectRead[];
 }) {
   const { done, total } = routineCount(routine.steps);

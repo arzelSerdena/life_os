@@ -26,7 +26,7 @@ export function renderApp(path = "/areas") {
 
 export function lifeArea(overrides: Partial<LifeAreaRead> = {}): LifeAreaRead {
   return {
-    id: 1,
+    id: "1",
     title: "Health",
     vision: null,
     notes: null,
@@ -42,7 +42,7 @@ export function lifeArea(overrides: Partial<LifeAreaRead> = {}): LifeAreaRead {
 let nextTaskId = 1;
 /** A to-do task with no owner and no dates; each call gets a new id. */
 export function taskRead(overrides: Partial<TaskRead>): TaskRead {
-  const id = nextTaskId++;
+  const id = `00000000-0000-7000-8000-${String(nextTaskId++).padStart(12, "0")}`;
   return {
     id,
     life_area_id: null,

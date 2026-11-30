@@ -6,6 +6,7 @@ so dates and times are formatted in one place.
 
 import datetime as dt
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -61,7 +62,7 @@ class PreviewRow(BaseModel):
     """One item. Only the fields that apply to its kind are set."""
 
     kind: RowKind
-    id: int | None = None
+    id: UUID | None = None
     # None for rows named by their kind (history, schedules, pauses, entries, targets).
     title: str | None = None
     # The owner's life area palette key, for the icon. None for an Inbox item.

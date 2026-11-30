@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.models import LifeArea, Project, ProjectSection
 
+# An id no row has, for 404 tests.
+MISSING = "00000000-0000-7000-8000-000000000000"
+
 
 def make_life_area(session: Session, title: str = "Health", **fields: Any) -> LifeArea:
     life_area = LifeArea(title=title, **fields)

@@ -20,10 +20,10 @@ export function SidebarRoutines() {
   const routines = history.data?.routines ?? [];
   const today = history.data?.today ?? "";
   const reorder = useMutation(reorderRoutinesMutation());
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     lifeAreas.data?.find((a) => a.id === lifeAreaId)?.color ?? null;
 
-  const onReorder = (order: number[]) => {
+  const onReorder = (order: string[]) => {
     if (!history.data) return;
     const byId = new Map(routines.map((routine) => [routine.id, routine]));
     const key = getRoutinesHistoryQueryKey();
@@ -81,7 +81,7 @@ function RoutineMark({
 }: {
   routine: RoutineHistoryRead;
   today: string;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
 }) {
   if (routine.paused_since) {
     return (

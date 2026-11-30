@@ -14,13 +14,13 @@ import {
 } from "../../test-utils";
 import { dayDate } from "../pickers/dates";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue", sort_order: 0 });
-const health = lifeArea({ id: 2, title: "Health", color: "teal", sort_order: 1 });
+const career = lifeArea({ id: "1", title: "Career", color: "blue", sort_order: 0 });
+const health = lifeArea({ id: "2", title: "Health", color: "teal", sort_order: 1 });
 
 const project = (overrides: Partial<ProjectRead>) =>
   ({
-    id: 7,
-    life_area_id: 1,
+    id: "7",
+    life_area_id: "1",
     title: "Resume & portfolio",
     notes: null,
     start_date: null,
@@ -48,9 +48,9 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   posts = [];
   projects = [
-    project({ id: 8, life_area_id: 2, title: "5K training" }),
-    project({ id: 7, title: "Resume & portfolio" }),
-    project({ id: 9, title: "Old job hunt", status: "done" }),
+    project({ id: "8", life_area_id: "2", title: "5K training" }),
+    project({ id: "7", title: "Resume & portfolio" }),
+    project({ id: "9", title: "Old job hunt", status: "done" }),
   ];
   vi.stubGlobal(
     "fetch",
@@ -59,7 +59,7 @@ beforeEach(() => {
       if (request.method === "POST" && url.pathname === "/api/projects") {
         const body = await request.json();
         posts.push({ path: url.pathname, body });
-        return json(project({ id: 20, ...body }), 201);
+        return json(project({ id: "20", ...body }), 201);
       }
       switch (url.pathname) {
         case "/api/archive":
@@ -73,9 +73,9 @@ beforeEach(() => {
         case "/api/projects":
           return json(projects);
         case "/api/projects/20":
-          return json(project({ id: 20, title: "Portfolio site" }));
+          return json(project({ id: "20", title: "Portfolio site" }));
         case "/api/projects/20/page":
-          return json(emptyProjectPage(career, project({ id: 20, title: "Portfolio site" })));
+          return json(emptyProjectPage(career, project({ id: "20", title: "Portfolio site" })));
         default:
           return json([]);
       }
@@ -127,7 +127,7 @@ test("New project needs a name and an area, starts today and opens the new proje
       {
         path: "/api/projects",
         body: {
-          life_area_id: 1,
+          life_area_id: "1",
           title: "Portfolio site",
           start_date: today(),
           due_date: null,

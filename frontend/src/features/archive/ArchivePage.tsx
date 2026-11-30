@@ -63,7 +63,7 @@ const THIS_YEAR = new Date().getFullYear();
 
 type Deleting =
   | { kind: "area"; area: ArchivedAreaRead }
-  | { kind: "project"; id: number }
+  | { kind: "project"; id: string }
   | { kind: "routine"; routine: ArchivedRoutineRead };
 
 /**
@@ -75,7 +75,7 @@ type Deleting =
 export function ArchivePage() {
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get("tab"));
-  const [hiddenAreas, setHiddenAreas] = useState<number[]>([]);
+  const [hiddenAreas, setHiddenAreas] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const archive = useQuery(getArchiveOptions());
   const lifeAreas = useQuery(listLifeAreasOptions({ query: { include_archived: true } })).data;
@@ -206,7 +206,7 @@ function ProjectRows({
 }: {
   data: ArchiveRead;
   lifeAreas: LifeAreaRead[];
-  hiddenAreas: number[];
+  hiddenAreas: string[];
   onDelete: (target: Deleting) => void;
 }) {
   const navigate = useNavigate();
@@ -481,8 +481,8 @@ function AreaFilter({
 }: {
   projects: FinishedProjectRead[];
   lifeAreas: LifeAreaRead[];
-  hidden: number[];
-  onChange: (hidden: number[]) => void;
+  hidden: string[];
+  onChange: (hidden: string[]) => void;
 }) {
   const rows = filterAreas(projects, lifeAreas);
   const on = rows.some((row) => hidden.includes(row.area.id));

@@ -1,5 +1,6 @@
 import datetime as dt
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -34,8 +35,8 @@ class PeriodRead(BaseModel):
 class TargetRead(BaseModel):
     """A target and how it's going, calculated from the entries."""
 
-    id: int
-    metric_id: int
+    id: UUID
+    metric_id: UUID
     kind: TargetKind
     target_value: float
     period: Period | None
@@ -53,15 +54,15 @@ class MetricRead(BaseModel):
     """Values are raw numbers; the screen formats them by format and unit. A duration is
     in minutes, a percent from 0 to 100, and a currency's unit is its ISO 4217 code."""
 
-    id: int
-    life_area_id: int
-    project_id: int | None
+    id: UUID
+    life_area_id: UUID
+    project_id: UUID | None
     title: str
     notes: str | None
     format: Format
     unit: str | None
     source: Source
-    routine_step_id: int | None
+    routine_step_id: UUID | None
     aggregation: Aggregation
     direction: Direction
     sort_order: int
@@ -93,10 +94,10 @@ class MetricCreate(BaseModel):
     aggregation: Aggregation
     direction: Direction = "higher"
     source: Source = "manual"
-    routine_step_id: int | None = None
+    routine_step_id: UUID | None = None
     current_value: Value | None = None
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class MetricUpdate(BaseModel):
@@ -123,8 +124,8 @@ class MetricMove(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class MetricChange(BaseModel):
@@ -138,8 +139,8 @@ class EntryRead(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: int | None
-    metric_id: int
+    id: UUID | None
+    metric_id: UUID
     date: dt.date
     value: float
     note: str | None

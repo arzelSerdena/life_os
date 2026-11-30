@@ -225,7 +225,7 @@ function NextUpCard({
 }) {
   const openNewTask = useNewTask((state) => state.open);
   const navigate = useNavigate();
-  const projectOf = (id: number) => overview.projects.find((project) => project.id === id);
+  const projectOf = (id: string) => overview.projects.find((project) => project.id === id);
   const colorOf = (project: OverviewProjectRead) =>
     areas.find((area) => area.id === project.life_area_id)?.color ?? null;
   const newTask = (project: OverviewProjectRead, scheduled: boolean) =>
@@ -367,7 +367,7 @@ export function NextUpRow({
   meta,
   action,
 }: {
-  project: { id: number; title: string };
+  project: { id: string; title: string };
   color: string | null;
   leading?: ReactNode;
   meta: ReactNode;

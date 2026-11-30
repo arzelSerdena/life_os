@@ -6,7 +6,7 @@ import { filterCommands, hitMeta, hitTarget, paletteRows } from "./commands";
 function hit(overrides: Partial<SearchHitRead>): SearchHitRead {
   return {
     kind: "task",
-    id: 1,
+    id: "1",
     title: "Run",
     status: "todo",
     life_area_id: null,
@@ -29,7 +29,7 @@ describe("filterCommands", () => {
   it("finds by label without “Go to”, by word and by keyword, best first", () => {
     expect(labels("tod")).toEqual(["Go to Today"]);
     expect(labels("INBOX")).toEqual(["Go to Inbox"]);
-    expect(labels("backup")).toEqual(["Go to Settings"]);
+    expect(labels("export")).toEqual(["Go to Settings"]);
     expect(labels("task")).toEqual([
       "New task",
       "Go to All tasks",
@@ -46,8 +46,8 @@ describe("filterCommands", () => {
 describe("paletteRows", () => {
   it("puts found items first, grouped by kind, then the matching commands", () => {
     const rows = paletteRows("run", [
-      hit({ kind: "life_area", id: 1, title: "Running" }),
-      hit({ kind: "task", id: 2, title: "Run 5k" }),
+      hit({ kind: "life_area", id: "1", title: "Running" }),
+      hit({ kind: "task", id: "2", title: "Run 5k" }),
     ]);
     expect(rows.map((row) => row.group)).toEqual(["Life areas", "Tasks"]);
   });
@@ -62,7 +62,7 @@ describe("paletteRows", () => {
   });
 
   it("leaves out the commands and items of modules that are off", () => {
-    const rows = paletteRows("ro", [hit({ kind: "routine", id: 3, title: "Morning" })], {
+    const rows = paletteRows("ro", [hit({ kind: "routine", id: "3", title: "Morning" })], {
       routines: false,
       blocks: false,
     });
@@ -79,7 +79,12 @@ describe("hitMeta", () => {
   it("says where a task lives, the Inbox for none, and Done when done", () => {
     expect(
       hitMeta(
-        hit({ life_area_id: 1, life_area_title: "Health", project_id: 3, project_title: "10k" }),
+        hit({
+          life_area_id: "1",
+          life_area_title: "Health",
+          project_id: "3",
+          project_title: "10k",
+        }),
       ),
     ).toBe("Health · 10k");
     expect(hitMeta(hit({ status: "done" }))).toBe("Inbox · Done");
@@ -87,11 +92,13 @@ describe("hitMeta", () => {
 
   it("gives a project its area and a finished status, and areas and routines nothing", () => {
     expect(
-      hitMeta(hit({ kind: "project", status: "active", life_area_id: 1, life_area_title: "Work" })),
+      hitMeta(
+        hit({ kind: "project", status: "active", life_area_id: "1", life_area_title: "Work" }),
+      ),
     ).toBe("Work");
     expect(
       hitMeta(
-        hit({ kind: "project", status: "cancelled", life_area_id: 1, life_area_title: "Work" }),
+        hit({ kind: "project", status: "cancelled", life_area_id: "1", life_area_title: "Work" }),
       ),
     ).toBe("Work · Cancelled");
     expect(hitMeta(hit({ kind: "life_area", status: null, life_area_title: "Work" }))).toBe("");
@@ -101,16 +108,16 @@ describe("hitMeta", () => {
 
 describe("hitTarget", () => {
   it("opens pages for areas, projects and routines, and the panel for tasks", () => {
-    expect(hitTarget(hit({ kind: "life_area", id: 4 }))).toEqual({ kind: "go", to: "/areas/4" });
-    expect(hitTarget(hit({ kind: "project", id: 5 }))).toEqual({
+    expect(hitTarget(hit({ kind: "life_area", id: "4" }))).toEqual({ kind: "go", to: "/areas/4" });
+    expect(hitTarget(hit({ kind: "project", id: "5" }))).toEqual({
       kind: "go",
       to: "/projects/5",
     });
-    expect(hitTarget(hit({ kind: "routine", id: 6 }))).toEqual({
+    expect(hitTarget(hit({ kind: "routine", id: "6" }))).toEqual({
       kind: "go",
       to: "/areas/routines/6",
     });
-    expect(hitTarget(hit({ kind: "task", id: 7 }))).toEqual({ kind: "panel", id: 7 });
+    expect(hitTarget(hit({ kind: "task", id: "7" }))).toEqual({ kind: "panel", id: "7" });
   });
 });
 

@@ -13,7 +13,7 @@ export function occurrenceKey(event: Pick<OccurrenceRead, "event_id" | "occurren
 }
 
 /** The tasks and event occurrences inside these blocks. They show only inside their block. */
-export type BlockMembers = { tasks: Set<number>; events: Set<string> };
+export type BlockMembers = { tasks: Set<string>; events: Set<string> };
 
 export function blockMembers(blocks: readonly BlockDayRead[]): BlockMembers {
   const members: BlockMembers = { tasks: new Set(), events: new Set() };

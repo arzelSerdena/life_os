@@ -1,5 +1,6 @@
 from datetime import date, time
 from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
@@ -23,9 +24,9 @@ def _reject_null(value: object) -> object:
 class EventRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    life_area_id: int
-    project_id: int | None
+    id: UUID
+    life_area_id: UUID
+    project_id: UUID | None
     title: str
     notes: str | None
     start_date: date
@@ -59,8 +60,8 @@ class EventCreate(BaseModel):
     location: Location | None = None
     rrule: str | None = None
     repeat_ends_on: date | None = None
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
     _rule = field_validator("rrule")(_normalize_rule)
 
@@ -90,8 +91,8 @@ class EventMove(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int | None = None
-    project_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
 
 
 class EventReschedule(BaseModel):
@@ -116,10 +117,10 @@ class EventChange(BaseModel):
 class OccurrenceRead(BaseModel):
     """One occurrence of an event, with any one-off changes applied."""
 
-    event_id: int
+    event_id: UUID
     occurrence_date: date
-    life_area_id: int
-    project_id: int | None
+    life_area_id: UUID
+    project_id: UUID | None
     title: str
     notes: str | None
     start_date: date

@@ -42,7 +42,7 @@ import { areaDataAttribute } from "./palette";
 
 /** One life area's page over the selected period. */
 export function AreaPage() {
-  const lifeAreaId = Number(useParams().areaId);
+  const lifeAreaId = useParams().areaId ?? "";
   const navigate = useNavigate();
   const openPanel = useDetailPanel((state) => state.open);
   const { period, date } = usePeriodStore();

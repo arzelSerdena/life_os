@@ -4,6 +4,7 @@ because they change the project's tasks and events too."""
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -44,7 +45,7 @@ class Progress:
 
 
 def list_projects(
-    session: Session, *, life_area_id: int | None = None, include_archived: bool = False
+    session: Session, *, life_area_id: UUID | None = None, include_archived: bool = False
 ) -> Sequence[Project]:
     query = select(Project)
     if life_area_id is not None:
@@ -54,7 +55,7 @@ def list_projects(
     return session.scalars(query.order_by(Project.sort_order, Project.id)).all()
 
 
-def get_project(session: Session, project_id: int) -> Project:
+def get_project(session: Session, project_id: UUID) -> Project:
     project = session.get(Project, project_id)
     if project is None:
         raise NotFoundError(f"Project {project_id} not found")
@@ -127,7 +128,7 @@ def create_project(session: Session, data: ProjectCreate) -> Project:
     return _save(session, project)
 
 
-def update_project(session: Session, project_id: int, data: ProjectUpdate) -> Project:
+def update_project(session: Session, project_id: UUID, data: ProjectUpdate) -> Project:
     project = get_project(session, project_id)
     changes = data.model_dump(exclude_unset=True)
     if changes.get("metrics_enabled") is True and project.parent_project_id is not None:
@@ -170,7 +171,7 @@ def _check_dates(start_date: date | None, due_date: date | None) -> None:
 
 
 def reschedule_project(
-    session: Session, project_id: int, data: ProjectReschedule
+    session: Session, project_id: UUID, data: ProjectReschedule
 ) -> tuple[Project, str | None]:
     """New start and due dates (a bar dragged or resized on the calendar), recorded so the
     change can be undone. An archived or finished project keeps its dates."""
@@ -187,7 +188,7 @@ def reschedule_project(
 
 
 def move_project(
-    session: Session, project_id: int, data: ProjectMove
+    session: Session, project_id: UUID, data: ProjectMove
 ) -> tuple[Project, str | None]:
     """Move the project to another life area. The database moves every item in it too,
     through the (project_id, life_area_id) keys. Undo moves them all back."""
@@ -200,7 +201,7 @@ def move_project(
     return _save(session, project), history.batch_id
 
 
-def delete_project(session: Session, project_id: int) -> None:
+def delete_project(session: Session, project_id: UUID) -> None:
     """Delete an empty project and its sections. Refused while anything belongs to it."""
     project = get_project(session, project_id)
     try:
@@ -219,14 +220,14 @@ def delete_project(session: Session, project_id: int) -> None:
 # ---------- Sections ----------
 
 
-def get_section(session: Session, section_id: int) -> ProjectSection:
+def get_section(session: Session, section_id: UUID) -> ProjectSection:
     section = session.get(ProjectSection, section_id)
     if section is None:
         raise NotFoundError(f"Section {section_id} not found")
     return section
 
 
-def create_section(session: Session, project_id: int, data: SectionCreate) -> ProjectSection:
+def create_section(session: Session, project_id: UUID, data: SectionCreate) -> ProjectSection:
     project = get_project(session, project_id)
     ensure_owner_open(session, project.life_area_id, project.id)
     last_position = session.scalar(
@@ -241,7 +242,7 @@ def create_section(session: Session, project_id: int, data: SectionCreate) -> Pr
     return _save_section(session, section)
 
 
-def update_section(session: Session, section_id: int, data: SectionUpdate) -> ProjectSection:
+def update_section(session: Session, section_id: UUID, data: SectionUpdate) -> ProjectSection:
     section = get_section(session, section_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(section, field, value)
@@ -249,7 +250,7 @@ def update_section(session: Session, section_id: int, data: SectionUpdate) -> Pr
 
 
 def reorder_sections(
-    session: Session, project_id: int, data: SectionReorder
+    session: Session, project_id: UUID, data: SectionReorder
 ) -> Sequence[ProjectSection]:
     """Set the display order of a project's sections, in one step."""
     if len(set(data.section_ids)) != len(data.section_ids):
@@ -272,7 +273,7 @@ def reorder_sections(
     return sections_of(session, project)
 
 
-def delete_section(session: Session, section_id: int) -> None:
+def delete_section(session: Session, section_id: UUID) -> None:
     """Delete a section. Its tasks and templates stay in the project, unsectioned.
 
     Clearing only section_id keeps project_id; SQLite's ON DELETE SET NULL on the
@@ -288,7 +289,7 @@ def delete_section(session: Session, section_id: int) -> None:
 # ---------- Helpers ----------
 
 
-def _open_life_area(session: Session, life_area_id: int) -> None:
+def _open_life_area(session: Session, life_area_id: UUID) -> None:
     life_area = session.get(LifeArea, life_area_id)
     if life_area is None:
         raise UnprocessableError(f"Life area {life_area_id} not found")

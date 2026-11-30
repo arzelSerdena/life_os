@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -17,8 +18,8 @@ def _reject_null(value: object) -> object:
 class SectionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    project_id: int
+    id: UUID
+    project_id: UUID
     title: str
     sort_order: int
 
@@ -31,9 +32,9 @@ class ProjectProgress(BaseModel):
 
 
 class ProjectRead(BaseModel):
-    id: int
-    life_area_id: int
-    parent_project_id: int | None
+    id: UUID
+    life_area_id: UUID
+    parent_project_id: UUID | None
     title: str
     notes: str | None
     start_date: date | None
@@ -55,8 +56,8 @@ class ProjectRead(BaseModel):
 class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int
-    parent_project_id: int | None = None
+    life_area_id: UUID
+    parent_project_id: UUID | None = None
     title: Title
     notes: Notes | None = None
     start_date: date | None = None
@@ -86,7 +87,7 @@ class ProjectMove(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int
+    life_area_id: UUID
 
 
 class ProjectReschedule(BaseModel):
@@ -104,7 +105,7 @@ class ProjectReorder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    project_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    project_ids: Annotated[list[UUID], Field(min_length=1, max_length=500)]
 
 
 class ProjectChange(BaseModel):
@@ -132,4 +133,4 @@ class SectionReorder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    section_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    section_ids: Annotated[list[UUID], Field(min_length=1, max_length=500)]

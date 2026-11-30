@@ -1,5 +1,6 @@
 from datetime import date, time
 from typing import Annotated, Literal, Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -18,8 +19,8 @@ def _reject_null(value: object) -> object:
 class SubtaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    task_id: int
+    id: UUID
+    task_id: UUID
     title: str
     status: TaskStatus
     completed_at: UtcDatetime | None
@@ -54,7 +55,7 @@ class BlockRef(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    schedule_id: int
+    schedule_id: UUID
     occurrence_date: date
     block_title: str
     start_time: time | None
@@ -65,11 +66,11 @@ class BlockRef(BaseModel):
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    life_area_id: int | None
-    project_id: int | None
-    section_id: int | None
-    template_id: int | None
+    id: UUID
+    life_area_id: UUID | None
+    project_id: UUID | None
+    section_id: UUID | None
+    template_id: UUID | None
     occurrence_date: date | None
     title: str
     notes: str | None
@@ -107,9 +108,9 @@ class TaskCreate(BaseModel):
     scheduled_end_time: time | None = None
     due_date: date | None = None
     due_time: time | None = None
-    life_area_id: int | None = None
-    project_id: int | None = None
-    section_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
+    section_id: UUID | None = None
     subtasks: Annotated[list[Title], Field(max_length=100)] = []
 
     @model_validator(mode="after")
@@ -153,9 +154,9 @@ class TaskMove(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    life_area_id: int | None = None
-    project_id: int | None = None
-    section_id: int | None = None
+    life_area_id: UUID | None = None
+    project_id: UUID | None = None
+    section_id: UUID | None = None
 
 
 class TaskReorder(BaseModel):
@@ -168,8 +169,8 @@ class TaskReorder(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     day: date | None = None
-    project_id: int | None = None
-    task_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    project_id: UUID | None = None
+    task_ids: Annotated[list[UUID], Field(min_length=1, max_length=500)]
 
 
 class TaskChange(BaseModel):

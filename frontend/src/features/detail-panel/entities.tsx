@@ -161,16 +161,16 @@ function Loading({ error }: { error: unknown }) {
   );
 }
 
-function useLifeArea(id: number | null | undefined) {
+function useLifeArea(id: string | null | undefined) {
   return useQuery({
-    ...getLifeAreaOptions({ path: { life_area_id: id ?? 0 } }),
+    ...getLifeAreaOptions({ path: { life_area_id: id ?? "" } }),
     enabled: id != null,
   }).data;
 }
 
-function useProject(id: number | null | undefined) {
+function useProject(id: string | null | undefined) {
   return useQuery({
-    ...getProjectOptions({ path: { project_id: id ?? 0 } }),
+    ...getProjectOptions({ path: { project_id: id ?? "" } }),
     enabled: id != null,
   }).data;
 }
@@ -185,13 +185,13 @@ function useNotesSave() {
 }
 
 type Movable = "task" | "template" | "event" | "metric";
-type MoveBody = { life_area_id?: number; project_id?: number; section_id?: number };
+type MoveBody = { life_area_id?: string; project_id?: string; section_id?: string };
 
 /**
  * Sends the item to another owner (or section) with its `/move` endpoint, and returns the
  * batch to undo (none when nothing changed).
  */
-async function sendMove(kind: Movable, id: number, body: MoveBody): Promise<string | null> {
+async function sendMove(kind: Movable, id: string, body: MoveBody): Promise<string | null> {
   const options = { body, throwOnError: true } as const;
   switch (kind) {
     case "task":
@@ -206,11 +206,11 @@ async function sendMove(kind: Movable, id: number, body: MoveBody): Promise<stri
 }
 
 type OwnerItem = {
-  id: number;
+  id: string;
   title: string;
-  life_area_id: number | null;
-  project_id: number | null;
-  section_id?: number | null;
+  life_area_id: string | null;
+  project_id: string | null;
+  section_id?: string | null;
 };
 
 /**
@@ -228,7 +228,7 @@ function useOwnerCrumbs(kind: Movable, item: OwnerItem | undefined) {
   );
   const move = useMutation({
     mutationFn: ({ body }: { body: MoveBody; message: string }) =>
-      sendMove(kind, item?.id ?? 0, body),
+      sendMove(kind, item?.id ?? "", body),
     onSuccess: (batchId, { message }) => {
       showToast(`Moved “${item?.title ?? ""}” · ${message}`, batchId);
     },
@@ -313,7 +313,7 @@ function clock(value: string): string {
 
 // ---------- Life area ----------
 
-function AreaPanel({ id }: { id: number }) {
+function AreaPanel({ id }: { id: string }) {
   const navigate = useNavigate();
   const close = useDetailPanel((state) => state.close);
   const { period, date } = usePeriodStore();
@@ -438,7 +438,7 @@ function AreaPanel({ id }: { id: number }) {
 
 const PROJECT_STATUS = { active: "Active", done: "Done", cancelled: "Cancelled" } as const;
 
-function ProjectPanel({ id }: { id: number }) {
+function ProjectPanel({ id }: { id: string }) {
   const query = useQuery(getProjectOptions({ path: { project_id: id } }));
   const area = useLifeArea(query.data?.life_area_id);
   const update = useMutation(updateProjectMutation());
@@ -530,13 +530,13 @@ function ProjectPanel({ id }: { id: number }) {
 
 // ---------- Task ----------
 
-function TaskPanel({ id }: { id: number }) {
+function TaskPanel({ id }: { id: string }) {
   const query = useQuery(getTaskOptions({ path: { task_id: id } }));
   const task = query.data;
   const owner = useOwnerCrumbs("task", task);
   const area = owner.area;
   const template = useQuery({
-    ...getTaskTemplateOptions({ path: { template_id: task?.template_id ?? 0 } }),
+    ...getTaskTemplateOptions({ path: { template_id: task?.template_id ?? "" } }),
     enabled: task?.template_id != null,
   }).data;
   const update = useMutation(updateTaskMutation());
@@ -810,7 +810,7 @@ function Subtasks({ task }: { task: TaskRead }) {
 
 // ---------- Recurring task ----------
 
-function TemplatePanel({ id }: { id: number }) {
+function TemplatePanel({ id }: { id: string }) {
   const query = useQuery(getTaskTemplateOptions({ path: { template_id: id } }));
   const template = query.data;
   const owner = useOwnerCrumbs("template", template);
@@ -892,7 +892,7 @@ function TemplatePanel({ id }: { id: number }) {
 
 // ---------- Event ----------
 
-function EventPanel({ id, day }: { id: number; day: string | null }) {
+function EventPanel({ id, day }: { id: string; day: string | null }) {
   const query = useQuery(getEventOptions({ path: { event_id: id } }));
   const event = query.data;
   const isRepeating = event?.rrule != null && day !== null;
@@ -1050,7 +1050,7 @@ const DIRECTIONS = [
   { id: "lower", label: "Lower is better" },
 ] as const;
 
-function MetricPanel({ id }: { id: number }) {
+function MetricPanel({ id }: { id: string }) {
   const query = useQuery(getMetricOptions({ path: { metric_id: id } }));
   const metric = query.data;
   const owner = useOwnerCrumbs("metric", metric ? { ...metric, project_id: null } : undefined);
@@ -1344,7 +1344,7 @@ function MetricEntries({ metric }: { metric: MetricRead }) {
   );
 }
 
-function RoutineDetailPanel({ id }: { id: number }) {
+function RoutineDetailPanel({ id }: { id: string }) {
   const navigate = useNavigate();
   const close = useDetailPanel((state) => state.close);
   const { period, date } = usePeriodStore();
@@ -1364,7 +1364,7 @@ function RoutineDetailPanel({ id }: { id: number }) {
   const isArchived = routine.archived_at !== null;
   const activeRule =
     data.rrule ?? routine.schedules[routine.schedules.length - 1]?.rrule ?? "FREQ=DAILY";
-  const colorOf = (lifeAreaId: number) => lifeAreas.find((a) => a.id === lifeAreaId)?.color ?? null;
+  const colorOf = (lifeAreaId: string) => lifeAreas.find((a) => a.id === lifeAreaId)?.color ?? null;
 
   return (
     <AreaScope color={null}>

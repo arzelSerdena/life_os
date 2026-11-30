@@ -88,7 +88,7 @@ export function OutcomesCard({ overview }: { overview: OverviewRead }) {
     const [kind, value] = id.split(":");
     if (kind === "sort") setSort(value as Sort);
     if (kind === "show") toggleShown(value as Show);
-    if (kind === "area") toggleHiddenArea(Number(value));
+    if (kind === "area") toggleHiddenArea(value);
     if (kind === "group") toggleGrouped();
   };
 

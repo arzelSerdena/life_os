@@ -6,11 +6,11 @@ import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { lifeArea, renderApp } from "../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
 
 const active = {
-  id: 7,
-  life_area_id: 1,
+  id: "7",
+  life_area_id: "1",
   title: "Resume & portfolio",
   notes: null,
   due_date: null,
@@ -18,14 +18,14 @@ const active = {
   archived_at: null,
   created_at: "2026-11-01T00:00:00Z",
   sections: [
-    { id: 1, project_id: 7, title: "Resume", sort_order: 0 },
-    { id: 2, project_id: 7, title: "Portfolio", sort_order: 1 },
+    { id: "1", project_id: "7", title: "Resume", sort_order: 0 },
+    { id: "2", project_id: "7", title: "Portfolio", sort_order: 1 },
   ],
   progress: { done: 3, total: 5 },
   has_items: true,
 } as unknown as ProjectRead;
 
-const task = (id: number, title: string, date?: string): PreviewRow => ({
+const task = (id: string, title: string, date?: string): PreviewRow => ({
   kind: "task",
   id,
   title,
@@ -36,9 +36,15 @@ const finishPreview: PreviewGroup[] = [
   {
     effect: "cancelled",
     rows: [
-      { ...task(1, "Update resume", "2026-11-04"), overdue: true },
-      task(2, "Ask Prof. Reyes for a reference", "2026-11-26"),
-      { kind: "event", id: 3, title: "Mock interview", date: "2026-11-20", start_time: "14:00:00" },
+      { ...task("1", "Update resume", "2026-11-04"), overdue: true },
+      task("2", "Ask Prof. Reyes for a reference", "2026-11-26"),
+      {
+        kind: "event",
+        id: "3",
+        title: "Mock interview",
+        date: "2026-11-20",
+        start_time: "14:00:00",
+      },
     ],
   },
   {
@@ -46,7 +52,7 @@ const finishPreview: PreviewGroup[] = [
     rows: [
       {
         kind: "event",
-        id: 4,
+        id: "4",
         title: "Portfolio check-in",
         rrule: "FREQ=WEEKLY;BYDAY=SU",
         last_date: "2026-11-08",
@@ -56,11 +62,11 @@ const finishPreview: PreviewGroup[] = [
   {
     effect: "archived",
     rows: [
-      { kind: "task_template", id: 5, title: "Check job boards", rrule: "FREQ=WEEKLY;BYDAY=MO" },
-      { kind: "routine_step", id: 6, title: "Post one LinkedIn update", context: "Weekly reset" },
+      { kind: "task_template", id: "5", title: "Check job boards", rrule: "FREQ=WEEKLY;BYDAY=MO" },
+      { kind: "routine_step", id: "6", title: "Post one LinkedIn update", context: "Weekly reset" },
       {
         kind: "metric",
-        id: 7,
+        id: "7",
         title: "Portfolio pieces",
         counts: [
           { of: "entries", count: 2 },
@@ -74,7 +80,7 @@ const finishPreview: PreviewGroup[] = [
 const archivePreview: PreviewGroup[] = [
   {
     effect: "archived",
-    rows: [1, 2, 3, 4, 5, 6].map((id) => task(id, `Task ${id}`)),
+    rows: [1, 2, 3, 4, 5, 6].map((id) => task(String(id), `Task ${id}`)),
   },
 ];
 
@@ -133,7 +139,7 @@ afterEach(() => {
 
 async function openMenu() {
   renderApp("/areas/archived");
-  act(() => useDetailPanel.getState().open({ kind: "project", id: 7 }));
+  act(() => useDetailPanel.getState().open({ kind: "project", id: "7" }));
   const panel = await screen.findByRole("complementary", { name: "Details" });
   await within(panel).findByRole("textbox", { name: "Title" });
   const user = userEvent.setup();

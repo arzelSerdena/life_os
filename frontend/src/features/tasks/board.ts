@@ -5,6 +5,7 @@ import type {
   SectionRead,
   TaskRead,
 } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 
 /**
  * The Tasks group's boards, as pure functions: which tasks a view lists and how they split
@@ -63,11 +64,17 @@ export function tasksForView(
     case "completed":
       return tasks
         .filter((task) => task.status === "done")
-        .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "") || b.id - a.id);
+        .sort(
+          (a, b) =>
+            (b.completed_at ?? "").localeCompare(a.completed_at ?? "") || compareIds(b.id, a.id),
+        );
     case "cancelled":
       return tasks
         .filter((task) => task.status === "cancelled")
-        .sort((a, b) => (b.cancelled_at ?? "").localeCompare(a.cancelled_at ?? "") || b.id - a.id);
+        .sort(
+          (a, b) =>
+            (b.cancelled_at ?? "").localeCompare(a.cancelled_at ?? "") || compareIds(b.id, a.id),
+        );
   }
 }
 
@@ -91,7 +98,7 @@ export function inboxTasks(tasks: readonly TaskRead[]): TaskRead[] {
 function byPlacement(a: TaskRead, b: TaskRead): number {
   const dayA = placementDate(a) ?? "9999-12-31";
   const dayB = placementDate(b) ?? "9999-12-31";
-  return dayA.localeCompare(dayB) || a.sort_order - b.sort_order || a.id - b.id;
+  return dayA.localeCompare(dayB) || a.sort_order - b.sort_order || compareIds(a.id, b.id);
 }
 
 export type Marker =
@@ -245,7 +252,7 @@ function prioritySubgroups(tasks: readonly TaskRead[]): Subgroup[] {
 
 /** A project's sections in their order. */
 export function orderedSections(sections: readonly SectionRead[]): SectionRead[] {
-  return [...sections].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  return [...sections].sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
 }
 
 /** One subgroup per section in section order, then No section. Empty ones are left out. */
@@ -292,9 +299,11 @@ function projectSubgroups(
   tasks: readonly TaskRead[],
   { projects, lifeAreas }: Pick<BoardContext, "lifeAreas" | "projects">,
 ) {
-  const colorOf = (lifeAreaId: number) =>
+  const colorOf = (lifeAreaId: string) =>
     lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
-  const ordered = [...projects].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  const ordered = [...projects].sort(
+    (a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id),
+  );
   const subgroups: Subgroup[] = ordered.map((project) => ({
     key: `project-${project.id}`,
     label: project.title,

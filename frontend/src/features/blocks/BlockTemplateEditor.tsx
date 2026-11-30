@@ -88,7 +88,7 @@ const KIND_ICONS: Record<TemplateItemKind, typeof Blocks> = {
 };
 
 /** Where a block is edited: the Blocks tab of the library, with it selected. */
-export function blockPath(id: number): string {
+export function blockPath(id: string): string {
   return `/areas/blocks?block=${id}`;
 }
 
@@ -97,7 +97,7 @@ export function blockPath(id: number): string {
  * inline, task and event slots, a recurring task or a repeating event), each with its
  * length; the total; and its schedules. An archived block reads the same, without editing.
  */
-export function BlockTemplateEditor({ id }: { id: number }) {
+export function BlockTemplateEditor({ id }: { id: string }) {
   const navigate = useNavigate();
   const refresh = useBlocksRefresh();
   const show = useChangeToast((state) => state.show);
@@ -324,7 +324,7 @@ function ItemRow({
   readOnly: boolean;
   onUpdate: (body: {
     slot_label?: string | null;
-    duration_preset_id?: number | null;
+    duration_preset_id?: string | null;
     duration_minutes?: number | null;
   }) => void;
   onRemove: () => void;
@@ -529,9 +529,9 @@ function PickChip({
 }: {
   label: string;
   icon: typeof Plus;
-  options: { id: number; label: string; note?: string }[];
+  options: { id: string; label: string; note?: string }[];
   empty: string;
-  onPick: (id: number) => void;
+  onPick: (id: string) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   return (

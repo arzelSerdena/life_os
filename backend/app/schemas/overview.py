@@ -1,5 +1,6 @@
 import datetime as dt
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -27,13 +28,13 @@ class DateRangeRead(BaseModel):
 class EffortAreaRead(BaseModel):
     """Done tasks in the area, completed in the period and in the one before."""
 
-    life_area_id: int
+    life_area_id: UUID
     done: int
     previous_done: int
 
 
 class OutcomeTargetRead(BaseModel):
-    id: int
+    id: UUID
     kind: TargetKind
     target_value: float
     period: Period | None
@@ -55,8 +56,8 @@ class OutcomeRead(BaseModel):
     chart is per_period (one point per target period), reach_by (the value counted from
     the target's start) or none (the value of each step: days, weeks or months)."""
 
-    metric_id: int
-    life_area_id: int
+    metric_id: UUID
+    life_area_id: UUID
     title: str
     format: Format
     unit: str | None
@@ -117,7 +118,7 @@ class ProjectsAreaRead(BaseModel):
     """Tasks done across the area's active projects, against how much of their time has
     passed (pace, 0 to 1; null when none has a due date)."""
 
-    life_area_id: int
+    life_area_id: UUID
     active_projects: int
     done: int
     total: int
@@ -135,7 +136,7 @@ class RoutineWeekRead(BaseModel):
 
 
 class RoutinesAreaRead(BaseModel):
-    life_area_id: int
+    life_area_id: UUID
     steps: int
     routines: int
     due: int
@@ -148,11 +149,11 @@ class WinRead(BaseModel):
     reach-by target reached. day is when it happened (for periods, the last one's end)."""
 
     kind: Literal["project_finished", "target_periods_met", "target_reached"]
-    life_area_id: int
+    life_area_id: UUID
     title: str
     day: dt.date
-    project_id: int | None
-    metric_id: int | None
+    project_id: UUID | None
+    metric_id: UUID | None
     target_value: float | None
     format: Format | None
     unit: str | None

@@ -5,6 +5,7 @@ Today is pinned to Wednesday 18 November 2026.
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,22 +25,22 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
-def _create(client: TestClient, area: int, **fields: Any) -> Any:
+def _create(client: TestClient, area: UUID, **fields: Any) -> Any:
     body = {"title": "Savings", "aggregation": "latest", "life_area_id": area, **fields}
     return client.post("/api/metrics", json=body)
 
 
-def _metric(client: TestClient, area: int, **fields: Any) -> dict[str, Any]:
+def _metric(client: TestClient, area: UUID, **fields: Any) -> dict[str, Any]:
     response = _create(client, area, **fields)
     assert response.status_code == 201, response.text
     return response.json()
 
 
-def test_a_metric_is_a_manual_number_by_default(client: TestClient, area: int) -> None:
+def test_a_metric_is_a_manual_number_by_default(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area, unit="km")
 
     assert (metric["format"], metric["unit"], metric["source"]) == ("number", "km", "manual")
@@ -57,7 +58,7 @@ def test_a_metric_is_a_manual_number_by_default(client: TestClient, area: int) -
     ],
 )
 def test_each_format_gets_its_unit(
-    client: TestClient, area: int, fields: dict[str, Any], unit: str | None
+    client: TestClient, area: UUID, fields: dict[str, Any], unit: str | None
 ) -> None:
     assert _metric(client, area, **fields)["unit"] == unit
 
@@ -74,13 +75,13 @@ def test_each_format_gets_its_unit(
     ],
 )
 def test_units_are_checked_against_the_format(
-    client: TestClient, area: int, fields: dict[str, Any]
+    client: TestClient, area: UUID, fields: dict[str, Any]
 ) -> None:
     assert _create(client, area, **fields).status_code == 422
 
 
 def test_changing_the_format_resets_the_unit_and_keeps_the_values(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     metric = _metric(client, area, unit="km", current_value=1500)
     url = f"/api/metrics/{metric['id']}"
@@ -98,7 +99,7 @@ def test_changing_the_format_resets_the_unit_and_keeps_the_values(
     assert client.patch(url, json={"format": None}).status_code == 422
 
 
-def test_the_source_cant_change(client: TestClient, area: int) -> None:
+def test_the_source_cant_change(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
 
     response = client.patch(f"/api/metrics/{metric['id']}", json={"source": "routine_step"})
@@ -106,7 +107,7 @@ def test_the_source_cant_change(client: TestClient, area: int) -> None:
     assert response.status_code == 422
 
 
-def test_current_value_logs_todays_first_entry(client: TestClient, area: int) -> None:
+def test_current_value_logs_todays_first_entry(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area, format="currency", current_value=100000)
 
     entries = client.get(f"/api/metrics/{metric['id']}/entries").json()
@@ -114,13 +115,13 @@ def test_current_value_logs_todays_first_entry(client: TestClient, area: int) ->
     assert [(entry["date"], entry["value"]) for entry in entries] == [("2026-11-18", 100000)]
 
 
-def test_no_current_value_means_no_entries(client: TestClient, area: int) -> None:
+def test_no_current_value_means_no_entries(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area)
 
     assert client.get(f"/api/metrics/{metric['id']}/entries").json() == []
 
 
-def test_an_overview_outcome_carries_the_format(client: TestClient, area: int) -> None:
+def test_an_overview_outcome_carries_the_format(client: TestClient, area: UUID) -> None:
     _metric(client, area, format="currency")
 
     overview = client.get("/api/life-areas/overview", params={"period": "month"}).json()
@@ -129,7 +130,7 @@ def test_an_overview_outcome_carries_the_format(client: TestClient, area: int) -
     assert (outcome["format"], outcome["unit"], outcome["source"]) == ("currency", "PHP", "manual")
 
 
-def test_the_delete_preview_counts_entries_and_targets(client: TestClient, area: int) -> None:
+def test_the_delete_preview_counts_entries_and_targets(client: TestClient, area: UUID) -> None:
     metric = _metric(client, area, current_value=5)
     client.post(f"/api/metrics/{metric['id']}/entries", json={"value": 6})
     client.post(
@@ -156,7 +157,7 @@ def test_the_delete_preview_counts_entries_and_targets(client: TestClient, area:
     ],
 )
 def test_the_database_enforces_unit_rules(
-    session: Session, area: int, fields: dict[str, Any]
+    session: Session, area: UUID, fields: dict[str, Any]
 ) -> None:
     session.add(Metric(title="X", aggregation="sum", life_area_id=area, **fields))
 

@@ -1,5 +1,4 @@
 from datetime import UTC, date, datetime
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,15 +13,12 @@ DEFAULTS = {
     "open_on_start": "home",
     "time_format": "12h",
     "day_ends_at": 0,
-    "auto_backup": True,
-    "keep_backups": 14,
-    "backup_folder": None,
     "theme": "system",
 }
 
 
 def _utc(local: datetime) -> datetime:
-    """The naive UTC timestamp of a local wall-clock time, as SQLite stores `_at` columns."""
+    """The naive UTC timestamp of a local wall-clock time, as `_at` columns are stored."""
     return local.astimezone(UTC).replace(tzinfo=None)
 
 
@@ -35,25 +31,15 @@ def test_first_read_creates_the_defaults(client: TestClient, session: Session) -
     assert session.get(AppSettings, 1) is not None
 
 
-def test_update_changes_only_the_fields_sent(client: TestClient, tmp_path: Path) -> None:
-    client.patch("/api/settings", json={"time_format": "24h", "backup_folder": str(tmp_path)})
-    response = client.patch("/api/settings", json={"keep_backups": 30, "auto_backup": False})
+def test_update_changes_only_the_fields_sent(client: TestClient) -> None:
+    client.patch("/api/settings", json={"time_format": "24h"})
+    response = client.patch("/api/settings", json={"theme": "dark"})
 
     assert response.status_code == 200
     body = response.json()
     assert body["time_format"] == "24h"
-    assert body["backup_folder"] == str(tmp_path)
-    assert body["keep_backups"] == 30
-    assert body["auto_backup"] is False
+    assert body["theme"] == "dark"
     assert client.get("/api/settings").json() == body
-
-
-def test_null_backup_folder_means_the_default(client: TestClient, tmp_path: Path) -> None:
-    client.patch("/api/settings", json={"backup_folder": str(tmp_path)})
-
-    response = client.patch("/api/settings", json={"backup_folder": None})
-
-    assert response.json()["backup_folder"] is None
 
 
 @pytest.mark.parametrize(
@@ -63,8 +49,6 @@ def test_null_backup_folder_means_the_default(client: TestClient, tmp_path: Path
         {"time_format": "am/pm"},
         {"day_ends_at": 5},
         {"day_ends_at": -1},
-        {"keep_backups": 10},
-        {"backup_folder": "   "},
         {"time_format": None},
         {"day_ends_at": None},
         {"theme": "sepia"},
@@ -89,9 +73,7 @@ def test_only_one_settings_row_can_exist(session: Session) -> None:
     ("column", "value"),
     [
         ("day_ends_at", 5),
-        ("keep_backups", 10),
         ("open_on_start", "areas"),
-        ("auto_backup", 2),
         ("theme", "sepia"),
     ],
 )

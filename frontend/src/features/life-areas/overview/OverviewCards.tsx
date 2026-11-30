@@ -48,7 +48,7 @@ export function OverviewCards() {
 
 type CardProps = { overview: OverviewRead; name: string; isCurrent: boolean };
 
-function areaOf(overview: OverviewRead, id: number): LifeAreaRead {
+function areaOf(overview: OverviewRead, id: string): LifeAreaRead {
   return overview.life_areas.find((area) => area.id === id) as LifeAreaRead;
 }
 

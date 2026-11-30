@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, status
 
@@ -36,8 +37,8 @@ def _change(change: service.EventChange) -> EventChange:
 @router.get("")
 def list_events(
     session: SessionDep,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_cancelled: bool = False,
     include_archived: bool = False,
 ) -> list[EventRead]:
@@ -57,8 +58,8 @@ def list_event_occurrences(
     session: SessionDep,
     first: date,
     last: date,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_cancelled: bool = False,
 ) -> list[OccurrenceRead]:
     """Every occurrence that overlaps first..last (inclusive, at most 366 days)."""
@@ -77,17 +78,17 @@ def create_event(session: SessionDep, data: EventCreate) -> EventRead:
 
 
 @router.get("/{event_id}", responses=NOT_FOUND)
-def get_event(session: SessionDep, event_id: int) -> EventRead:
+def get_event(session: SessionDep, event_id: UUID) -> EventRead:
     return EventRead.model_validate(service.get_event(session, event_id))
 
 
 @router.patch("/{event_id}", responses=NOT_FOUND)
-def update_event(session: SessionDep, event_id: int, data: EventUpdate) -> EventRead:
+def update_event(session: SessionDep, event_id: UUID, data: EventUpdate) -> EventRead:
     return EventRead.model_validate(service.update_event(session, event_id, data))
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
-def delete_event(session: SessionDep, event_id: int) -> None:
+def delete_event(session: SessionDep, event_id: UUID) -> None:
     """Delete the event with its one-off changes. For a series this deletes all of it."""
     service.delete_event(session, event_id)
 
@@ -95,7 +96,7 @@ def delete_event(session: SessionDep, event_id: int) -> None:
 @router.get("/{event_id}/delete-preview", responses=NOT_FOUND)
 def preview_event_delete(
     session: SessionDep,
-    event_id: int,
+    event_id: UUID,
     day: date | None = None,
     scope: OccurrenceScope = "all",
 ) -> EventDeletePreview:
@@ -105,46 +106,46 @@ def preview_event_delete(
 
 
 @router.post("/{event_id}/move", responses={**NOT_FOUND, **CONFLICT})
-def move_event(session: SessionDep, event_id: int, data: EventMove) -> EventChange:
+def move_event(session: SessionDep, event_id: UUID, data: EventMove) -> EventChange:
     return _change(service.move_event(session, event_id, data))
 
 
 @router.post("/{event_id}/reschedule", responses={**NOT_FOUND, **CONFLICT})
-def reschedule_event(session: SessionDep, event_id: int, data: EventReschedule) -> EventChange:
+def reschedule_event(session: SessionDep, event_id: UUID, data: EventReschedule) -> EventChange:
     """New dates for a one-off event (dragged or resized on the calendar), with an undo batch.
     A repeating event is refused: move one occurrence with `.../occurrences/{day}/edit`."""
     return _change(service.reschedule_event(session, event_id, data))
 
 
 @router.post("/{event_id}/cancel", responses={**NOT_FOUND, **CONFLICT})
-def cancel_event(session: SessionDep, event_id: int) -> EventChange:
+def cancel_event(session: SessionDep, event_id: UUID) -> EventChange:
     return _change(service.cancel_event(session, event_id))
 
 
 @router.post("/{event_id}/uncancel", responses={**NOT_FOUND, **CONFLICT})
-def uncancel_event(session: SessionDep, event_id: int) -> EventChange:
+def uncancel_event(session: SessionDep, event_id: UUID) -> EventChange:
     return _change(service.uncancel_event(session, event_id))
 
 
 @router.post("/{event_id}/archive", responses=NOT_FOUND)
-def archive_event(session: SessionDep, event_id: int) -> EventChange:
+def archive_event(session: SessionDep, event_id: UUID) -> EventChange:
     return _change(service.archive_event(session, event_id))
 
 
 @router.post("/{event_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_event(session: SessionDep, event_id: int) -> EventChange:
+def unarchive_event(session: SessionDep, event_id: UUID) -> EventChange:
     return _change(service.unarchive_event(session, event_id))
 
 
 @router.get("/{event_id}/occurrences/{day}", responses=NOT_FOUND)
-def get_event_occurrence(session: SessionDep, event_id: int, day: date) -> OccurrenceRead:
+def get_event_occurrence(session: SessionDep, event_id: UUID, day: date) -> OccurrenceRead:
     """One occurrence of a repeating event by its original date, even if moved or cancelled."""
     return OccurrenceRead.from_occurrence(service.get_occurrence(session, event_id, day))
 
 
 @router.post("/{event_id}/occurrences/{day}/edit", responses={**NOT_FOUND, **CONFLICT})
 def edit_event_occurrence(
-    session: SessionDep, event_id: int, day: date, data: OccurrenceEdit
+    session: SessionDep, event_id: UUID, day: date, data: OccurrenceEdit
 ) -> EventChange:
     """Change the occurrence on `day` (its original date): this one, this and following,
     or all. Returns the event holding the change, which is a new series after a split.
@@ -154,7 +155,7 @@ def edit_event_occurrence(
 
 @router.post("/{event_id}/occurrences/{day}/cancel", responses={**NOT_FOUND, **CONFLICT})
 def cancel_event_occurrence(
-    session: SessionDep, event_id: int, day: date, data: OccurrenceCancel
+    session: SessionDep, event_id: UUID, day: date, data: OccurrenceCancel
 ) -> EventChange:
     event, batch_id = service.cancel_occurrence(session, event_id, day, data.scope)
     return EventChange(event=EventRead.model_validate(event), batch_id=batch_id)
@@ -162,7 +163,7 @@ def cancel_event_occurrence(
 
 @router.post("/{event_id}/occurrences/{day}/delete", responses=NOT_FOUND)
 def delete_event_occurrence(
-    session: SessionDep, event_id: int, day: date, data: OccurrenceDelete
+    session: SessionDep, event_id: UUID, day: date, data: OccurrenceDelete
 ) -> EventDeleted:
     """Delete the occurrence on `day` (its original date): this one (cancels it), this
     and following (ends the series the day before), or all (deletes the series)."""
@@ -171,6 +172,6 @@ def delete_event_occurrence(
 
 
 @router.delete("/{event_id}/occurrences/{day}", responses=NOT_FOUND)
-def restore_event_occurrence(session: SessionDep, event_id: int, day: date) -> EventRead:
+def restore_event_occurrence(session: SessionDep, event_id: UUID, day: date) -> EventRead:
     """Remove every one-off change to the occurrence on `day`, including cancelling it."""
     return EventRead.model_validate(service.restore_occurrence(session, event_id, day))

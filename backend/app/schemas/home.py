@@ -1,5 +1,6 @@
 import datetime as dt
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -23,8 +24,8 @@ class HomeSetupRead(BaseModel):
 
 
 class HomeProjectRead(BaseModel):
-    id: int
-    life_area_id: int
+    id: UUID
+    life_area_id: UUID
     title: str
     due_date: dt.date | None
 
@@ -41,9 +42,9 @@ class HomeProjectRead(BaseModel):
 class HomeMetricRead(BaseModel):
     """A metric from any owner, with what the screen needs to format its values."""
 
-    metric_id: int
-    life_area_id: int
-    project_id: int | None
+    metric_id: UUID
+    life_area_id: UUID
+    project_id: UUID | None
     title: str
     format: Format
     unit: str | None
@@ -104,17 +105,17 @@ class PushProjectRead(HomeProjectRead):
 
 
 class HomeStepRead(BaseModel):
-    step_id: int
+    step_id: UUID
     title: str
-    life_area_id: int
-    project_id: int | None
+    life_area_id: UUID
+    project_id: UUID | None
     status: DayStatus
     streak: int
     metric: MetricRef | None
 
 
 class HomeRoutineRead(BaseModel):
-    routine_id: int
+    routine_id: UUID
     title: str
     steps: list[HomeStepRead]
 

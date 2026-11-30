@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import text
 
 from app.config import get_settings
 from app.db import create_db_engine
@@ -16,7 +15,7 @@ target_metadata = Base.metadata
 
 
 def _database_url() -> str:
-    return config.attributes.get("database_url") or get_settings().database_url
+    return config.attributes.get("database_url") or get_settings().migration_database_url
 
 
 def run_migrations_offline() -> None:
@@ -25,7 +24,6 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        render_as_batch=True,
     )
 
     with context.begin_transaction():
@@ -33,23 +31,13 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    # Foreign keys stay off here so batch mode's DROP TABLE can't cascade-delete
-    # child rows. The foreign_key_check below verifies the result instead.
-    engine = create_db_engine(_database_url(), enforce_foreign_keys=False)
+    engine = create_db_engine(_database_url())
 
     with engine.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            render_as_batch=True,
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()
-
-            violations = connection.execute(text("PRAGMA foreign_key_check")).all()
-            if violations:
-                raise RuntimeError(f"Migration left foreign key violations: {violations}")
 
     engine.dispose()
 

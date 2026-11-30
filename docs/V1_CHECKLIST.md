@@ -90,7 +90,7 @@ This is the single active roadmap for getting Life OS ready to launch commercial
 ---
 
 ## Stage 4 — Turn It Into a Real Multi-User Web App
-- [ ] **Move to a cloud database (Postgres + UUIDv7):**
+- [x] **Move to a cloud database (Postgres + UUIDv7):** *(4.1: local Postgres + UUIDv7 baseline; Neon hookup comes with Stage 7.)*
   - Switch to `psycopg[binary]` (`postgresql+psycopg://`) on Neon/Supabase Free tier; use Neon's **pooled** connection string (`-pooler`) for runtime (`pool_pre_ping=True`, `pool_recycle=300`, `pool_size=5`, `max_overflow=10`) and the **direct** connection string for `alembic upgrade head`.
   - Squash legacy SQLite `AUTOINCREMENT` migrations into a **clean Postgres-native initial Alembic migration** using native `UUID` primary/foreign keys (Python-generated **UUIDv7** defaults for time-sortability & zero IDOR enumeration); skip SQLite `PRAGMA` hooks in `migrations/env.py`.
 - [ ] **Keep every user's data private (Strict Multi-Tenancy):**
@@ -110,7 +110,7 @@ This is the single active roadmap for getting Life OS ready to launch commercial
   - Backend `get_current_user` verifies Clerk RS256 JWTs via cached JWKS (`PyJWT[crypto]`); `DEV_AUTH_BYPASS` strictly disabled when `APP_ENV == "production"`.
   - Frontend `<ClerkProvider>` + Hey API interceptor calling `getToken()` fresh per request (avoids 60s JWT expiry race, with single silent retry on `401`) + `X-Timezone` header + sidebar profile popover.
   - Self-serve **Delete my account** (`DELETE /api/account`): deletes all user DB rows in a transaction, purges R2 objects, revokes `.ics` tokens, cancels active billing subscription (if any), and deletes the Clerk user.
-- [ ] **Remove computer-only settings:** Retire the local-disk SQLite backup scheduler and local backup/restore endpoints/UI (keep cloud-safe JSON/CSV/`.ics` export & import).
+- [x] **Remove computer-only settings:** *(done early in 4.1.)* Retire the local-disk SQLite backup scheduler and local backup/restore endpoints/UI (keep cloud-safe JSON/CSV/`.ics` export & import).
 - [ ] **Security, Trust & Performance Guardrails (Backend + Frontend):**
   - **Security & Trust:** Enforce HTTP security headers (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`); lock `CORSMiddleware` to `CORS_ORIGINS`; sanitize Markdown Notes against XSS (no raw HTML / `javascript:` links); serve R2 downloads with `Content-Disposition: attachment` (or a separate `files.` origin) so uploaded HTML/SVG can never execute scripts on the app origin; enforce SSRF protection on inbound `.ics` URLs (HTTPS-only, block private/loopback/metadata IPs including after redirects, 5–10s timeout, 5 MB cap); rate-limit public/heavy endpoints (`.ics`, uploads, search, import/export); scrub `.ics` tokens, JWTs, and user note content from server logs and Sentry.
   - **Backend Optimizations:** Add composite Postgres indexes (`(user_id, deleted_at, scheduled_date)`, `(user_id, deleted_at, status)`, `(user_id, project_id, deleted_at)`) and GIN `tsvector` index for `Ctrl K` Full-Text Search; eliminate N+1 queries with `selectinload`/`joinedload`; enable `GZipMiddleware` (or Brotli at Cloudflare edge) and `ETag` caching on `.ics` feeds; run `EXPLAIN ANALYZE` on hot endpoints before launch.

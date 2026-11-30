@@ -221,7 +221,7 @@ function RoutinesHeatmap({
   const history = useQuery(getRoutinesHistoryOptions());
   const areas = useQuery(listLifeAreasOptions());
   const head = heatHeader(period, overview.start, overview.end, overview.today);
-  const segmentsFor = (routineId: number): ProgressRingSegment[] | undefined => {
+  const segmentsFor = (routineId: string): ProgressRingSegment[] | undefined => {
     const h = history.data?.routines.find((r) => r.id === routineId);
     if (!h || !history.data) return undefined;
     const col = routineColumn(h, history.data.today);
@@ -330,8 +330,8 @@ function PickUpCard({
 }) {
   const history = useQuery(getRoutinesHistoryOptions());
   const open = openToday(overview.routines);
-  const colorOf = (id: number) => areas.find((area) => area.id === id)?.color;
-  const segmentsFor = (routineId: number): ProgressRingSegment[] | undefined => {
+  const colorOf = (id: string) => areas.find((area) => area.id === id)?.color;
+  const segmentsFor = (routineId: string): ProgressRingSegment[] | undefined => {
     const h = history.data?.routines.find((r) => r.id === routineId);
     if (!h || !history.data) return undefined;
     const col = routineColumn(h, history.data.today);
@@ -423,7 +423,7 @@ function PickUpRow({
   trailing,
 }: {
   /** The routine whose page the row opens. */
-  to: number;
+  to: string;
   /** The routine or step the row stands for: right-click opens its ⋯ menu. */
   item: ItemTarget;
   marker?: ReactNode;

@@ -18,7 +18,7 @@ export function LogTodayCard({
   colorOf,
 }: {
   metrics: LogMetricRead[];
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
 }) {
   if (metrics.length === 0) return null;
   return (

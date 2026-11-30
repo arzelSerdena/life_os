@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
@@ -10,10 +11,11 @@ from sqlalchemy import (
     Index,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 
 
 class Project(BaseMixin, Base):
@@ -38,7 +40,7 @@ class Project(BaseMixin, Base):
             "parent_project_id IS NULL OR parent_project_id <> id", name="no_self_parent"
         ),
         CheckConstraint(
-            "parent_project_id IS NULL OR metrics_enabled = 0", name="no_subproject_metrics"
+            "parent_project_id IS NULL OR NOT metrics_enabled", name="no_subproject_metrics"
         ),
         ForeignKeyConstraint(
             ["parent_project_id", "life_area_id"],
@@ -47,11 +49,10 @@ class Project(BaseMixin, Base):
         ),
         Index("idx_projects_life_area", "life_area_id"),
         Index("idx_projects_parent", "parent_project_id", "life_area_id"),
-        AUTOINCREMENT,
     )
 
-    life_area_id: Mapped[int] = mapped_column(ForeignKey("life_areas.id"))
-    parent_project_id: Mapped[int | None]
+    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    parent_project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     # When work starts; without one, the project counts from the day it was created.
@@ -62,7 +63,7 @@ class Project(BaseMixin, Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
-    metrics_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    metrics_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     @property
     def is_open(self) -> bool:
@@ -78,9 +79,8 @@ class ProjectSection(BaseMixin, Base):
         # Target of the composite keys that keep a task's section inside its project
         UniqueConstraint("id", "project_id"),
         Index("idx_project_sections_project", "project_id"),
-        AUTOINCREMENT,
     )
 
-    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"))
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
     title: Mapped[str] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")

@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Query
 
@@ -19,8 +20,8 @@ router = APIRouter(prefix="/api", tags=["week"])
 def get_week(
     session: SessionDep,
     start: date | None = None,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_cancelled: bool = False,
 ) -> WeekRead:
     """The week board for the week containing `start` (default: today), Monday to Sunday.
@@ -45,8 +46,8 @@ def get_days(
     session: SessionDep,
     start: date | None = None,
     count: Annotated[int, Query(ge=1, le=371)] = 7,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_cancelled: bool = False,
     include_routines: bool = True,
     include_blocks: bool = True,

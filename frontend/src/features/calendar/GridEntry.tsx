@@ -19,7 +19,7 @@ import { ProgressRing } from "../tasks/RoutinesPage";
 import { SubtaskRow } from "../tasks/TaskCard";
 import { type Entry, eventSpan } from "./calendar";
 
-export type ColorOf = (lifeAreaId: number | null) => string | null;
+export type ColorOf = (lifeAreaId: string | null) => string | null;
 
 /** Where an entry sits in its week row, from FullCalendar: cut where a bar continues. */
 export type Segment = { isStart: boolean; isEnd: boolean; firstOfRange: boolean };

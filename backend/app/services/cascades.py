@@ -7,6 +7,7 @@ transaction and records every field change under one batch id, so undo restores 
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -64,13 +65,13 @@ class CascadeResult:
 # ---------- Life areas ----------
 
 
-def plan_area_archive(session: Session, life_area_id: int) -> Plan:
+def plan_area_archive(session: Session, life_area_id: UUID) -> Plan:
     """Archiving an area archives everything it owns."""
     area = _area(session, life_area_id)
     return _archive_everything(session, area.id, None)
 
 
-def archive_area(session: Session, life_area_id: int) -> CascadeResult:
+def archive_area(session: Session, life_area_id: UUID) -> CascadeResult:
     area = _area(session, life_area_id)
     history = ChangeRecorder(session)
     if area.archived_at is None:
@@ -80,7 +81,7 @@ def archive_area(session: Session, life_area_id: int) -> CascadeResult:
     return CascadeResult(area, history.batch_id)
 
 
-def restore_area(session: Session, life_area_id: int) -> CascadeResult:
+def restore_area(session: Session, life_area_id: UUID) -> CascadeResult:
     """Restore the area and the items its last archive took with it. Items archived on
     their own before that stay archived."""
     area = _area(session, life_area_id)
@@ -94,7 +95,7 @@ def restore_area(session: Session, life_area_id: int) -> CascadeResult:
 # ---------- Projects ----------
 
 
-def plan_project(session: Session, project_id: int, action: str) -> Plan:
+def plan_project(session: Session, project_id: UUID, action: str) -> Plan:
     """complete or cancel: cancel open tasks and upcoming events, end repeating events from
     today, and archive templates, routine steps and metrics. archive: archive everything."""
     project = _project(session, project_id)
@@ -129,7 +130,7 @@ def plan_project(session: Session, project_id: int, action: str) -> Plan:
     return plan
 
 
-def finish_project(session: Session, project_id: int, status: str) -> CascadeResult:
+def finish_project(session: Session, project_id: UUID, status: str) -> CascadeResult:
     """Mark a project done or cancelled, with its cascade."""
     project = _project(session, project_id)
     if project.archived_at is not None:
@@ -147,7 +148,7 @@ def finish_project(session: Session, project_id: int, status: str) -> CascadeRes
     return CascadeResult(project, history.batch_id)
 
 
-def reopen_project(session: Session, project_id: int) -> CascadeResult:
+def reopen_project(session: Session, project_id: UUID) -> CascadeResult:
     """Back to active. Items the cascade changed stay as they are; undo brings them back."""
     project = _project(session, project_id)
     if project.archived_at is not None:
@@ -161,7 +162,7 @@ def reopen_project(session: Session, project_id: int) -> CascadeResult:
     return CascadeResult(project, history.batch_id)
 
 
-def archive_project(session: Session, project_id: int) -> CascadeResult:
+def archive_project(session: Session, project_id: UUID) -> CascadeResult:
     project = _project(session, project_id)
     history = ChangeRecorder(session)
     if project.archived_at is None:
@@ -171,7 +172,7 @@ def archive_project(session: Session, project_id: int) -> CascadeResult:
     return CascadeResult(project, history.batch_id)
 
 
-def restore_project(session: Session, project_id: int) -> CascadeResult:
+def restore_project(session: Session, project_id: UUID) -> CascadeResult:
     project = _project(session, project_id)
     history = ChangeRecorder(session)
     if project.archived_at is not None:
@@ -184,7 +185,7 @@ def restore_project(session: Session, project_id: int) -> CascadeResult:
 # ---------- Shared ----------
 
 
-def _archive_everything(session: Session, life_area_id: int, project_id: int | None) -> Plan:
+def _archive_everything(session: Session, life_area_id: UUID, project_id: UUID | None) -> Plan:
     plan = Plan()
     for model in (Project, Task, TaskTemplate, Event, Metric, RoutineStep):
         query = select(model).where(model.archived_at.is_(None))  # type: ignore[attr-defined]
@@ -205,7 +206,7 @@ def _archive_everything(session: Session, life_area_id: int, project_id: int | N
     return plan
 
 
-def _open(model: Any, project_id: int) -> Any:
+def _open(model: Any, project_id: UUID) -> Any:
     return select(model).where(model.project_id == project_id, model.archived_at.is_(None))
 
 
@@ -270,14 +271,14 @@ def _restore_with_batch(
     history.set(owner, "archived_at", None)
 
 
-def _area(session: Session, life_area_id: int) -> LifeArea:
+def _area(session: Session, life_area_id: UUID) -> LifeArea:
     area = session.get(LifeArea, life_area_id)
     if area is None:
         raise NotFoundError(f"Life area {life_area_id} not found")
     return area
 
 
-def _project(session: Session, project_id: int) -> Project:
+def _project(session: Session, project_id: UUID) -> Project:
     project = session.get(Project, project_id)
     if project is None:
         raise NotFoundError(f"Project {project_id} not found")

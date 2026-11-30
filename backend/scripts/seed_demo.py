@@ -1,20 +1,17 @@
-"""Seed an isolated demo SQLite database with realistic sample data across all Life OS screens.
+"""Seed an isolated demo database with realistic sample data across all Life OS screens.
 
 Usage (from `backend/`):
     uv run python scripts/seed_demo.py
-    uv run python scripts/seed_demo.py --db data/demo.db
+    uv run python scripts/seed_demo.py --database evern_demo
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
 from sqlalchemy.orm import Session, sessionmaker
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -22,6 +19,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.db import create_db_engine  # noqa: E402
+from app.dev_db import reset_database  # noqa: E402
 from app.models import (  # noqa: E402
     AppSettings,
     Event,
@@ -43,34 +41,12 @@ from app.models import (  # noqa: E402
     TaskTemplateSubtask,
 )
 
-DEFAULT_DEMO_DB = BACKEND_DIR / "data" / "demo.db"
+DEMO_DATABASE = "evern_demo"
 
 
 def _utc_days_ago(days: int, hour: int = 10) -> datetime:
     dt = datetime.now(UTC) - timedelta(days=days)
     return dt.replace(hour=hour, minute=0, second=0, microsecond=0, tzinfo=None)
-
-
-def _remove_db_files(db_path: Path) -> None:
-    for suffix in ("", "-wal", "-shm"):
-        candidate = Path(f"{db_path}{suffix}")
-        if candidate.exists():
-            try:
-                candidate.unlink()
-            except PermissionError as exc:
-                print(
-                    f"Cannot overwrite {candidate} because it is in use "
-                    "(stop the running `just demo` server first).",
-                    file=sys.stderr,
-                )
-                raise SystemExit(1) from exc
-
-
-def _run_migrations(database_url: str) -> None:
-    alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
-    alembic_cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
-    alembic_cfg.attributes["database_url"] = database_url
-    command.upgrade(alembic_cfg, "head")
 
 
 def seed_demo_data(session: Session, today: date) -> None:
@@ -82,8 +58,6 @@ def seed_demo_data(session: Session, today: date) -> None:
             open_on_start="home",
             time_format="12h",
             day_ends_at=0,
-            auto_backup=False,
-            keep_backups=14,
         )
     )
 
@@ -1208,34 +1182,13 @@ def main() -> None:
         description="Create and seed an isolated Life OS demo database."
     )
     parser.add_argument(
-        "--db",
-        type=Path,
-        default=DEFAULT_DEMO_DB,
-        help=f"Path to the SQLite database file (default: {DEFAULT_DEMO_DB})",
-    )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Allow overwriting the main life_os.db if explicitly targeted.",
+        "--database",
+        default=DEMO_DATABASE,
+        help=f"Scratch database to recreate on the configured server (default: {DEMO_DATABASE})",
     )
     args = parser.parse_args()
 
-    db_path = args.db.resolve()
-    if db_path.name == "life_os.db" and not args.force:
-        print(
-            f"Refusing to overwrite {db_path} without --force. Use the default demo.db instead.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    _remove_db_files(db_path)
-
-    database_url = f"sqlite:///{db_path.as_posix()}"
-    os.environ["LIFE_OS_DATABASE_URL"] = database_url
-
-    _run_migrations(database_url)
-
+    database_url = reset_database(args.database)
     engine = create_db_engine(database_url)
     SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
     try:
@@ -1244,7 +1197,7 @@ def main() -> None:
     finally:
         engine.dispose()
 
-    print(f"Seeded demo database at {db_path}")
+    print(f"Seeded demo database {args.database}")
 
 
 if __name__ == "__main__":

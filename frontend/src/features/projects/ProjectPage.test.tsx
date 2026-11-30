@@ -5,11 +5,11 @@ import type { ProjectPageRead, ProjectRead, TaskRead } from "../../client/types.
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { emptyProjectPage, lifeArea, renderApp, taskRead } from "../../test-utils";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue" });
+const career = lifeArea({ id: "1", title: "Career", color: "blue" });
 
 const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
-  id: 7,
-  life_area_id: 1,
+  id: "7",
+  life_area_id: "1",
   parent_project_id: null,
   title: "Resume & portfolio",
   notes: null,
@@ -23,7 +23,7 @@ const project = (overrides: Partial<ProjectRead> = {}): ProjectRead => ({
   metrics_enabled: false,
   created_at: "2026-10-20T00:00:00Z",
   updated_at: "2026-10-20T00:00:00Z",
-  sections: [{ id: 3, project_id: 7, title: "Resume", sort_order: 0 }],
+  sections: [{ id: "3", project_id: "7", title: "Resume", sort_order: 0 }],
   progress: { done: 3, total: 5 },
   has_items: true,
   ...overrides,
@@ -52,7 +52,7 @@ beforeEach(() => {
       const url = new URL(request.url);
       if (request.method === "POST") {
         posts.push(url.pathname);
-        return json({ title: "Portfolio", id: 4, project_id: 7, sort_order: 1 }, 201);
+        return json({ title: "Portfolio", id: "4", project_id: "7", sort_order: 1 }, 201);
       }
       if (request.method === "DELETE") {
         deletes.push(url.pathname);
@@ -117,9 +117,9 @@ test("task rows note their section", async () => {
     overdue_tasks: [
       taskRead({
         title: "Update resume",
-        life_area_id: 1,
-        project_id: 7,
-        section_id: 3,
+        life_area_id: "1",
+        project_id: "7",
+        section_id: "3",
         due_date: "2026-11-04",
       }),
     ],
@@ -145,7 +145,7 @@ test("Edit project opens the detail panel; Delete waits for an empty project", a
   );
   expect(within(menu).getByText("Only empty projects can be deleted. Archive it instead."));
   await user.click(within(menu).getByRole("menuitem", { name: "Edit project" }));
-  expect(useDetailPanel.getState().target).toEqual({ kind: "project", id: 7 });
+  expect(useDetailPanel.getState().target).toEqual({ kind: "project", id: "7" });
 });
 
 test("Add › Section creates a section in the project", async () => {
@@ -214,12 +214,12 @@ test("the breadcrumb links back to the area", async () => {
 
 test("List shows open tasks by section, then done ones", async () => {
   listTasks = [
-    taskRead({ title: "Draft summary", life_area_id: 1, project_id: 7, section_id: 3 }),
-    taskRead({ title: "Pick a template", life_area_id: 1, project_id: 7 }),
+    taskRead({ title: "Draft summary", life_area_id: "1", project_id: "7", section_id: "3" }),
+    taskRead({ title: "Pick a template", life_area_id: "1", project_id: "7" }),
     taskRead({
       title: "Old draft",
-      life_area_id: 1,
-      project_id: 7,
+      life_area_id: "1",
+      project_id: "7",
       status: "done",
       completed_at: "2026-11-10T10:00:00Z",
     }),

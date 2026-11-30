@@ -19,7 +19,7 @@ type AreasContext = {
   /** Opens the New area pop-up, optionally with a quick-start name and color filled in. */
   openCreateForm: (prefill?: LifeAreaPrefill) => void;
   /** Opens the New project pop-up, with an area chosen if one is given. */
-  openNewProject: (lifeAreaId?: number) => void;
+  openNewProject: (lifeAreaId?: string) => void;
   /** Opens New routine, optionally with a quick-start name filled in. */
   openNewRoutine: (title?: string) => void;
   /** Opens New block. */
@@ -37,7 +37,7 @@ type FormTarget = { prefill?: LifeAreaPrefill };
 export function AreasLayout() {
   const navigate = useNavigate();
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
-  const [newProject, setNewProject] = useState<{ lifeAreaId?: number } | null>(null);
+  const [newProject, setNewProject] = useState<{ lifeAreaId?: string } | null>(null);
   const [newRoutine, setNewRoutine] = useState<{ title?: string } | null>(null);
   const [newBlock, setNewBlock] = useState(false);
   const lifeAreas = useQuery(listLifeAreasOptions());

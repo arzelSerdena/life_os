@@ -19,7 +19,7 @@ serve-window port="8000": (open-window port) (serve port)
 open-window port="8000":
     -Start-Process powershell.exe -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', 'Start-Sleep -Milliseconds 1200; $b = if (Test-Path \"C:\Program Files\Google\Chrome\Application\chrome.exe\") { \"C:\Program Files\Google\Chrome\Application\chrome.exe\" } elseif (Test-Path \"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\") { \"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\" } else { \"msedge.exe\" }; Start-Process $b -ArgumentList \"--app=http://127.0.0.1:{{port}}\"' -WindowStyle Hidden
 
-# Seed an isolated demo database at backend/data/demo.db
+# Seed an isolated demo database (evern_demo on the configured Postgres server)
 [working-directory: 'backend']
 seed-demo:
     uv run python scripts/seed_demo.py
@@ -30,7 +30,7 @@ demo port="8000": build seed-demo (serve-demo port)
 [private]
 [working-directory: 'backend']
 serve-demo port="8000":
-    -$env:LIFE_OS_DATABASE_URL = "sqlite:///data/demo.db"; $env:LIFE_OS_BACKUP_SCHEDULER = "false"; uv run uvicorn app.main:app --host 127.0.0.1 --port {{port}}
+    -$env:LIFE_OS_DATABASE_URL = (uv run python -m app.dev_db url evern_demo); uv run uvicorn app.main:app --host 127.0.0.1 --port {{port}}
 
 # Run the app from the last build, without rebuilding or migrating
 # (`-` ignores the exit code: PowerShell reports Ctrl C as a failure, exit code 1)
@@ -65,6 +65,15 @@ build:
 migrate:
     uv run alembic upgrade head
 
+# Start a local PostgreSQL in Docker (if you don't run one yourself)
+db-up:
+    docker compose up -d db
+
+# One-off: copy an old SQLite database (integer ids) into the empty Postgres one
+[working-directory: 'backend']
+import-sqlite path="data/life_os.db":
+    uv run python -m app.legacy_import {{path}}
+
 # Fix lint and formatting in both halves
 fmt: (backend "uv run ruff check --fix .") (backend "uv run ruff format .") (frontend "pnpm format")
 
@@ -74,7 +83,7 @@ typecheck: (backend "uv run pyright") (frontend "pnpm typecheck")
 # Run the backend and frontend unit tests
 test: (backend "uv run pytest") (frontend "pnpm test")
 
-# Run the browser tests (own API on 8100 and Vite on 5180, on a throwaway database)
+# Run the browser tests (own API on 8100 and Vite on 5180, on the throwaway evern_e2e database)
 [working-directory: 'frontend']
 e2e:
     pnpm e2e

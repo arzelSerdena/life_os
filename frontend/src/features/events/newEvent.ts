@@ -12,15 +12,15 @@ export type EventSpot = {
   day?: string;
   startTime?: string;
   endTime?: string;
-  lifeAreaId?: number | null;
-  projectId?: number | null;
+  lifeAreaId?: string | null;
+  projectId?: string | null;
 };
 
 export type NewEventValues = {
   title: string;
   /** An event always has an owner; null until one is picked. */
-  lifeAreaId: number | null;
-  projectId: number | null;
+  lifeAreaId: string | null;
+  projectId: string | null;
   allDay: boolean;
   startDate: string;
   /** "HH:MM", 24-hour. Kept while All day is on, so turning it off brings them back. */

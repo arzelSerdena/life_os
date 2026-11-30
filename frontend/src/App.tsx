@@ -88,7 +88,7 @@ function ProjectRedirect({ board = false }: { board?: boolean }) {
   const { projectId } = useParams();
   const { search } = useLocation();
   const query = board && !search ? "?view=board" : search;
-  return <Navigate to={`${projectPath(Number(projectId))}${query}`} replace />;
+  return <Navigate to={`${projectPath(projectId ?? "")}${query}`} replace />;
 }
 
 export function App() {

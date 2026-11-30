@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+from uuid import UUID
 
 from sqlalchemy import (
     CheckConstraint,
@@ -14,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 from app.models.ownership import PRIORITY_CHECK, optional_owner_checks, project_owner_keys
 
 STATUS_CHECKS = (
@@ -59,13 +60,12 @@ class Task(BaseMixin, Base):
         Index("idx_tasks_scheduled_date", "scheduled_date"),
         Index("idx_tasks_due_date", "due_date"),
         Index("uq_tasks_occurrence", "template_id", "occurrence_date", unique=True),
-        AUTOINCREMENT,
     )
 
-    life_area_id: Mapped[int | None] = mapped_column(ForeignKey("life_areas.id"))
-    project_id: Mapped[int | None]
-    section_id: Mapped[int | None]
-    template_id: Mapped[int | None] = mapped_column(ForeignKey("task_templates.id"))
+    life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
+    project_id: Mapped[UUID | None]
+    section_id: Mapped[UUID | None]
+    template_id: Mapped[UUID | None] = mapped_column(ForeignKey("task_templates.id"))
     occurrence_date: Mapped[date | None] = mapped_column(Date)
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -107,10 +107,9 @@ class Subtask(BaseMixin, Base):
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
         *STATUS_CHECKS,
         Index("idx_subtasks_task", "task_id"),
-        AUTOINCREMENT,
     )
 
-    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    task_id: Mapped[UUID] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, default="todo", server_default="todo")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)

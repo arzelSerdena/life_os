@@ -48,11 +48,11 @@ test("filters are on when a priority or area is hidden or Show differs from the 
 test("hidden priorities and areas filter tasks; No area hides tasks with no area", () => {
   const filters = resolveFilters("all", "priority", {
     hiddenPriorities: ["low"],
-    hiddenAreas: ["none", 2],
+    hiddenAreas: ["none", "2"],
   });
-  expect(taskShown(filters, task({ life_area_id: 1, priority: "high" }))).toBe(true);
-  expect(taskShown(filters, task({ life_area_id: 1, priority: "low" }))).toBe(false);
-  expect(taskShown(filters, task({ life_area_id: 2 }))).toBe(false);
+  expect(taskShown(filters, task({ life_area_id: "1", priority: "high" }))).toBe(true);
+  expect(taskShown(filters, task({ life_area_id: "1", priority: "low" }))).toBe(false);
+  expect(taskShown(filters, task({ life_area_id: "2" }))).toBe(false);
   expect(taskShown(filters, task({ life_area_id: null }))).toBe(false);
 });
 
@@ -81,14 +81,14 @@ test("Show completed lists done tasks after the open ones", () => {
 });
 
 const AREAS = [
-  { id: 1, title: "Career", color: "blue" },
-  { id: 2, title: "Health", color: "rose" },
+  { id: "1", title: "Career", color: "blue" },
+  { id: "2", title: "Health", color: "rose" },
 ] as LifeAreaRead[];
 
 test("the Area group can be subgrouped by priority, and counts are open tasks only", () => {
-  const high = task({ title: "high", life_area_id: 1, priority: "high" });
-  const none = task({ title: "none", life_area_id: 1 });
-  const done = task({ title: "done", life_area_id: 1, status: "done" });
+  const high = task({ title: "high", life_area_id: "1", priority: "high" });
+  const none = task({ title: "none", life_area_id: "1" });
+  const done = task({ title: "done", life_area_id: "1", status: "done" });
   const columns = buildColumns(
     "all",
     "area",
@@ -105,7 +105,7 @@ test("None as the subgroup gives one unnamed subgroup per column", () => {
   const columns = buildColumns(
     "all",
     "priority",
-    [task({ life_area_id: 1 }), task({ life_area_id: 2 })],
+    [task({ life_area_id: "1" }), task({ life_area_id: "2" })],
     { today: TODAY, lifeAreas: AREAS, projects: [] },
     "none",
   );
@@ -117,11 +117,11 @@ test("None as the subgroup gives one unnamed subgroup per column", () => {
 
 function step(overrides: Partial<RoutineStepDay>): RoutineStepDay {
   return {
-    step_id: 1,
-    routine_id: 1,
+    step_id: "1",
+    routine_id: "1",
     routine_title: "Morning",
     title: "Water",
-    life_area_id: 1,
+    life_area_id: "1",
     project_id: null,
     day: TODAY,
     status: "todo",
@@ -136,16 +136,16 @@ test("Next 7 days: Show and Life areas filter routine steps, done and cancelled 
       tasks: [],
       events: [],
       routine_steps: [
-        step({ step_id: 1 }),
-        step({ step_id: 2, title: "Stretch", life_area_id: 2 }),
+        step({ step_id: "1" }),
+        step({ step_id: "2", title: "Stretch", life_area_id: "2" }),
       ],
     },
   ];
   const tasks = [
-    task({ title: "open", life_area_id: 1, scheduled_date: TODAY }),
-    task({ title: "done", life_area_id: 1, scheduled_date: TODAY, status: "done" }),
-    task({ title: "cancelled", life_area_id: 1, scheduled_date: TODAY, status: "cancelled" }),
-    task({ title: "health", life_area_id: 2, scheduled_date: TODAY }),
+    task({ title: "open", life_area_id: "1", scheduled_date: TODAY }),
+    task({ title: "done", life_area_id: "1", scheduled_date: TODAY, status: "done" }),
+    task({ title: "cancelled", life_area_id: "1", scheduled_date: TODAY, status: "cancelled" }),
+    task({ title: "health", life_area_id: "2", scheduled_date: TODAY }),
   ];
 
   const [, today] = buildDayColumns(tasks, days, [], TODAY);
@@ -154,7 +154,7 @@ test("Next 7 days: Show and Life areas filter routine steps, done and cancelled 
   expect(today.routines[0].steps).toHaveLength(2);
 
   const filters = resolveFilters("next7", "days", {
-    hiddenAreas: [2],
+    hiddenAreas: ["2"],
     show: { completed: false, cancelled: true },
   });
   const [, filtered] = buildDayColumns(tasks, days, [], TODAY, filters);

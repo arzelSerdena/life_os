@@ -14,7 +14,7 @@ const EDITABLE: DayState[] = ["done", "skipped", "missed", "todo", "upcoming"];
 
 export type SquareTarget = {
   anchor: HTMLElement;
-  stepId: number;
+  stepId: string;
   title: string;
   day: string;
   state: DayState;

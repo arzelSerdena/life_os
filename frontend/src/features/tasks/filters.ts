@@ -1,4 +1,5 @@
 import type { TaskRead } from "../../client/types.gen";
+import { compareIds } from "../../ids";
 import { type BoardGroup, type Priority, placementDate } from "./board";
 
 /**
@@ -28,9 +29,9 @@ export type ShowKey =
   | "cancelled"
   | "emptyColumns";
 /** A life area's id, or "none" for tasks with no area. */
-export type AreaKey = number | "none";
+export type AreaKey = string | "none";
 /** A section's id, or "none" for a project's tasks with no section. */
-export type SectionKey = number | "none";
+export type SectionKey = string | "none";
 /** Which columns a subgroup choice belongs to: a group, Next 7 days' day columns, or a
  * project board's sections. */
 export type Layout = BoardGroup | "days" | "section";
@@ -196,7 +197,7 @@ export function filtersOn(view: FilterView, filters: Filters): boolean {
 }
 
 /** Whether something in a life area (null = no area) passes the Life areas filter. */
-export function areaShown(filters: Filters, lifeAreaId: number | null): boolean {
+export function areaShown(filters: Filters, lifeAreaId: string | null): boolean {
   return !filters.hiddenAreas.includes(lifeAreaId ?? "none");
 }
 
@@ -228,7 +229,7 @@ export function sortTasks(tasks: readonly TaskRead[], sort: SortKey): TaskRead[]
     due: (a, b) =>
       (a.due_date ?? LAST_DAY).localeCompare(b.due_date ?? LAST_DAY) ||
       (a.due_time ?? "99").localeCompare(b.due_time ?? "99"),
-    created: (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id,
+    created: (a, b) => a.created_at.localeCompare(b.created_at) || compareIds(a.id, b.id),
   };
   return [...tasks].sort((a, b) => compare[sort](a, b) || manual(a, b));
 }

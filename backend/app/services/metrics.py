@@ -3,6 +3,7 @@
 import re
 from collections.abc import Sequence
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -33,8 +34,8 @@ CURRENCY_CODE = re.compile(r"[A-Z]{3}")
 def list_metrics(
     session: Session,
     *,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
     include_archived: bool = False,
 ) -> Sequence[Metric]:
     query = select(Metric).options(selectinload(Metric.entries), selectinload(Metric.targets))
@@ -47,7 +48,7 @@ def list_metrics(
     return session.scalars(query.order_by(Metric.sort_order, Metric.id)).all()
 
 
-def get_metric(session: Session, metric_id: int) -> Metric:
+def get_metric(session: Session, metric_id: UUID) -> Metric:
     metric = session.get(Metric, metric_id)
     if metric is None:
         raise NotFoundError(f"Metric {metric_id} not found")
@@ -80,7 +81,7 @@ def create_metric(session: Session, data: MetricCreate) -> Metric:
             )
         given = data.model_dump(include={"format", "unit"}, exclude_unset=True)
         display_format, unit = _step_display(data.aggregation, given)
-        routine_step_id: int | None = step.id
+        routine_step_id: UUID | None = step.id
     else:
         if data.routine_step_id is not None:
             raise UnprocessableError("Only a routine-step metric has a routine step.")
@@ -107,7 +108,7 @@ def create_metric(session: Session, data: MetricCreate) -> Metric:
     return _save(session, metric)
 
 
-def update_metric(session: Session, metric_id: int, data: MetricUpdate) -> Metric:
+def update_metric(session: Session, metric_id: UUID, data: MetricUpdate) -> Metric:
     """Changing aggregation or direction changes how every target is judged, past ones too.
 
     Changing format without a unit resets the unit to the format's default. Stored values
@@ -135,7 +136,7 @@ def update_metric(session: Session, metric_id: int, data: MetricUpdate) -> Metri
     return _save(session, metric)
 
 
-def move_metric(session: Session, metric_id: int, data: MetricMove) -> tuple[Metric, str | None]:
+def move_metric(session: Session, metric_id: UUID, data: MetricMove) -> tuple[Metric, str | None]:
     metric = get_metric(session, metric_id)
     owner = resolve_owner(
         session,
@@ -157,7 +158,7 @@ def move_metric(session: Session, metric_id: int, data: MetricMove) -> tuple[Met
     return _save(session, metric), history.batch_id
 
 
-def archive_metric(session: Session, metric_id: int) -> tuple[Metric, str | None]:
+def archive_metric(session: Session, metric_id: UUID) -> tuple[Metric, str | None]:
     """Hide the metric. Its entries and targets are kept."""
     metric = get_metric(session, metric_id)
     history = ChangeRecorder(session)
@@ -166,7 +167,7 @@ def archive_metric(session: Session, metric_id: int) -> tuple[Metric, str | None
     return _save(session, metric), history.batch_id
 
 
-def unarchive_metric(session: Session, metric_id: int) -> tuple[Metric, str | None]:
+def unarchive_metric(session: Session, metric_id: UUID) -> tuple[Metric, str | None]:
     metric = get_metric(session, metric_id)
     history = ChangeRecorder(session)
     if metric.archived_at is not None:
@@ -175,7 +176,7 @@ def unarchive_metric(session: Session, metric_id: int) -> tuple[Metric, str | No
     return _save(session, metric), history.batch_id
 
 
-def delete_metric(session: Session, metric_id: int) -> None:
+def delete_metric(session: Session, metric_id: UUID) -> None:
     """Delete the metric with all its entries and targets. This can't be undone."""
     session.delete(get_metric(session, metric_id))
     session.commit()
@@ -185,7 +186,7 @@ def delete_metric(session: Session, metric_id: int) -> None:
 
 
 def list_entries(
-    session: Session, metric_id: int, first: date | None, last: date | None
+    session: Session, metric_id: UUID, first: date | None, last: date | None
 ) -> list[Entry]:
     """The metric's entries, typed in or, for a routine-step metric, derived."""
     metric = get_metric(session, metric_id)
@@ -197,7 +198,7 @@ def list_entries(
 
 
 def add_entry(
-    session: Session, metric_id: int, data: EntryCreate
+    session: Session, metric_id: UUID, data: EntryCreate
 ) -> tuple[MetricEntry, str | None]:
     """Logs a value. Recorded for undo, which removes the entry if it is unchanged since."""
     metric = _get_active(session, metric_id)
@@ -214,7 +215,7 @@ def add_entry(
     return _save_entry(session, entry), history.batch_id
 
 
-def update_entry(session: Session, entry_id: int, data: EntryUpdate) -> MetricEntry:
+def update_entry(session: Session, entry_id: UUID, data: EntryUpdate) -> MetricEntry:
     entry = _get_entry(session, entry_id)
     _get_active(session, entry.metric_id)
     changes = data.model_dump(exclude_unset=True)
@@ -225,7 +226,7 @@ def update_entry(session: Session, entry_id: int, data: EntryUpdate) -> MetricEn
     return _save_entry(session, entry)
 
 
-def delete_entry(session: Session, entry_id: int) -> None:
+def delete_entry(session: Session, entry_id: UUID) -> None:
     session.delete(_get_entry(session, entry_id))
     session.commit()
 
@@ -233,7 +234,7 @@ def delete_entry(session: Session, entry_id: int) -> None:
 # ---------- Targets ----------
 
 
-def add_target(session: Session, metric_id: int, data: TargetCreate) -> MetricTarget:
+def add_target(session: Session, metric_id: UUID, data: TargetCreate) -> MetricTarget:
     metric = _get_active(session, metric_id)
     target = MetricTarget(
         metric_id=metric.id,
@@ -250,7 +251,7 @@ def add_target(session: Session, metric_id: int, data: TargetCreate) -> MetricTa
     return target
 
 
-def replace_target(session: Session, target_id: int, data: TargetReplace) -> MetricTarget:
+def replace_target(session: Session, target_id: UUID, data: TargetReplace) -> MetricTarget:
     """End the target yesterday and start a changed copy today, keeping its history.
 
     A target that started today, or hasn't started yet, is simply changed instead.
@@ -289,7 +290,7 @@ def replace_target(session: Session, target_id: int, data: TargetReplace) -> Met
     return replacement
 
 
-def delete_target(session: Session, target_id: int) -> None:
+def delete_target(session: Session, target_id: UUID) -> None:
     session.delete(_get_target(session, target_id))
     session.commit()
 
@@ -328,7 +329,7 @@ def _step_display(aggregation: str, given: dict[str, str | None]) -> tuple[str, 
     return display_format, unit
 
 
-def _source_step(session: Session, step_id: int | None) -> RoutineStep:
+def _source_step(session: Session, step_id: UUID | None) -> RoutineStep:
     if step_id is None:
         raise UnprocessableError("A routine-step metric needs routine_step_id.")
     step = session.get(RoutineStep, step_id)
@@ -379,21 +380,21 @@ def _overlaps(a: MetricTarget, b: MetricTarget) -> bool:
     return a.start_date <= b_end and b.start_date <= a_end
 
 
-def _get_active(session: Session, metric_id: int) -> Metric:
+def _get_active(session: Session, metric_id: UUID) -> Metric:
     metric = get_metric(session, metric_id)
     if metric.archived_at is not None:
         raise ConflictError(f"Metric {metric_id} is archived. Restore it first.")
     return metric
 
 
-def _get_entry(session: Session, entry_id: int) -> MetricEntry:
+def _get_entry(session: Session, entry_id: UUID) -> MetricEntry:
     entry = session.get(MetricEntry, entry_id)
     if entry is None:
         raise NotFoundError(f"Entry {entry_id} not found")
     return entry
 
 
-def _get_target(session: Session, target_id: int) -> MetricTarget:
+def _get_target(session: Session, target_id: UUID) -> MetricTarget:
     target = session.get(MetricTarget, target_id)
     if target is None:
         raise NotFoundError(f"Target {target_id} not found")

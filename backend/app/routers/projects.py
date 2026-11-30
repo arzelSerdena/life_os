@@ -1,5 +1,6 @@
 import datetime as dt
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, status
 
@@ -68,7 +69,7 @@ def _read(session: SessionDep, project: Project) -> ProjectRead:
 
 @router.get("/projects")
 def list_projects(
-    session: SessionDep, life_area_id: int | None = None, include_archived: bool = False
+    session: SessionDep, life_area_id: UUID | None = None, include_archived: bool = False
 ) -> list[ProjectRead]:
     found = service.list_projects(
         session, life_area_id=life_area_id, include_archived=include_archived
@@ -150,18 +151,18 @@ def create_project(session: SessionDep, data: ProjectCreate) -> ProjectRead:
 
 
 @router.get("/projects/{project_id}", responses=NOT_FOUND)
-def get_project(session: SessionDep, project_id: int) -> ProjectRead:
+def get_project(session: SessionDep, project_id: UUID) -> ProjectRead:
     return _read(session, service.get_project(session, project_id))
 
 
 @router.patch("/projects/{project_id}", responses=NOT_FOUND)
-def update_project(session: SessionDep, project_id: int, data: ProjectUpdate) -> ProjectRead:
+def update_project(session: SessionDep, project_id: UUID, data: ProjectUpdate) -> ProjectRead:
     return _read(session, service.update_project(session, project_id, data))
 
 
 @router.post("/projects/{project_id}/reschedule", responses={**NOT_FOUND, **CONFLICT})
 def reschedule_project(
-    session: SessionDep, project_id: int, data: ProjectReschedule
+    session: SessionDep, project_id: UUID, data: ProjectReschedule
 ) -> ProjectChange:
     """New start and due dates (dragged or resized on the calendar), with an undo batch."""
     project, batch_id = service.reschedule_project(session, project_id, data)
@@ -169,7 +170,7 @@ def reschedule_project(
 
 
 @router.post("/projects/{project_id}/move", responses={**NOT_FOUND, **CONFLICT})
-def move_project(session: SessionDep, project_id: int, data: ProjectMove) -> ProjectChange:
+def move_project(session: SessionDep, project_id: UUID, data: ProjectMove) -> ProjectChange:
     """Move the project, and everything in it, to another life area. Undoable."""
     project, batch_id = service.move_project(session, project_id, data)
     return ProjectChange(project=_read(session, project), batch_id=batch_id)
@@ -180,7 +181,7 @@ def move_project(session: SessionDep, project_id: int, data: ProjectMove) -> Pro
     status_code=status.HTTP_204_NO_CONTENT,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def delete_project(session: SessionDep, project_id: int) -> None:
+def delete_project(session: SessionDep, project_id: UUID) -> None:
     """Delete an empty project and its sections. Refused while anything belongs to it."""
     service.delete_project(session, project_id)
 
@@ -190,13 +191,13 @@ def delete_project(session: SessionDep, project_id: int) -> None:
     status_code=status.HTTP_201_CREATED,
     responses={**NOT_FOUND, **CONFLICT},
 )
-def create_section(session: SessionDep, project_id: int, data: SectionCreate) -> SectionRead:
+def create_section(session: SessionDep, project_id: UUID, data: SectionCreate) -> SectionRead:
     return SectionRead.model_validate(service.create_section(session, project_id, data))
 
 
 @router.post("/projects/{project_id}/sections/reorder", responses=NOT_FOUND)
 def reorder_sections(
-    session: SessionDep, project_id: int, data: SectionReorder
+    session: SessionDep, project_id: UUID, data: SectionReorder
 ) -> list[SectionRead]:
     return [
         SectionRead.model_validate(section)
@@ -205,14 +206,14 @@ def reorder_sections(
 
 
 @router.patch("/sections/{section_id}", responses=NOT_FOUND)
-def update_section(session: SessionDep, section_id: int, data: SectionUpdate) -> SectionRead:
+def update_section(session: SessionDep, section_id: UUID, data: SectionUpdate) -> SectionRead:
     return SectionRead.model_validate(service.update_section(session, section_id, data))
 
 
 @router.delete(
     "/sections/{section_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
 )
-def delete_section(session: SessionDep, section_id: int) -> None:
+def delete_section(session: SessionDep, section_id: UUID) -> None:
     """Delete a section. Its tasks and templates stay in the project, unsectioned."""
     service.delete_section(session, section_id)
 
@@ -223,7 +224,7 @@ def delete_section(session: SessionDep, section_id: int) -> None:
 @router.get("/projects/{project_id}/page", responses=NOT_FOUND)
 def get_project_page(
     session: SessionDep,
-    project_id: int,
+    project_id: UUID,
     period: OverviewPeriod = "quarter",
     date: dt.date | None = None,
 ) -> ProjectPageRead:
@@ -257,7 +258,7 @@ def get_project_page(
 
 @router.get("/projects/{project_id}/preview", responses=NOT_FOUND)
 def preview_project_change(
-    session: SessionDep, project_id: int, action: Literal["complete", "cancel", "archive"]
+    session: SessionDep, project_id: UUID, action: Literal["complete", "cancel", "archive"]
 ) -> ConfirmPreview:
     """What completing, cancelling or archiving the project would do to its items."""
     plan = cascades.plan_project(session, project_id, action)
@@ -269,30 +270,30 @@ def _change(session: SessionDep, result: cascades.CascadeResult) -> ProjectChang
 
 
 @router.post("/projects/{project_id}/complete", responses={**NOT_FOUND, **CONFLICT})
-def complete_project(session: SessionDep, project_id: int) -> ProjectChange:
+def complete_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     """Done: cancels open tasks and upcoming events, ends repeating events from today, and
     archives templates, routine steps and metrics. One change, undoable."""
     return _change(session, cascades.finish_project(session, project_id, "done"))
 
 
 @router.post("/projects/{project_id}/cancel", responses={**NOT_FOUND, **CONFLICT})
-def cancel_project(session: SessionDep, project_id: int) -> ProjectChange:
+def cancel_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     """Cancelled, with the same effects on the project's items as completing it."""
     return _change(session, cascades.finish_project(session, project_id, "cancelled"))
 
 
 @router.post("/projects/{project_id}/reopen", responses={**NOT_FOUND, **CONFLICT})
-def reopen_project(session: SessionDep, project_id: int) -> ProjectChange:
+def reopen_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     return _change(session, cascades.reopen_project(session, project_id))
 
 
 @router.post("/projects/{project_id}/archive", responses=NOT_FOUND)
-def archive_project(session: SessionDep, project_id: int) -> ProjectChange:
+def archive_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     """Archive the project and everything in it."""
     return _change(session, cascades.archive_project(session, project_id))
 
 
 @router.post("/projects/{project_id}/unarchive", responses={**NOT_FOUND, **CONFLICT})
-def unarchive_project(session: SessionDep, project_id: int) -> ProjectChange:
+def unarchive_project(session: SessionDep, project_id: UUID) -> ProjectChange:
     """Restore the project and the items its last archive took with it."""
     return _change(session, cascades.restore_project(session, project_id))

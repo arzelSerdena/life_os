@@ -7,6 +7,7 @@ when the template is edited later.
 """
 
 from datetime import date, datetime, time
+from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
@@ -22,7 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 
 TEMPLATE_ITEM_KINDS = (
     "block_step",
@@ -58,7 +59,6 @@ class DurationPreset(BaseMixin, Base):
     __table_args__ = (
         CheckConstraint("length(name) BETWEEN 1 AND 100", name="name_length"),
         CheckConstraint(f"minutes {MINUTES_RANGE}", name="minutes_range"),
-        AUTOINCREMENT,
     )
 
     name: Mapped[str] = mapped_column(Text)
@@ -79,12 +79,11 @@ class BlockStep(BaseMixin, Base):
             name="default_minutes_range",
         ),
         Index("idx_block_steps_preset", "duration_preset_id"),
-        AUTOINCREMENT,
     )
 
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
-    duration_preset_id: Mapped[int | None] = mapped_column(
+    duration_preset_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("duration_presets.id", ondelete="SET NULL")
     )
     default_minutes: Mapped[int | None]
@@ -98,10 +97,7 @@ class BlockTemplate(BaseMixin, Base):
     """A reusable block. Has no life area, no project and no metrics."""
 
     __tablename__ = "block_templates"
-    __table_args__ = (
-        CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
-        AUTOINCREMENT,
-    )
+    __table_args__ = (CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),)
 
     title: Mapped[str] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -171,23 +167,22 @@ class BlockTemplateItem(BaseMixin, Base):
         Index("idx_block_template_items_task_template", "task_template_id"),
         Index("idx_block_template_items_event", "event_id"),
         Index("idx_block_template_items_preset", "duration_preset_id"),
-        AUTOINCREMENT,
     )
 
-    block_template_id: Mapped[int] = mapped_column(
+    block_template_id: Mapped[UUID] = mapped_column(
         ForeignKey("block_templates.id", ondelete="CASCADE")
     )
     kind: Mapped[str] = mapped_column(Text)
     # No ON DELETE: the service refuses to delete a step or child template still in use.
-    block_step_id: Mapped[int | None] = mapped_column(ForeignKey("block_steps.id"))
-    child_block_template_id: Mapped[int | None] = mapped_column(ForeignKey("block_templates.id"))
+    block_step_id: Mapped[UUID | None] = mapped_column(ForeignKey("block_steps.id"))
+    child_block_template_id: Mapped[UUID | None] = mapped_column(ForeignKey("block_templates.id"))
     # Deleting the recurring task or event removes its binding from the template.
-    task_template_id: Mapped[int | None] = mapped_column(
+    task_template_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("task_templates.id", ondelete="CASCADE")
     )
-    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    event_id: Mapped[UUID | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     slot_label: Mapped[str | None] = mapped_column(Text)
-    duration_preset_id: Mapped[int | None] = mapped_column(
+    duration_preset_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("duration_presets.id", ondelete="SET NULL")
     )
     duration_minutes: Mapped[int | None]
@@ -212,12 +207,11 @@ class BlockSchedule(BaseMixin, Base):
     __table_args__ = (
         CheckConstraint("ends_on IS NULL OR ends_on >= starts_on", name="ends_after_start"),
         CheckConstraint("ends_on IS NULL OR rrule IS NOT NULL", name="ends_on_needs_rrule"),
-        CheckConstraint("alarm_enabled = 0 OR start_time IS NOT NULL", name="alarm_needs_time"),
+        CheckConstraint("NOT alarm_enabled OR start_time IS NOT NULL", name="alarm_needs_time"),
         Index("idx_block_schedules_template", "block_template_id"),
-        AUTOINCREMENT,
     )
 
-    block_template_id: Mapped[int] = mapped_column(
+    block_template_id: Mapped[UUID] = mapped_column(
         ForeignKey("block_templates.id", ondelete="CASCADE")
     )
     starts_on: Mapped[date] = mapped_column(Date)
@@ -252,11 +246,11 @@ class BlockPause(BaseMixin, Base):
             "block_schedule_id",
             unique=True,
             sqlite_where=text("ends_on IS NULL"),
+            postgresql_where=text("ends_on IS NULL"),
         ),
-        AUTOINCREMENT,
     )
 
-    block_schedule_id: Mapped[int] = mapped_column(
+    block_schedule_id: Mapped[UUID] = mapped_column(
         ForeignKey("block_schedules.id", ondelete="CASCADE")
     )
     starts_on: Mapped[date] = mapped_column(Date)
@@ -283,10 +277,9 @@ class BlockInstance(BaseMixin, Base):
             "occurrence_date",
             unique=True,
         ),
-        AUTOINCREMENT,
     )
 
-    block_schedule_id: Mapped[int] = mapped_column(
+    block_schedule_id: Mapped[UUID] = mapped_column(
         ForeignKey("block_schedules.id", ondelete="CASCADE")
     )
     occurrence_date: Mapped[date] = mapped_column(Date)
@@ -337,6 +330,7 @@ class BlockInstanceItem(BaseMixin, Base):
             "task_id",
             unique=True,
             sqlite_where=text("task_id IS NOT NULL"),
+            postgresql_where=text("task_id IS NOT NULL"),
         ),
         Index(
             "uq_block_instance_items_event_occurrence",
@@ -344,14 +338,14 @@ class BlockInstanceItem(BaseMixin, Base):
             "event_occurrence_date",
             unique=True,
             sqlite_where=text("event_id IS NOT NULL"),
+            postgresql_where=text("event_id IS NOT NULL"),
         ),
-        AUTOINCREMENT,
     )
 
-    block_instance_id: Mapped[int] = mapped_column(
+    block_instance_id: Mapped[UUID] = mapped_column(
         ForeignKey("block_instances.id", ondelete="CASCADE")
     )
-    template_item_id: Mapped[int | None] = mapped_column(
+    template_item_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("block_template_items.id", ondelete="SET NULL")
     )
     # The child block's title when the item came from one, for its group header.
@@ -360,8 +354,8 @@ class BlockInstanceItem(BaseMixin, Base):
     title: Mapped[str] = mapped_column(Text)
     duration_minutes: Mapped[int | None]
     duration_label: Mapped[str | None] = mapped_column(Text)
-    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
-    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"))
+    task_id: Mapped[UUID | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+    event_id: Mapped[UUID | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"))
     event_occurrence_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(Text, default="todo", server_default="todo")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)

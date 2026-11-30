@@ -12,7 +12,7 @@ From the repo root, `just` lists the commands (`justfile`; recipes run in PowerS
 
 - Run the app with one command: `just app` (builds the frontend, applies migrations, serves everything on http://127.0.0.1:8000; `just app 8200` for another port). `just serve` skips the build and migrations.
 - Develop: `just dev` runs the API with reload on 8000 and Vite on 5173 together (or `just dev-api` and `just dev-web`).
-- Before a PR: `just check` (fix lint and formatting, type-check, unit tests, browser tests); also `just fmt`, `just typecheck`, `just test`, `just e2e`, `just build`, `just migrate`, `just install`, and `just api` to regenerate the client.
+- Before a PR: `just check` (fix lint and formatting, type-check, unit tests, browser tests); also `just fmt`, `just typecheck`, `just test`, `just e2e`, `just build`, `just migrate`, `just install`, `just db-up` (Postgres in Docker), and `just api` to regenerate the client.
 
 The tools behind them, run these from `backend/`:
 
@@ -32,7 +32,7 @@ Run these from `frontend/`:
 - Install dependencies: `pnpm install`
 - Run the dev server (the API must also be running): `pnpm dev`
 - Run all tests: `pnpm test`
-- Run the browser tests (Playwright; first run `pnpm exec playwright install chromium`): `pnpm e2e`. They start their own API on 8100, on a fresh temporary database, and Vite on 5180, so they never touch the dev servers or real data. Specs live in `frontend/e2e/`.
+- Run the browser tests (Playwright; first run `pnpm exec playwright install chromium`): `pnpm e2e`. They start their own API on 8100, on a fresh `evern_e2e` database, and Vite on 5180, so they never touch the dev servers or real data. Specs live in `frontend/e2e/`.
 - Run a single test: `pnpm test src/App.test.tsx -t "shows that the API is connected"`
 - Lint and format: `pnpm format`
 - Type-check: `pnpm typecheck`
@@ -55,7 +55,7 @@ Add new commands to the `justfile` too. TypeScript stays on 6.x until Hey API su
 
 ## Stack constraints that are easy to get wrong
 
-- Backend: Python 3.14+ with uv, FastAPI, Pydantic v2, SQLAlchemy 2.0 (Pydantic schemas are kept separate from models), Alembic, SQLite, python-dateutil for RRULE. Quality: Ruff, Pyright, pre-commit.
+- Backend: Python 3.14+ with uv, FastAPI, Pydantic v2, SQLAlchemy 2.0 (Pydantic schemas are kept separate from models), Alembic, PostgreSQL (psycopg 3; locally `evern_dev` and `evern_test`, see `backend/.env.example` or `just db-up`), python-dateutil for RRULE. Quality: Ruff, Pyright, pre-commit.
 - Frontend: React + TypeScript + Vite with pnpm, Tailwind v4, TanStack Query, React Router, Zustand, React Hook Form + Zod, dnd-kit. Quality: Biome.
 - **HeroUI is v3**: use only the v3 docs, and there is no `HeroUIProvider`.
 - Style with the design tokens, not raw colors: `bg-(--card-border)`, `type-meta`, `bg-brand-700`. A life area's `color` is a palette key (`blue`, `teal`, `rose`, `plum`, `ochre`, `terracotta`); put `data-area={areaDataAttribute(color)}` on an element and use the `--area-*` roles inside it.
@@ -82,11 +82,13 @@ Build in vertical slices following the phases in `docs/project_details.md`: back
 
 The full rules are in `docs/DOMAIN.md`; these are the ones easiest to get wrong.
 
-### SQLite setup
+### Database setup (PostgreSQL)
 
-- `PRAGMA foreign_keys=ON` must run on **every application connection**; use `create_db_engine` in `app/db.py`. Migrations are the one exception: they run with it off, because batch mode's `DROP TABLE` would otherwise cascade-delete child rows, and `migrations/env.py` runs `PRAGMA foreign_key_check` afterwards.
-- Alembic needs `render_as_batch=True`, because SQLite can only alter tables and constraints in batch mode.
-- Every model puts `AUTOINCREMENT` (from `app/models/base.py`) in its `__table_args__`, so ids are never reused; a test checks every table.
+- Use `create_db_engine` in `app/db.py`: it accepts only PostgreSQL and runs every connection in UTC, so `func.now()` matches the naive UTC `_at` columns.
+- Ids are native `UUID`s made in Python as UUIDv7 (`new_id` in `app/models/base.py`), so they sort by creation time; the frontend sees them as strings (`src/ids.ts`). Only `settings` keeps an integer key (its single row, `id = 1`).
+- Partial indexes need `postgresql_where=` (keep `sqlite_where=` beside it only where it already is). Booleans are real booleans in CHECKs (`NOT alarm_enabled`, never `= 0`).
+- Migrations start from `0001_initial_postgres_uuidv7.py`; `direct_database_url`, when set, is what Alembic uses.
+- Tests run on `test_database_url` (`evern_test`), each inside a rolled-back transaction; Playwright uses a fresh `evern_e2e`. `backend/data/life_os.db` is the old SQLite data, kept as a backup; `app/legacy_import.py` copied it into `evern_dev`.
 - The base mixin sets `updated_at` with `onupdate=func.now()`; the DB default only covers inserts.
 - Deliberate exceptions to the timestamp convention: `routine_logs` has only `created_at`, and `status_changes` has only `changed_at`.
 - The models must carry over the CHECKs, composite FKs, unique and partial unique indexes from `schema.sql`, not just the columns. Alembic's autogenerate misses some of these, so check each migration.
@@ -94,9 +96,9 @@ The full rules are in `docs/DOMAIN.md`; these are the ones easiest to get wrong.
 ### Ownership
 
 - Tasks, task templates, events, metrics and routine steps belong to **a project or a life area, never both**. Only tasks and task templates may have neither (the **Inbox**).
-- A project-owned item stores its project's `life_area_id`. The composite FK `(project_id, life_area_id)` → `projects(id, life_area_id)` with `ON UPDATE CASCADE` enforces it, and moving a project moves its items. Tasks and task templates also need the CHECK that a project link comes with a life area, because SQLite skips a composite FK while any column is NULL.
+- A project-owned item stores its project's `life_area_id`. The composite FK `(project_id, life_area_id)` → `projects(id, life_area_id)` with `ON UPDATE CASCADE` enforces it, and moving a project moves its items. Tasks and task templates also need the CHECK that a project link comes with a life area, because a composite FK isn't checked while any of its columns is NULL.
 - **Unlink** means clearing `project_id` so the item falls back to its life area.
-- Sections belong to one project (composite FK `(section_id, project_id)`) and never move. Before deleting a section, the **service moves its tasks to unsectioned**; SQLite's `SET NULL` would also clear `project_id`.
+- Sections belong to one project (composite FK `(section_id, project_id)`) and never move. Before deleting a section, the **service moves its tasks to unsectioned**; the composite FK's `SET NULL` would also clear `project_id`.
 - Nothing can be created in, moved into or restored into an archived life area or an inactive project: return 409.
 - There are no priorities, goals, project groups or milestones. A task's `priority` (high/medium/low/none) is a column, not an entity.
 

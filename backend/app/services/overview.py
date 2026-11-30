@@ -7,6 +7,7 @@ outcomes; a project's metrics belong to the project's page.
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -84,7 +85,7 @@ def _add_months(day: date, months: int) -> date:
 
 @dataclass(frozen=True)
 class EffortArea:
-    life_area_id: int
+    life_area_id: UUID
     done: int
     previous_done: int
 
@@ -113,7 +114,7 @@ class Outcome:
 
 @dataclass(frozen=True)
 class ProjectsArea:
-    life_area_id: int
+    life_area_id: UUID
     active_projects: int
     done: int
     total: int
@@ -133,7 +134,7 @@ class RoutineWeek:
 
 @dataclass(frozen=True)
 class RoutinesArea:
-    life_area_id: int
+    life_area_id: UUID
     steps: int
     routines: int
     due: int
@@ -144,11 +145,11 @@ class RoutinesArea:
 @dataclass(frozen=True)
 class Win:
     kind: str  # project_finished, target_periods_met or target_reached
-    life_area_id: int
+    life_area_id: UUID
     title: str
     day: date
-    project_id: int | None = None
-    metric_id: int | None = None
+    project_id: UUID | None = None
+    metric_id: UUID | None = None
     target_value: float | None = None
     format: str | None = None
     unit: str | None = None
@@ -194,7 +195,7 @@ def get_overview(session: Session, period: str, day: date) -> Overview:
 
 
 def _effort(
-    session: Session, area_ids: list[int], view: DateRange, previous: DateRange
+    session: Session, area_ids: list[UUID], view: DateRange, previous: DateRange
 ) -> list[EffortArea]:
     """Done tasks per area by the local date they were completed. Archived tasks and
     Inbox tasks don't count."""
@@ -226,7 +227,7 @@ def _effort(
 # ---------- Outcomes ----------
 
 
-def area_metrics(session: Session, area_ids: list[int]) -> Sequence[Metric]:
+def area_metrics(session: Session, area_ids: list[UUID]) -> Sequence[Metric]:
     return session.scalars(
         select(Metric)
         .options(selectinload(Metric.entries), selectinload(Metric.targets))
@@ -416,7 +417,7 @@ def _untargeted_outcome(metric: Metric, period: str, view: DateRange, today: dat
 # ---------- Projects ----------
 
 
-def _projects(session: Session, area_ids: list[int], today: date) -> list[ProjectsArea]:
+def _projects(session: Session, area_ids: list[UUID], today: date) -> list[ProjectsArea]:
     """Task progress of each area's active projects, against how much of their time has
     passed. A project's time runs from its creation to its due date; projects with no due
     date count toward progress but not pace."""
@@ -470,7 +471,7 @@ def pace_status(done: int, total: int, pace: float | None) -> str | None:
 
 
 def _routines(
-    session: Session, area_ids: list[int], view: DateRange, today: date
+    session: Session, area_ids: list[UUID], view: DateRange, today: date
 ) -> list[RoutinesArea]:
     """Each week's share of due steps done, per area. Skipped days aren't due; days after
     today aren't counted yet."""
@@ -490,7 +491,7 @@ def _routines(
         due_by_week = [0] * len(weeks)
         done_by_week = [0] * len(weeks)
         steps = 0
-        routine_ids: set[int] = set()
+        routine_ids: set[UUID] = set()
         for routine in routines:
             for step in routine.steps:
                 if step.archived_at is not None or step.life_area_id != area_id:
@@ -545,7 +546,7 @@ def _weeks(view: DateRange) -> list[DateRange]:
 
 def _wins(
     session: Session,
-    area_ids: list[int],
+    area_ids: list[UUID],
     metrics: Sequence[Metric],
     view: DateRange,
     today: date,

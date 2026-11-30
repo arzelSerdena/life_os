@@ -1,2 +1,2 @@
 /** Where a project's page lives: one canonical address for every project. */
-export const projectPath = (id: number) => `/projects/${id}`;
+export const projectPath = (id: string) => `/projects/${id}`;

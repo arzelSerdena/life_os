@@ -6,6 +6,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SkeletonRows } from "../../components/Skeleton";
+import { compareIds } from "../../ids";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { onListKey } from "../tasks/TaskList";
 import { TaskRow } from "../tasks/TaskRow";
@@ -16,7 +17,7 @@ type Group = { key: string; title: string; tasks: TaskRead[] };
 export function listGroups(project: ProjectRead, tasks: TaskRead[]): Group[] {
   const open = tasks
     .filter((task) => task.status === "todo")
-    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+    .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   const groups: Group[] = [
     {
       key: "none",

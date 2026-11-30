@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +22,7 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
@@ -33,7 +34,7 @@ def _routine(client: TestClient, starts_on: str = "2026-11-09", **fields: Any) -
 
 
 def _step(
-    client: TestClient, routine: dict[str, Any], area: int, title: str, starts_on: str
+    client: TestClient, routine: dict[str, Any], area: UUID, title: str, starts_on: str
 ) -> dict[str, Any]:
     body = {"title": title, "life_area_id": area, "starts_on": starts_on}
     response = client.post(f"/api/routines/{routine['id']}/steps", json=body)
@@ -53,7 +54,7 @@ def _page(client: TestClient, routine: dict[str, Any], **params: Any) -> dict[st
     return response.json()
 
 
-def _two_steps(client: TestClient, area: int) -> tuple[dict[str, Any], dict[str, Any], dict]:
+def _two_steps(client: TestClient, area: UUID) -> tuple[dict[str, Any], dict[str, Any], dict]:
     routine = _routine(client)
     read = _step(client, routine, area, "Read", "2026-11-09")
     stretch = _step(client, routine, area, "Stretch", "2026-11-09")
@@ -66,7 +67,7 @@ def stamped_today() -> str:
     return clock.local_date(utc_now()).isoformat()
 
 
-def test_totals_and_runs_over_a_week(client: TestClient, area: int) -> None:
+def test_totals_and_runs_over_a_week(client: TestClient, area: UUID) -> None:
     routine, read, stretch = _two_steps(client, area)
     for day in range(9, 16):  # last week: every day full
         _check(client, read, f"2026-11-{day:02}")
@@ -104,7 +105,7 @@ def test_totals_and_runs_over_a_week(client: TestClient, area: int) -> None:
 
 
 def test_skipped_steps_are_left_out_and_today_counts_once_full(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     routine, read, stretch = _two_steps(client, area)
     _check(client, read, "2026-11-16")
@@ -121,7 +122,7 @@ def test_skipped_steps_are_left_out_and_today_counts_once_full(
     assert body["current_run"] == {"length": 2, "start": "2026-11-16", "end": "2026-11-18"}
 
 
-def test_step_rows_hold_each_day_and_their_completion(client: TestClient, area: int) -> None:
+def test_step_rows_hold_each_day_and_their_completion(client: TestClient, area: UUID) -> None:
     routine, read, _ = _two_steps(client, area)
     late = _step(client, routine, area, "Floss", "2026-11-17")
     _check(client, read, "2026-11-16")
@@ -156,7 +157,7 @@ def test_step_rows_hold_each_day_and_their_completion(client: TestClient, area: 
 
 
 def test_paused_days_are_neutral_and_listed(
-    client: TestClient, area: int, session: Session
+    client: TestClient, area: UUID, session: Session
 ) -> None:
     routine, read, stretch = _two_steps(client, area)
     session.add(RoutinePause(routine_id=routine["id"], starts_on=date(2026, 11, 10), ends_on=None))
@@ -173,7 +174,7 @@ def test_paused_days_are_neutral_and_listed(
     assert {day["state"] for day in body["steps"][0]["days"][10:20]} == {"paused"}
 
 
-def test_no_previous_period_before_the_routine_started(client: TestClient, area: int) -> None:
+def test_no_previous_period_before_the_routine_started(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-11-16")
     _step(client, routine, area, "Read", "2026-11-16")
 
@@ -182,7 +183,7 @@ def test_no_previous_period_before_the_routine_started(client: TestClient, area:
     assert _page(client, routine, period="year")["previous"] is None
 
 
-def test_the_previous_period_counts_from_the_routines_start(client: TestClient, area: int) -> None:
+def test_the_previous_period_counts_from_the_routines_start(client: TestClient, area: UUID) -> None:
     routine = _routine(client, starts_on="2026-09-28")  # two days before Q3 ends
     step = _step(client, routine, area, "Read", "2026-09-28")
     _check(client, step, "2026-09-29")
@@ -193,7 +194,7 @@ def test_the_previous_period_counts_from_the_routines_start(client: TestClient, 
     assert (previous["done"], previous["missed"], previous["due_days"]) == (1, 2, 3)
 
 
-def test_month_and_year_points(client: TestClient, area: int) -> None:
+def test_month_and_year_points(client: TestClient, area: UUID) -> None:
     routine, *_ = _two_steps(client, area)
 
     month = _page(client, routine, period="month")
@@ -229,4 +230,4 @@ def test_an_archived_routine_names_its_archive_day(client: TestClient) -> None:
 
 
 def test_an_unknown_routine_is_not_found(client: TestClient) -> None:
-    assert client.get("/api/routines/999/page").status_code == 404
+    assert client.get("/api/routines/00000000-0000-7000-8000-000000000000/page").status_code == 404

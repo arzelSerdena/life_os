@@ -38,6 +38,7 @@ import { NewProjectModal } from "../features/projects/NewProjectModal";
 import { projectPath } from "../features/projects/paths";
 import { sidebarCounts } from "../features/tasks/board";
 import { next7Count } from "../features/tasks/next7";
+import { compareIds } from "../ids";
 import { useCommands } from "../stores/commandStore";
 import { useModules } from "../stores/modulesStore";
 import { useNewEvent } from "../stores/newEventStore";
@@ -99,23 +100,23 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
   const rawProjects = Array.isArray(projects.data) ? projects.data : [];
   const activeProjects = rawProjects
     .filter((p) => p.status === "active" && p.archived_at === null)
-    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+    .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   const isTop = (p: ProjectRead) =>
     p.parent_project_id === null ||
     !activeProjects.some((parent) => parent.id === p.parent_project_id);
-  const projectsOf = (areaId: number) =>
+  const projectsOf = (areaId: string) =>
     activeProjects.filter((p) => p.life_area_id === areaId && isTop(p));
-  const childrenOf = (parentId: number) =>
+  const childrenOf = (parentId: string) =>
     activeProjects.filter((p) => p.parent_project_id === parentId);
 
-  const openCountByProject = new Map<number, number>();
+  const openCountByProject = new Map<string, number>();
   for (const task of visibleTasks) {
     if (task.status === "todo" && task.project_id !== null) {
       openCountByProject.set(task.project_id, (openCountByProject.get(task.project_id) ?? 0) + 1);
     }
   }
 
-  const onReorderAreas = (order: number[]) => {
+  const onReorderAreas = (order: string[]) => {
     const byId = new Map(activeAreas.map((area) => [area.id, area]));
     const key = listLifeAreasQueryKey();
     queryClient.setQueryData<LifeAreaRead[]>(
@@ -129,7 +130,7 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
   };
 
   // Projects listed first take the first places; the rest keep their order after them.
-  const onReorderProjects = (order: number[]) => {
+  const onReorderProjects = (order: string[]) => {
     const rest = activeProjects.filter((p) => !order.includes(p.id)).map((p) => p.id);
     const all = [...order, ...rest];
     const rank = new Map(all.map((id, index) => [id, index]));
@@ -455,11 +456,11 @@ function AreaTreeRow({
   area: LifeAreaRead;
   handle: DragHandleProps;
   projects: ProjectRead[];
-  childrenOf: (parentId: number) => ProjectRead[];
+  childrenOf: (parentId: string) => ProjectRead[];
   collapsed: boolean;
   onToggle: () => void;
-  onReorderProjects: (order: number[]) => void;
-  openCountByProject: Map<number, number>;
+  onReorderProjects: (order: string[]) => void;
+  openCountByProject: Map<string, number>;
 }) {
   const collapsedProjects = useSidebarStore((state) => state.collapsedProjects);
   const toggleProjectCollapsed = useSidebarStore((state) => state.toggleProjectCollapsed);

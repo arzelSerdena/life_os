@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,13 +8,13 @@ from sqlalchemy.orm import Session
 
 from app.models import ProjectSection
 from app.models.base import utc_now
-from tests.factories import make_life_area
+from tests.factories import MISSING, make_life_area
 
 URL = "/api/projects"
 
 
 def _project(
-    client: TestClient, life_area_id: int, title: str = "Marathon", **fields: Any
+    client: TestClient, life_area_id: UUID, title: str = "Marathon", **fields: Any
 ) -> dict[str, Any]:
     response = client.post(URL, json={"life_area_id": life_area_id, "title": title, **fields})
     assert response.status_code == 201, response.text
@@ -67,13 +68,13 @@ def test_reordering_projects(client: TestClient, session: Session) -> None:
     # Duplicate IDs and unknown IDs are rejected.
     dup = client.post(f"{URL}/reorder", json={"project_ids": [first["id"], first["id"]]})
     assert dup.status_code == 422
-    assert client.post(f"{URL}/reorder", json={"project_ids": [999999]}).status_code == 404
+    assert client.post(f"{URL}/reorder", json={"project_ids": [MISSING]}).status_code == 404
 
 
 @pytest.mark.parametrize(
     ("make_body", "status_code"),
     [
-        (lambda ids: {"life_area_id": 999, "title": "X"}, 422),
+        (lambda ids: {"life_area_id": MISSING, "title": "X"}, 422),
         (lambda ids: {"life_area_id": ids["archived"], "title": "X"}, 409),
         (lambda ids: {"life_area_id": ids["area"], "title": ""}, 422),
         (lambda ids: {"title": "No area"}, 422),
@@ -147,7 +148,13 @@ def test_rescheduling_is_validated(client: TestClient, session: Session) -> None
     response = client.post(path, json={"due_date": "2026-11-15"})
     assert response.status_code == 422
     assert response.json()["detail"] == "The due date can't be before the start date."
-    assert client.post(f"{URL}/999/reschedule", json={"due_date": "2026-12-01"}).status_code == 404
+    assert (
+        client.post(
+            f"{URL}/{MISSING}/reschedule",
+            json={"due_date": "2026-12-01"},
+        ).status_code
+        == 404
+    )
 
     assert client.post(f"{URL}/{project['id']}/complete").status_code == 200
     assert client.post(path, json={"due_date": "2026-12-21"}).status_code == 409
@@ -159,7 +166,7 @@ def test_list_filters_by_life_area(client: TestClient, session: Session) -> None
     _project(client, health.id, "Marathon")
     _project(client, career.id, "Portfolio")
 
-    titles = [p["title"] for p in client.get(URL, params={"life_area_id": health.id}).json()]
+    titles = [p["title"] for p in client.get(URL, params={"life_area_id": str(health.id)}).json()]
 
     assert titles == ["Marathon"]
     assert len(client.get(URL).json()) == 2
@@ -236,7 +243,7 @@ def test_moving_is_validated(
 ) -> None:
     project = _project(client, make_life_area(session).id)
     archived = make_life_area(session, "Old", archived_at=utc_now())
-    life_area_id = 999 if target == "missing" else archived.id
+    life_area_id = MISSING if target == "missing" else archived.id
 
     response = client.post(f"{URL}/{project['id']}/move", json={"life_area_id": life_area_id})
 
@@ -319,7 +326,7 @@ def test_reordering_sections(client: TestClient, session: Session) -> None:
     assert (
         client.post(
             f"{URL}/{project['id']}/sections/reorder",
-            json={"section_ids": [999999]},
+            json={"section_ids": [MISSING]},
         ).status_code
         == 404
     )
@@ -359,13 +366,13 @@ def test_no_new_sections_in_a_finished_project(client: TestClient, session: Sess
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("GET", "/api/projects/999"),
-        ("PATCH", "/api/projects/999"),
-        ("POST", "/api/projects/999/move"),
-        ("DELETE", "/api/projects/999"),
-        ("POST", "/api/projects/999/sections"),
-        ("PATCH", "/api/sections/999"),
-        ("DELETE", "/api/sections/999"),
+        ("GET", "/api/projects/00000000-0000-7000-8000-000000000000"),
+        ("PATCH", "/api/projects/00000000-0000-7000-8000-000000000000"),
+        ("POST", "/api/projects/00000000-0000-7000-8000-000000000000/move"),
+        ("DELETE", "/api/projects/00000000-0000-7000-8000-000000000000"),
+        ("POST", "/api/projects/00000000-0000-7000-8000-000000000000/sections"),
+        ("PATCH", "/api/sections/00000000-0000-7000-8000-000000000000"),
+        ("DELETE", "/api/sections/00000000-0000-7000-8000-000000000000"),
     ],
 )
 def test_missing_items_return_404(

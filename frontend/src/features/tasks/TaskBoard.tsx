@@ -61,7 +61,7 @@ const TASKS_KEY = listTasksQueryKey({ query: { include_cancelled: true } });
 type Spot = { columnKey: string; subgroupKey: string | null };
 type DragState = { task: TaskRead; from: Spot; over: Spot | null };
 
-const taskKey = (id: number) => `task:${id}`;
+const taskKey = (id: string) => `task:${id}`;
 const spotId = ({ columnKey, subgroupKey }: Spot) =>
   subgroupKey ? `sub|${columnKey}|${subgroupKey}` : `col|${columnKey}`;
 
@@ -169,7 +169,7 @@ export function Board({
       );
       const ids = openTasks.map((t) => t.id);
       const oldIndex = ids.indexOf(task.id);
-      const newIndex = ids.indexOf(Number(overId.slice("task:".length)));
+      const newIndex = ids.indexOf(overId.slice("task:".length));
       if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
       const reordered = arrayMove(openTasks, oldIndex, newIndex);
       const reorderedIds = reordered.map((t) => t.id);
@@ -242,7 +242,7 @@ export function Board({
     }
   };
 
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     context.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const panelOpen = useDetailPanel((state) => state.target !== null);
 
@@ -322,7 +322,7 @@ function BoardColumn({
     data: { columnKey: column.key, subgroupKey: null },
   });
   const isArea = column.marker.kind === "area" && column.key.startsWith("area-");
-  const areaId = isArea ? Number(column.key.slice("area-".length)) : null;
+  const areaId = isArea ? column.key.slice("area-".length) : null;
   const columnOver = target?.columnKey === column.key && target.subgroupKey === null;
 
   return (
@@ -510,7 +510,7 @@ function Cards({
   spot: Spot;
   canDrag: boolean;
 }) {
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     context.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const renderCard = (task: TaskRead, containerProps?: ComponentPropsWithRef<"li">) => (
     <TaskCard

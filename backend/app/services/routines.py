@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -114,8 +115,8 @@ def steps_for_day(
     session: Session,
     day: date,
     *,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
 ) -> list[StepDay]:
     """Every active step due on `day`, in routine then step order."""
     found = steps_for_days(session, [day], life_area_id=life_area_id, project_id=project_id)
@@ -126,8 +127,8 @@ def steps_for_days(
     session: Session,
     days: list[date],
     *,
-    life_area_id: int | None = None,
-    project_id: int | None = None,
+    life_area_id: UUID | None = None,
+    project_id: UUID | None = None,
 ) -> dict[date, list[StepDay]]:
     """Every active step due on each of `days`, loading the routines once."""
     found: dict[date, list[StepDay]] = {day: [] for day in days}
@@ -269,7 +270,7 @@ def list_routines(session: Session, *, include_archived: bool = False) -> Sequen
     return session.scalars(query.order_by(Routine.sort_order, Routine.id)).all()
 
 
-def get_routine(session: Session, routine_id: int) -> Routine:
+def get_routine(session: Session, routine_id: UUID) -> Routine:
     routine = session.get(Routine, routine_id)
     if routine is None:
         raise NotFoundError(f"Routine {routine_id} not found")
@@ -328,7 +329,7 @@ def reorder_routines(session: Session, data: RoutineReorder) -> Sequence[Routine
     return list_routines(session)
 
 
-def update_routine(session: Session, routine_id: int, data: RoutineUpdate) -> Routine:
+def update_routine(session: Session, routine_id: UUID, data: RoutineUpdate) -> Routine:
     routine = get_routine(session, routine_id)
     changes = data.model_dump(exclude_unset=True)
     if "start_time" in changes and changes["start_time"] is None and "end_time" not in changes:
@@ -342,7 +343,7 @@ def update_routine(session: Session, routine_id: int, data: RoutineUpdate) -> Ro
     return _save(session, routine)
 
 
-def change_schedule(session: Session, routine_id: int, data: ScheduleChange) -> Routine:
+def change_schedule(session: Session, routine_id: UUID, data: ScheduleChange) -> Routine:
     """Change which days are due, keeping the past ("following") or not ("all")."""
     routine = get_routine(session, routine_id)
     first_start = routine.schedules[0].starts_on
@@ -356,7 +357,7 @@ def change_schedule(session: Session, routine_id: int, data: ScheduleChange) -> 
     return _save(session, routine)
 
 
-def pause_routine(session: Session, routine_id: int) -> Routine:
+def pause_routine(session: Session, routine_id: UUID) -> Routine:
     """Pause from today: no step is due until it resumes. Pausing twice changes nothing."""
     routine = _get_active_routine(session, routine_id)
     if not is_paused(routine):
@@ -364,7 +365,7 @@ def pause_routine(session: Session, routine_id: int) -> Routine:
     return _save(session, routine)
 
 
-def resume_routine(session: Session, routine_id: int) -> Routine:
+def resume_routine(session: Session, routine_id: UUID) -> Routine:
     """Resume from today, along with every step, including steps paused on their own."""
     routine = _get_active_routine(session, routine_id)
     today = clock.today()
@@ -374,7 +375,7 @@ def resume_routine(session: Session, routine_id: int) -> Routine:
     return _save(session, routine)
 
 
-def skip_day(session: Session, routine_id: int, day: date) -> tuple[list[StepDay], str | None]:
+def skip_day(session: Session, routine_id: UUID, day: date) -> tuple[list[StepDay], str | None]:
     """Skip the whole routine on one day: every due step not already checked is skipped.
 
     Recorded for undo, which removes the skips it added.
@@ -396,7 +397,7 @@ def skip_day(session: Session, routine_id: int, day: date) -> tuple[list[StepDay
     return steps, history.batch_id
 
 
-def archive_routine(session: Session, routine_id: int) -> tuple[Routine, str | None]:
+def archive_routine(session: Session, routine_id: UUID) -> tuple[Routine, str | None]:
     routine = get_routine(session, routine_id)
     history = ChangeRecorder(session)
     if routine.archived_at is None:
@@ -404,14 +405,14 @@ def archive_routine(session: Session, routine_id: int) -> tuple[Routine, str | N
     return _save(session, routine), history.batch_id
 
 
-def unarchive_routine(session: Session, routine_id: int) -> tuple[Routine, str | None]:
+def unarchive_routine(session: Session, routine_id: UUID) -> tuple[Routine, str | None]:
     routine = get_routine(session, routine_id)
     history = ChangeRecorder(session)
     history.set(routine, "archived_at", None)
     return _save(session, routine), history.batch_id
 
 
-def delete_routine(session: Session, routine_id: int) -> None:
+def delete_routine(session: Session, routine_id: UUID) -> None:
     """Delete the routine with its schedules, pauses, steps and logs. This can't be undone.
 
     Refused while one of its steps feeds a metric.
@@ -425,14 +426,14 @@ def delete_routine(session: Session, routine_id: int) -> None:
 # ---------- Steps ----------
 
 
-def get_step(session: Session, step_id: int) -> RoutineStep:
+def get_step(session: Session, step_id: UUID) -> RoutineStep:
     step = session.get(RoutineStep, step_id)
     if step is None:
         raise NotFoundError(f"Routine step {step_id} not found")
     return step
 
 
-def create_step(session: Session, routine_id: int, data: RoutineStepCreate) -> RoutineStep:
+def create_step(session: Session, routine_id: UUID, data: RoutineStepCreate) -> RoutineStep:
     routine = _get_active_routine(session, routine_id)
     owner = resolve_owner(
         session,
@@ -456,7 +457,7 @@ def create_step(session: Session, routine_id: int, data: RoutineStepCreate) -> R
     return step
 
 
-def update_step(session: Session, step_id: int, data: RoutineStepUpdate) -> RoutineStep:
+def update_step(session: Session, step_id: UUID, data: RoutineStepUpdate) -> RoutineStep:
     step = get_step(session, step_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(step, field, value)
@@ -464,7 +465,7 @@ def update_step(session: Session, step_id: int, data: RoutineStepUpdate) -> Rout
 
 
 def move_step(
-    session: Session, step_id: int, data: RoutineStepMove
+    session: Session, step_id: UUID, data: RoutineStepMove
 ) -> tuple[RoutineStep, str | None]:
     """Give the step a new owner, recorded for undo."""
     step = get_step(session, step_id)
@@ -482,14 +483,14 @@ def move_step(
     return _save_step(session, step), history.batch_id
 
 
-def pause_step(session: Session, step_id: int) -> RoutineStep:
+def pause_step(session: Session, step_id: UUID) -> RoutineStep:
     step = _get_active_step(session, step_id)
     if not is_paused(step):
         step.pauses.append(RoutinePause(starts_on=clock.today()))
     return _save_step(session, step)
 
 
-def resume_step(session: Session, step_id: int) -> RoutineStep:
+def resume_step(session: Session, step_id: UUID) -> RoutineStep:
     """Resume the step. While its routine is paused, the step still isn't due."""
     step = _get_active_step(session, step_id)
     for pause in step.pauses:
@@ -498,7 +499,7 @@ def resume_step(session: Session, step_id: int) -> RoutineStep:
     return _save_step(session, step)
 
 
-def archive_step(session: Session, step_id: int) -> tuple[RoutineStep, str | None]:
+def archive_step(session: Session, step_id: UUID) -> tuple[RoutineStep, str | None]:
     step = get_step(session, step_id)
     history = ChangeRecorder(session)
     if step.archived_at is None:
@@ -506,7 +507,7 @@ def archive_step(session: Session, step_id: int) -> tuple[RoutineStep, str | Non
     return _save_step(session, step), history.batch_id
 
 
-def unarchive_step(session: Session, step_id: int) -> tuple[RoutineStep, str | None]:
+def unarchive_step(session: Session, step_id: UUID) -> tuple[RoutineStep, str | None]:
     step = get_step(session, step_id)
     history = ChangeRecorder(session)
     if step.archived_at is not None:
@@ -515,7 +516,7 @@ def unarchive_step(session: Session, step_id: int) -> tuple[RoutineStep, str | N
     return _save_step(session, step), history.batch_id
 
 
-def delete_step(session: Session, step_id: int) -> None:
+def delete_step(session: Session, step_id: UUID) -> None:
     """Delete the step with its logs and pauses. Refused while it feeds a metric."""
     step = get_step(session, step_id)
     _ensure_no_metrics(session, [step.id])
@@ -523,7 +524,7 @@ def delete_step(session: Session, step_id: int) -> None:
     session.commit()
 
 
-def set_log(session: Session, step_id: int, day: date, status: str) -> tuple[StepDay, str | None]:
+def set_log(session: Session, step_id: UUID, day: date, status: str) -> tuple[StepDay, str | None]:
     """Mark the step done or skipped on a due day, recorded for undo. Done can't be in the
     future."""
     step = _get_active_step(session, step_id)
@@ -544,7 +545,7 @@ def set_log(session: Session, step_id: int, day: date, status: str) -> tuple[Ste
     return StepDay(step, routine, day, day_status(step, day)), history.batch_id
 
 
-def clear_log(session: Session, step_id: int, day: date) -> StepDay:
+def clear_log(session: Session, step_id: UUID, day: date) -> StepDay:
     """Back to to-do (or missed, for a day that's over)."""
     step = get_step(session, step_id)
     log = next((log for log in step.logs if log.date == day), None)
@@ -558,7 +559,7 @@ def clear_log(session: Session, step_id: int, day: date) -> StepDay:
 # ---------- Helpers ----------
 
 
-def metrics_using(session: Session, step_ids: list[int]) -> list[Metric]:
+def metrics_using(session: Session, step_ids: list[UUID]) -> list[Metric]:
     """Metrics fed by these steps, archived ones included: they still need the step."""
     return list(
         session.scalars(
@@ -567,7 +568,7 @@ def metrics_using(session: Session, step_ids: list[int]) -> list[Metric]:
     )
 
 
-def _ensure_no_metrics(session: Session, step_ids: list[int]) -> None:
+def _ensure_no_metrics(session: Session, step_ids: list[UUID]) -> None:
     metrics = metrics_using(session, step_ids)
     if metrics:
         names = ", ".join(f'"{metric.title}"' for metric in metrics)
@@ -592,14 +593,14 @@ def _replace_schedules(
     routine.schedules.append(RoutineSchedule(rrule=rule, starts_on=starts_on))
 
 
-def _get_active_routine(session: Session, routine_id: int) -> Routine:
+def _get_active_routine(session: Session, routine_id: UUID) -> Routine:
     routine = get_routine(session, routine_id)
     if routine.archived_at is not None:
         raise ConflictError(f"Routine {routine_id} is archived. Restore it first.")
     return routine
 
 
-def _get_active_step(session: Session, step_id: int) -> RoutineStep:
+def _get_active_step(session: Session, step_id: UUID) -> RoutineStep:
     step = get_step(session, step_id)
     if step.archived_at is not None:
         raise ConflictError(f"Routine step {step_id} is archived. Restore it first.")

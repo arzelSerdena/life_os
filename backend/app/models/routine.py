@@ -1,9 +1,10 @@
 from datetime import date, datetime, time
+from uuid import UUID
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin, new_id
 from app.models.ownership import project_owner_keys
 
 
@@ -18,7 +19,6 @@ class Routine(BaseMixin, Base):
             "end_time IS NULL OR start_time IS NOT NULL",
             name="end_time_needs_start",
         ),
-        AUTOINCREMENT,
     )
 
     title: Mapped[str] = mapped_column(Text)
@@ -49,12 +49,9 @@ class RoutineSchedule(BaseMixin, Base):
     """
 
     __tablename__ = "routine_schedules"
-    __table_args__ = (
-        Index("uq_routine_schedules_start", "routine_id", "starts_on", unique=True),
-        AUTOINCREMENT,
-    )
+    __table_args__ = (Index("uq_routine_schedules_start", "routine_id", "starts_on", unique=True),)
 
-    routine_id: Mapped[int] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
+    routine_id: Mapped[UUID] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
     rrule: Mapped[str] = mapped_column(Text, default="FREQ=DAILY", server_default="FREQ=DAILY")
     starts_on: Mapped[date] = mapped_column(Date)
 
@@ -73,12 +70,11 @@ class RoutineStep(BaseMixin, Base):
         Index("idx_routine_steps_routine", "routine_id"),
         Index("idx_routine_steps_life_area", "life_area_id"),
         Index("idx_routine_steps_project", "project_id", "life_area_id"),
-        AUTOINCREMENT,
     )
 
-    routine_id: Mapped[int] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
-    life_area_id: Mapped[int] = mapped_column(ForeignKey("life_areas.id"))
-    project_id: Mapped[int | None]
+    routine_id: Mapped[UUID] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
+    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     starts_on: Mapped[date] = mapped_column(Date)
@@ -112,18 +108,19 @@ class RoutinePause(BaseMixin, Base):
             "routine_id",
             unique=True,
             sqlite_where=text("ends_on IS NULL AND routine_id IS NOT NULL"),
+            postgresql_where=text("ends_on IS NULL AND routine_id IS NOT NULL"),
         ),
         Index(
             "uq_routine_pauses_open_step",
             "routine_step_id",
             unique=True,
             sqlite_where=text("ends_on IS NULL AND routine_step_id IS NOT NULL"),
+            postgresql_where=text("ends_on IS NULL AND routine_step_id IS NOT NULL"),
         ),
-        AUTOINCREMENT,
     )
 
-    routine_id: Mapped[int | None] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
-    routine_step_id: Mapped[int | None] = mapped_column(
+    routine_id: Mapped[UUID | None] = mapped_column(ForeignKey("routines.id", ondelete="CASCADE"))
+    routine_step_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("routine_steps.id", ondelete="CASCADE")
     )
     starts_on: Mapped[date] = mapped_column(Date)
@@ -143,11 +140,12 @@ class RoutineLog(Base):
     __table_args__ = (
         CheckConstraint("status IN ('done', 'skipped')", name="status_values"),
         Index("uq_routine_logs_step_date", "routine_step_id", "date", unique=True),
-        AUTOINCREMENT,
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    routine_step_id: Mapped[int] = mapped_column(ForeignKey("routine_steps.id", ondelete="CASCADE"))
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    routine_step_id: Mapped[UUID] = mapped_column(
+        ForeignKey("routine_steps.id", ondelete="CASCADE")
+    )
     date: Mapped[date] = mapped_column(Date)
     status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

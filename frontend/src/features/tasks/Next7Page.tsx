@@ -115,9 +115,9 @@ function withBlocksApart(data: Next7BoardData): Next7BoardData {
 const noShift: SortingStrategy = () => null;
 
 /** Where a dragged task is now: each column's open task ids while the drag lasts. */
-type Drag = { task: TaskRead; from: string; lists: Record<string, number[]> };
+type Drag = { task: TaskRead; from: string; lists: Record<string, string[]> };
 
-const taskKey = (id: number) => `task:${id}`;
+const taskKey = (id: string) => `task:${id}`;
 
 /**
  * The column under the pointer, and the card under it if any (so the slot follows the
@@ -174,9 +174,9 @@ export function Next7Board({
   const byId = new Map(data.tasks.map((task) => [task.id, task]));
 
   /** The column holding a task or column droppable id, as the drag has it now. */
-  const containerOf = (id: string, lists: Record<string, number[]>): string | null => {
+  const containerOf = (id: string, lists: Record<string, string[]>): string | null => {
     if (id.startsWith("column:")) return id.slice("column:".length);
-    const taskId = Number(id.slice("task:".length));
+    const taskId = id.slice("task:".length);
     return Object.keys(lists).find((key) => lists[key].includes(taskId)) ?? null;
   };
 
@@ -197,7 +197,7 @@ export function Next7Board({
     const target = containerOf(String(over.id), drag.lists);
     if (!current || !target || current === target || !canDrop(drag.task, target)) return;
     const into = drag.lists[target];
-    const overIndex = into.indexOf(Number(String(over.id).slice("task:".length)));
+    const overIndex = into.indexOf(String(over.id).slice("task:".length));
     const at = overIndex === -1 ? into.length : overIndex;
     setDrag({
       ...drag,
@@ -219,7 +219,7 @@ export function Next7Board({
     let order = ended.lists[to];
     const overId = String(over.id);
     if (overId.startsWith("task:")) {
-      const overIndex = order.indexOf(Number(overId.slice("task:".length)));
+      const overIndex = order.indexOf(overId.slice("task:".length));
       const index = order.indexOf(task.id);
       if (overIndex !== -1 && overIndex !== index) order = arrayMove(order, index, overIndex);
     }
@@ -252,7 +252,7 @@ export function Next7Board({
     );
   };
 
-  const colorOf = (lifeAreaId: number | null) =>
+  const colorOf = (lifeAreaId: string | null) =>
     data.lifeAreas.find((area) => area.id === lifeAreaId)?.color ?? null;
   const failed = update.isError || reorder.isError;
   const panelOpen = useDetailPanel((state) => state.target !== null);
@@ -346,7 +346,7 @@ function DayColumnView({
   canAdd: boolean;
   showProject: boolean;
   collapsePrefix: string;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
   filters: Filters;
   reorderable: boolean;
 }) {
@@ -540,7 +540,7 @@ function RoutineCard({
 }: {
   routine: RoutineDay;
   today: string;
-  colorOf: (lifeAreaId: number | null) => string | null;
+  colorOf: (lifeAreaId: string | null) => string | null;
 }) {
   const total = routine.steps.length;
   // Today's unfinished routines start open.
@@ -614,7 +614,7 @@ function RoutineStepRow({
   color,
   future,
 }: {
-  routineId: number;
+  routineId: string;
   step: RoutineStepDay;
   color: string | null;
   future: boolean;

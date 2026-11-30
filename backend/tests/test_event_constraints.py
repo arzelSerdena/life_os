@@ -2,6 +2,7 @@
 
 from datetime import date, time
 from typing import Any
+from uuid import UUID
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +12,7 @@ from app.models import Event, EventException
 from tests.factories import make_life_area
 
 
-def _event(life_area_id: int, **fields: Any) -> Event:
+def _event(life_area_id: UUID, **fields: Any) -> Event:
     return Event(
         **{"life_area_id": life_area_id, "title": "Gym", "start_date": date(2026, 11, 16), **fields}
     )

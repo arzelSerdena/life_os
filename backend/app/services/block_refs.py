@@ -13,6 +13,7 @@ here as everywhere else.
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, time
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,7 +28,7 @@ _GAP_DAYS = 14
 
 @dataclass(frozen=True)
 class BlockRef:
-    schedule_id: int
+    schedule_id: UUID
     occurrence_date: date
     block_title: str
     start_time: time | None
@@ -44,13 +45,13 @@ def attach(session: Session, tasks: Iterable[Task]) -> None:
         setattr(task, "block_ref", refs.get(task.id))  # noqa: B010 - not a mapped column
 
 
-def block_refs(session: Session, tasks: Sequence[Task]) -> dict[int, BlockRef]:
+def block_refs(session: Session, tasks: Sequence[Task]) -> dict[UUID, BlockRef]:
     """The block's day each task is in, by task id."""
     days = _candidate_days(session, tasks)
     if not days:
         return {}
     wanted = {task.id for task in tasks}
-    found: dict[int, BlockRef] = {}
+    found: dict[UUID, BlockRef] = {}
     for run in _runs(sorted(days)):
         for day_blocks in blocks_for_days(session, run).values():
             for block_day in day_blocks:

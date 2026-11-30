@@ -15,7 +15,7 @@ export function NewSectionModal({
   project,
   onClose,
 }: {
-  project: { id: number };
+  project: { id: string };
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();

@@ -13,7 +13,7 @@ import { DatePickerField } from "../pickers/DatePicker";
 import { formatValue, inputAffixes, type MetricFormat, parseValue } from "./format";
 
 export type LoggableMetric = {
-  id: number;
+  id: string;
   title: string;
   format: MetricFormat;
   unit: string | null;

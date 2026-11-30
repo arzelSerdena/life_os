@@ -3,7 +3,7 @@ import { taskRead as task } from "../../test-utils";
 import { addMonths, fileCounts, inboxList, monthGrid, nextMonday } from "./inbox";
 
 test("the Inbox lists open tasks still to be sorted, oldest first", () => {
-  const sorted = { life_area_id: 1, scheduled_date: "2026-11-16", priority: "low" as const };
+  const sorted = { life_area_id: "1", scheduled_date: "2026-11-16", priority: "low" as const };
   const noArea = task({ title: "No area", scheduled_date: "2026-11-16", priority: "high" });
   const noDate = task({
     ...sorted,
@@ -14,7 +14,7 @@ test("the Inbox lists open tasks still to be sorted, oldest first", () => {
   const noPriority = task({ ...sorted, title: "No priority", priority: "none" });
   const done = task({ status: "done" });
   const filed = task({ ...sorted, title: "Sorted" });
-  const occurrence = task({ ...sorted, title: "Occurrence", template_id: 3, priority: "none" });
+  const occurrence = task({ ...sorted, title: "Occurrence", template_id: "3", priority: "none" });
 
   expect(
     inboxList([noPriority, filed, done, noDate, occurrence, noArea]).map((t) => t.title),
@@ -23,13 +23,13 @@ test("the Inbox lists open tasks still to be sorted, oldest first", () => {
 
 test("the drop panels count open tasks by area, project, scheduled date and priority", () => {
   const counts = fileCounts([
-    task({ life_area_id: 1, project_id: 7, scheduled_date: "2026-11-18", priority: "high" }),
-    task({ life_area_id: 1, priority: "high" }),
-    task({ life_area_id: 1, status: "done", scheduled_date: "2026-11-18" }),
+    task({ life_area_id: "1", project_id: "7", scheduled_date: "2026-11-18", priority: "high" }),
+    task({ life_area_id: "1", priority: "high" }),
+    task({ life_area_id: "1", status: "done", scheduled_date: "2026-11-18" }),
   ]);
 
-  expect(counts.areas.get(1)).toBe(2);
-  expect(counts.projects.get(7)).toBe(1);
+  expect(counts.areas.get("1")).toBe(2);
+  expect(counts.projects.get("7")).toBe(1);
   expect(counts.dates.get("2026-11-18")).toBe(1);
   expect(counts.priorities.get("high")).toBe(2);
 });

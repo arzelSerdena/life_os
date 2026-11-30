@@ -2,11 +2,12 @@ import { Folder, Inbox, Search, TextAlignStart } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { LifeAreaRead, ProjectRead, SectionRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
+import { compareIds } from "../../ids";
 import { areaDataAttribute } from "../life-areas/palette";
 import { CrumbPicker, PickerRow, PickerSeparator, PopoverChip } from "./chips";
 
 /** Who owns an item: a project (and its area), an area, or neither (the Inbox). */
-export type Owner = { lifeAreaId: number | null; projectId: number | null };
+export type Owner = { lifeAreaId: string | null; projectId: string | null };
 
 type OwnerOptions = {
   value: Owner;
@@ -131,10 +132,10 @@ export function OwnerPanel({
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const hit = (title: string) => !needle || title.toLowerCase().includes(needle);
-  const projectsOf = (areaId: number) =>
+  const projectsOf = (areaId: string) =>
     projects
       .filter((p) => p.life_area_id === areaId)
-      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+      .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   // An area stays listed while any of its projects match, so they keep their heading.
   const groups = lifeAreas
     .map((a) => ({
@@ -215,14 +216,16 @@ export function SectionCrumb({
   onChange,
   children,
 }: {
-  value: number | null;
+  value: string | null;
   sections: readonly SectionRead[];
-  onChange: (sectionId: number | null) => void;
+  onChange: (sectionId: string | null) => void;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const ordered = [...sections].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
-  const pick = (sectionId: number | null) => {
+  const ordered = [...sections].sort(
+    (a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id),
+  );
+  const pick = (sectionId: string | null) => {
     setIsOpen(false);
     if (sectionId !== value) onChange(sectionId);
   };

@@ -3,6 +3,7 @@ Pick up."""
 
 from datetime import date, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,12 +21,12 @@ def pinned_today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def area(session: Session) -> int:
+def area(session: Session) -> UUID:
     return make_life_area(session).id
 
 
 def _routine(
-    client: TestClient, title: str, area: int, steps: list[str], starts_on: str = "2026-11-09"
+    client: TestClient, title: str, area: UUID, steps: list[str], starts_on: str = "2026-11-09"
 ) -> dict[str, Any]:
     body = {
         "title": title,
@@ -54,7 +55,7 @@ def _overview(client: TestClient, **params: Any) -> dict[str, Any]:
 
 
 def test_totals_add_up_routines_and_the_longest_run_names_its_routine(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     morning = _routine(client, "Morning", area, ["Water", "Bed"])
     evening = _routine(client, "Evening", area, ["Read"])
@@ -98,7 +99,7 @@ def test_totals_add_up_routines_and_the_longest_run_names_its_routine(
     assert body["started"] == "2026-11-09"
 
 
-def test_most_missed_lists_the_top_three_steps(client: TestClient, area: int) -> None:
+def test_most_missed_lists_the_top_three_steps(client: TestClient, area: UUID) -> None:
     routine = _routine(client, "Morning", area, ["A", "B", "C", "D"])
     _, b, c, d = routine["steps"]
     # Over Nov 9 to 17: A missed every day, D once, B and C done except two misses each.
@@ -117,7 +118,7 @@ def test_most_missed_lists_the_top_three_steps(client: TestClient, area: int) ->
 
 
 def test_pick_up_lists_runs_of_four_ended_by_a_miss_this_week(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     routine = _routine(client, "Morning", area, ["Long", "Short", "Earlier"], "2026-11-01")
     long, short, earlier = routine["steps"]
@@ -150,7 +151,7 @@ def test_with_no_routines_everything_is_empty(client: TestClient) -> None:
 
 
 def test_archived_routines_are_left_out_and_a_year_has_no_comparison(
-    client: TestClient, area: int
+    client: TestClient, area: UUID
 ) -> None:
     kept = _routine(client, "Morning", area, ["Water"])
     gone = _routine(client, "Evening", area, ["Read"])

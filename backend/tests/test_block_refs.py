@@ -137,9 +137,9 @@ def test_a_board_filtered_to_a_project_shows_the_blocks_holding_its_tasks(
     _attach(client, schedule, _task(client, project_id=project.id))
     params = {"start": TODAY.isoformat(), "count": 2}
 
-    mine = _ok(client.get("/api/days", params={**params, "project_id": project.id}))
-    theirs = _ok(client.get("/api/days", params={**params, "project_id": other.id}))
-    by_area = _ok(client.get("/api/days", params={**params, "life_area_id": area.id}))
+    mine = _ok(client.get("/api/days", params={**params, "project_id": str(project.id)}))
+    theirs = _ok(client.get("/api/days", params={**params, "project_id": str(other.id)}))
+    by_area = _ok(client.get("/api/days", params={**params, "life_area_id": str(area.id)}))
 
     assert [len(day["blocks"]) for day in mine["days"]] == [1, 0]
     assert [len(day["blocks"]) for day in theirs["days"]] == [0, 0]

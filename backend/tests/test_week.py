@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Task, TaskTemplate
-from tests.factories import make_life_area
+from tests.factories import MISSING, make_life_area
 
 TODAY = date(2026, 11, 18)  # a Wednesday
 MONDAY = "2026-11-16"
@@ -287,7 +287,10 @@ def test_a_task_moved_to_another_day_goes_to_its_end(client: TestClient) -> None
     [
         (lambda ids: {"day": "2026-11-19", "task_ids": [ids["a"], ids["a"]]}, 422),
         (lambda ids: {"day": "2026-11-19", "task_ids": [ids["a"], ids["friday"]]}, 422),
-        (lambda ids: {"day": "2026-11-19", "task_ids": [999]}, 404),
+        (
+            lambda ids: {"day": "2026-11-19", "task_ids": [MISSING]},
+            404,
+        ),
         (lambda ids: {"day": "2026-11-19", "task_ids": []}, 422),
     ],
 )

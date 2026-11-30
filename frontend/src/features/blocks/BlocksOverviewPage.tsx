@@ -75,7 +75,7 @@ export function BlocksOverviewPage() {
     durations: active(presets.data),
   };
   const failed = [templates, steps, presets].find((query) => query.isError);
-  const selected = selectedBlock(templates.data, Number(params.get("block")));
+  const selected = selectedBlock(templates.data, params.get("block"));
 
   return (
     <>
@@ -138,10 +138,10 @@ export function BlocksOverviewPage() {
 /** The block in `?block=`, else the first active one; null when there is none. */
 function selectedBlock(
   templates: readonly BlockTemplateRead[] | undefined,
-  wanted: number,
-): number | null {
+  wanted: string | null,
+): string | null {
   if (!templates) return null;
-  if (templates.some((t) => t.id === wanted)) return wanted;
+  if (wanted && templates.some((t) => t.id === wanted)) return wanted;
   return templates.find((t) => t.archived_at === null)?.id ?? null;
 }
 
@@ -162,7 +162,7 @@ function BlocksSplit({
   selected,
 }: {
   templates: readonly BlockTemplateRead[];
-  selected: number | null;
+  selected: string | null;
 }) {
   const queryClient = useQueryClient();
   const refresh = useBlocksRefresh();
@@ -171,7 +171,7 @@ function BlocksSplit({
   const current = templates.filter((t) => t.archived_at === null);
   const archived = templates.filter((t) => t.archived_at !== null);
 
-  const onReorder = (ids: number[]) => {
+  const onReorder = (ids: string[]) => {
     const key = listBlockTemplatesQueryKey({ query: { include_archived: true } });
     const byId = new Map(templates.map((t) => [t.id, t]));
     queryClient.setQueryData<BlockTemplateRead[]>(key, [

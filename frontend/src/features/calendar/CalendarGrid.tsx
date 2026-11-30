@@ -58,7 +58,7 @@ export type GridProps = {
     endTime?: string | null,
   ) => void;
   /** Something from the Inbox panel was dropped on a day (and optional time in Timed view). */
-  onDrop: (taskId: number, day: string, startTime?: string) => void;
+  onDrop: (taskId: string, day: string, startTime?: string) => void;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -284,7 +284,7 @@ export function CalendarGrid(props: GridProps) {
         eventDrop={changed("move")}
         eventResize={changed("resize")}
         drop={(info) => {
-          const id = Number(info.draggedEl.dataset.taskId);
+          const id = info.draggedEl.dataset.taskId ?? "";
           const time =
             !info.allDay && info.dateStr.includes("T") ? info.dateStr.slice(11, 19) : undefined;
           if (id) props.onDrop(id, info.dateStr.slice(0, 10), time);

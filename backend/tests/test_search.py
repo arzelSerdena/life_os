@@ -147,7 +147,7 @@ def test_unicode_search_with_diacritics(client: TestClient, session: Session) ->
     assert hits(client, "resume") == [("task", "Café résumé")]
 
 
-def test_fts5_unicode61_folds_diacritics_and_case(client: TestClient, session: Session) -> None:
+def test_search_folds_diacritics_and_case(client: TestClient, session: Session) -> None:
     add(session, Task(title="Café résumé"))
 
     assert hits(client, "cafe") == [("task", "Café résumé")]

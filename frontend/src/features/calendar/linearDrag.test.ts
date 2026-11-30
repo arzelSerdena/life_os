@@ -16,9 +16,9 @@ import {
 
 const project = (overrides: Partial<ProjectRead> = {}) =>
   ({
-    id: 1,
+    id: "1",
     title: "Room makeover",
-    life_area_id: 1,
+    life_area_id: "1",
     start_date: "2026-11-16",
     due_date: "2026-12-20",
     status: "active",
@@ -47,7 +47,7 @@ const eventEntry = (start: string, end: string, cancelled = false) =>
     end,
     order: 0,
     event: {
-      event_id: 7,
+      event_id: "7",
       occurrence_date: start,
       title: "Beach trip",
       start_date: start,

@@ -1,9 +1,10 @@
 from datetime import date, datetime, time
+from uuid import UUID
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 from app.models.ownership import PRIORITY_CHECK, optional_owner_checks, project_owner_keys
 
 
@@ -32,12 +33,11 @@ class TaskTemplate(BaseMixin, Base):
         Index("idx_task_templates_life_area", "life_area_id"),
         Index("idx_task_templates_project", "project_id", "life_area_id"),
         Index("idx_task_templates_section", "section_id", "project_id"),
-        AUTOINCREMENT,
     )
 
-    life_area_id: Mapped[int | None] = mapped_column(ForeignKey("life_areas.id"))
-    project_id: Mapped[int | None]
-    section_id: Mapped[int | None]
+    life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
+    project_id: Mapped[UUID | None]
+    section_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[str] = mapped_column(Text, default="none", server_default="none")
@@ -73,9 +73,8 @@ class TaskTemplateSubtask(BaseMixin, Base):
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
         Index("idx_task_template_subtasks_template", "template_id"),
-        AUTOINCREMENT,
     )
 
-    template_id: Mapped[int] = mapped_column(ForeignKey("task_templates.id", ondelete="CASCADE"))
+    template_id: Mapped[UUID] = mapped_column(ForeignKey("task_templates.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")

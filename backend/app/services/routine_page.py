@@ -3,6 +3,7 @@ pauses. Derived on read; nothing is stored (docs/DOMAIN.md, section 8)."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -110,7 +111,7 @@ class Tracked:
 
     routine: Routine
     steps: list[RoutineStep]
-    states: dict[int, dict[date, HistoryState]]
+    states: dict[UUID, dict[date, HistoryState]]
     started: date
     # The last counted day: today, or the archive day of an archived routine.
     last: date
@@ -146,7 +147,7 @@ def track(routine: Routine, first: date, end: date) -> Tracked:
     return Tracked(routine, steps, states, started, last, _runs(verdicts), verdicts)
 
 
-def get_routine_page(session: Session, routine_id: int, period: str, day: date) -> RoutinePage:
+def get_routine_page(session: Session, routine_id: UUID, period: str, day: date) -> RoutinePage:
     routine = get_routine(session, routine_id)
     today = clock.today()
     view = period_range(period, day)
@@ -206,7 +207,7 @@ def days_in(span: DateRange) -> list[date]:
 
 def _verdicts(
     steps: list[RoutineStep],
-    states: dict[int, dict[date, HistoryState]],
+    states: dict[UUID, dict[date, HistoryState]],
     started: date,
     last: date,
 ) -> dict[date, bool | None]:
@@ -253,7 +254,7 @@ def _best(runs: dict[date, Run], view: DateRange) -> Run:
 
 def _totals(
     steps: list[RoutineStep],
-    states: dict[int, dict[date, HistoryState]],
+    states: dict[UUID, dict[date, HistoryState]],
     verdicts: dict[date, bool | None],
     span: DateRange,
     last: date,

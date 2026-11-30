@@ -1,9 +1,20 @@
 from datetime import date, datetime, time
+from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Text,
+    Time,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import AUTOINCREMENT, Base, BaseMixin
+from app.models.base import Base, BaseMixin
 from app.models.ownership import project_owner_keys
 
 TIME_CHECKS = (
@@ -42,11 +53,10 @@ class Event(BaseMixin, Base):
         Index("idx_events_life_area", "life_area_id"),
         Index("idx_events_project", "project_id", "life_area_id"),
         Index("idx_events_start_date", "start_date"),
-        AUTOINCREMENT,
     )
 
-    life_area_id: Mapped[int] = mapped_column(ForeignKey("life_areas.id"))
-    project_id: Mapped[int | None]
+    life_area_id: Mapped[UUID] = mapped_column(ForeignKey("life_areas.id"))
+    project_id: Mapped[UUID | None]
     title: Mapped[str] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     start_date: Mapped[date] = mapped_column(Date)
@@ -77,8 +87,6 @@ class EventException(BaseMixin, Base):
 
     __tablename__ = "event_exceptions"
     __table_args__ = (
-        CheckConstraint("is_cancelled IN (0, 1)", name="is_cancelled_values"),
-        CheckConstraint("is_all_day IN (0, 1)", name="is_all_day_values"),
         CheckConstraint("title IS NULL OR length(title) BETWEEN 1 AND 200", name="title_length"),
         CheckConstraint("notes IS NULL OR length(notes) <= 50000", name="notes_length"),
         CheckConstraint("location IS NULL OR length(location) <= 300", name="location_length"),
@@ -87,13 +95,12 @@ class EventException(BaseMixin, Base):
             name="ends_after_start",
         ),
         Index("uq_event_exceptions_occurrence", "event_id", "occurrence_date", unique=True),
-        AUTOINCREMENT,
     )
 
-    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    event_id: Mapped[UUID] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     occurrence_date: Mapped[date] = mapped_column(Date)
-    is_cancelled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
-    is_all_day: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    is_cancelled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    is_all_day: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     title: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     start_date: Mapped[date | None] = mapped_column(Date)

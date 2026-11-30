@@ -11,9 +11,9 @@ import type { Priority } from "./board";
 /** What New task starts with. An owner of null is the Inbox. */
 export type TaskSpot = {
   priority?: Priority;
-  lifeAreaId?: number | null;
-  projectId?: number | null;
-  sectionId?: number | null;
+  lifeAreaId?: string | null;
+  projectId?: string | null;
+  sectionId?: string | null;
   scheduledDate?: string | null;
   scheduledTime?: string | null;
   scheduledEndTime?: string | null;
@@ -31,13 +31,13 @@ export function spotFromKey(key: string, projects: readonly ProjectRead[]): Task
   if (PRIORITY_KEYS.includes(key)) return { priority: key as Priority };
   if (key.startsWith("priority-")) return { priority: key.slice("priority-".length) as Priority };
   if (key === "no-area") return { lifeAreaId: null, projectId: null };
-  if (key.startsWith("area-")) return { lifeAreaId: Number(key.slice("area-".length)) };
+  if (key.startsWith("area-")) return { lifeAreaId: key.slice("area-".length) };
   if (key.startsWith("project-")) {
-    const project = projects.find((p) => p.id === Number(key.slice("project-".length)));
+    const project = projects.find((p) => p.id === key.slice("project-".length));
     return project ? { lifeAreaId: project.life_area_id, projectId: project.id } : {};
   }
   if (key === "no-section") return { sectionId: null };
-  if (key.startsWith("section-")) return { sectionId: Number(key.slice("section-".length)) };
+  if (key.startsWith("section-")) return { sectionId: key.slice("section-".length) };
   if (/^\d{4}-\d{2}-\d{2}$/.test(key)) return { scheduledDate: key };
   return {};
 }
@@ -58,9 +58,9 @@ export function spotFor(
 
 export type NewTaskValues = {
   title: string;
-  lifeAreaId: number | null;
-  projectId: number | null;
-  sectionId: number | null;
+  lifeAreaId: string | null;
+  projectId: string | null;
+  sectionId: string | null;
   priority: Priority;
   scheduledDate: string | null;
   scheduledTime?: string | null;
@@ -87,7 +87,7 @@ export function newTaskProblem(values: NewTaskValues, today: string): string | n
   return null;
 }
 
-type Owner = { life_area_id?: number; project_id?: number; section_id?: number };
+type Owner = { life_area_id?: string; project_id?: string; section_id?: string };
 
 function owner(values: NewTaskValues): Owner {
   if (values.projectId !== null) {

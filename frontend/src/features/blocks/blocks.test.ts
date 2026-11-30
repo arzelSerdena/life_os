@@ -12,11 +12,11 @@ import {
 
 const TODAY = "2026-11-18"; // a Wednesday
 
-function template(id: number, fields: Partial<BlockTemplateRead> = {}): BlockTemplateRead {
+function template(id: string, fields: Partial<BlockTemplateRead> = {}): BlockTemplateRead {
   return {
     id,
     title: `Block ${id}`,
-    sort_order: id,
+    sort_order: Number(id),
     archived_at: null,
     created_at: "2026-11-01T00:00:00Z",
     updated_at: "2026-11-01T00:00:00Z",
@@ -31,8 +31,8 @@ function template(id: number, fields: Partial<BlockTemplateRead> = {}): BlockTem
 
 function schedule(fields: Partial<BlockScheduleRead> = {}): BlockScheduleRead {
   return {
-    id: 1,
-    block_template_id: 1,
+    id: "1",
+    block_template_id: "1",
     block_template_title: "Learning block",
     starts_on: TODAY,
     ends_on: null,
@@ -75,19 +75,19 @@ describe("lengths", () => {
 
 describe("one level of child blocks", () => {
   it("offers every active block that has no children of its own, itself excluded", () => {
-    const parent = template(1);
-    const leaf = template(2);
-    const otherParent = template(3, { is_parent: true });
-    const archived = template(4, { archived_at: "2026-11-02T00:00:00Z" });
+    const parent = template("1");
+    const leaf = template("2");
+    const otherParent = template("3", { is_parent: true });
+    const archived = template("4", { archived_at: "2026-11-02T00:00:00Z" });
 
     expect(childCandidates(parent, [parent, leaf, otherParent, archived])).toEqual([leaf]);
     expect(childBlockedReason(parent)).toBeNull();
   });
 
   it("offers nothing to a block used as a child, and says why", () => {
-    const child = template(1, { used_in: [{ id: 9, title: "Morning deep work" }] });
+    const child = template("1", { used_in: [{ id: "9", title: "Morning deep work" }] });
 
-    expect(childCandidates(child, [child, template(2)])).toEqual([]);
+    expect(childCandidates(child, [child, template("2")])).toEqual([]);
     expect(childBlockedReason(child)).toBe(
       "This block is a child block in “Morning deep work”, and blocks nest one level.",
     );

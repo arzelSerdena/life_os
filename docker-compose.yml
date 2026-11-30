@@ -1,0 +1,24 @@
+# Local PostgreSQL for development and tests, matching the defaults in backend/app/config.py.
+#   docker compose up -d db     (or `just db-up`)
+# Creates evern_dev (the app) and evern_test (pytest); the browser tests and the demo
+# create their own scratch databases (evern_e2e, evern_demo) on the same server.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: evern
+      POSTGRES_PASSWORD: evern
+      POSTGRES_DB: evern_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - evern-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evern -d evern_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  evern-pgdata:

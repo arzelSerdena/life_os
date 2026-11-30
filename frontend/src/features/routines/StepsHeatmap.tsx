@@ -179,7 +179,7 @@ export function StepsHeatmap({
    * its own label has a ⋯ menu, which right-clicking its row (label or squares) opens. */
   label?: (row: RoutinePageStepRead) => ReactNode;
   /** Right-clicking the All steps row opens the routine's ⋯ menu. */
-  routineId: number;
+  routineId: string;
   areas: LifeAreaRead[];
   projects: ProjectRead[];
 }) {

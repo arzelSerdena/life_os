@@ -5,11 +5,11 @@ import { buildColumns, sidebarCounts, tasksForView } from "./board";
 
 const TODAY = "2026-11-16";
 
-const career = lifeArea({ id: 1, title: "Career", color: "blue", sort_order: 0 });
-const finance = lifeArea({ id: 2, title: "Finance", color: "teal", sort_order: 1 });
+const career = lifeArea({ id: "1", title: "Career", color: "blue", sort_order: 0 });
+const finance = lifeArea({ id: "2", title: "Finance", color: "teal", sort_order: 1 });
 const resume = {
-  id: 7,
-  life_area_id: 1,
+  id: "7",
+  life_area_id: "1",
   title: "Resume",
   sort_order: 0,
   status: "active",
@@ -37,8 +37,8 @@ test("Today holds open tasks placed today and overdue ones, nothing else", () =>
 });
 
 test("sidebarCounts counts open tasks for all, inbox, and today", () => {
-  const undated = task({ life_area_id: 1 });
-  const dueOnly = task({ life_area_id: 1, due_date: "2026-11-20" });
+  const undated = task({ life_area_id: "1" });
+  const dueOnly = task({ life_area_id: "1", due_date: "2026-11-20" });
   const inbox = task({});
   expect(sidebarCounts([undated, dueOnly, inbox], TODAY)).toEqual({
     all: 3,
@@ -56,9 +56,9 @@ test("Completed is newest first", () => {
 test("Priority columns split by area in area order, with No area last", () => {
   const tasks = [
     task({ priority: "high" }),
-    task({ priority: "high", life_area_id: 2 }),
-    task({ priority: "high", life_area_id: 1 }),
-    task({ priority: "low", life_area_id: 1 }),
+    task({ priority: "high", life_area_id: "2" }),
+    task({ priority: "high", life_area_id: "1" }),
+    task({ priority: "low", life_area_id: "1" }),
   ];
   const columns = buildColumns("all", "priority", tasks, context);
   expect(columns.map((c) => [c.title, c.count])).toEqual([
@@ -71,20 +71,20 @@ test("Priority columns split by area in area order, with No area last", () => {
 });
 
 test("Area columns split by project, with the project leading and No project last", () => {
-  const inProject = task({ life_area_id: 1, project_id: 7 });
-  const loose = task({ life_area_id: 1 });
+  const inProject = task({ life_area_id: "1", project_id: "7" });
+  const loose = task({ life_area_id: "1" });
   const columns = buildColumns("all", "area", [loose, inProject], context);
   expect(columns.map((c) => c.title)).toEqual(["No area", "Career", "Finance"]);
   const careerColumn = columns[1];
   expect(careerColumn.subgroups.map((s) => [s.label, s.project?.id])).toEqual([
-    ["Resume", 7],
+    ["Resume", "7"],
     ["No project", undefined],
   ]);
 });
 
 test("Today puts overdue tasks in a red Overdue subgroup at the top of their column", () => {
-  const overdue = task({ priority: "high", life_area_id: 1, due_date: "2026-11-10" });
-  const now = task({ priority: "high", life_area_id: 1, scheduled_date: TODAY });
+  const overdue = task({ priority: "high", life_area_id: "1", due_date: "2026-11-10" });
+  const now = task({ priority: "high", life_area_id: "1", scheduled_date: TODAY });
   const columns = buildColumns("today", "priority", [overdue, now], context);
   expect(columns[0].subgroups.map((s) => [s.label, s.danger ?? false, s.tasks])).toEqual([
     ["Overdue", true, [overdue]],
@@ -93,7 +93,7 @@ test("Today puts overdue tasks in a red Overdue subgroup at the top of their col
 });
 
 test("Completed has no subgroups", () => {
-  const done = task({ status: "done", life_area_id: 2, completed_at: "2026-11-12T09:00:00Z" });
+  const done = task({ status: "done", life_area_id: "2", completed_at: "2026-11-12T09:00:00Z" });
   const columns = buildColumns("completed", "priority", [done], context);
   expect(columns.map((c) => c.title)).toEqual(["No area", "Career", "Finance"]);
   expect(columns[2].subgroups).toEqual([

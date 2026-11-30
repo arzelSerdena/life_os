@@ -195,9 +195,9 @@ export function StepRow({
   color,
   project,
 }: {
-  step: { id: number; title: string; streak: number };
+  step: { id: string; title: string; streak: number };
   /** The step's routine, where the step has a ⋯ menu: right-clicking the row opens it. */
-  routineId?: number;
+  routineId?: string;
   metric: { title: string } | null;
   state: DayRow["state"];
   day: string;

@@ -6,11 +6,11 @@ export type OutcomesShow = "good" | "bad" | "untargeted";
 type OutcomesCardState = {
   sort: OutcomesSort;
   shown: OutcomesShow[];
-  hiddenAreas: number[];
+  hiddenAreas: string[];
   grouped: boolean;
   setSort: (sort: OutcomesSort) => void;
   toggleShown: (value: OutcomesShow) => void;
-  toggleHiddenArea: (areaId: number) => void;
+  toggleHiddenArea: (areaId: string) => void;
   toggleGrouped: () => void;
 };
 

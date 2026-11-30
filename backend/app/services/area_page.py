@@ -4,6 +4,7 @@ projects, routine steps, task lists and agenda. Derived on read; nothing is stor
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -44,8 +45,8 @@ COMPLETED_LIMIT = 100
 class Owner:
     """Whose page it is: a life area (with its projects' items), or one project."""
 
-    life_area_id: int
-    project_id: int | None = None
+    life_area_id: UUID
+    project_id: UUID | None = None
 
     def owns(
         self,
@@ -137,7 +138,7 @@ class ProjectPage(AreaPage):
     pace_status: str | None = None  # ahead, behind or on_pace
 
 
-def get_area_page(session: Session, life_area_id: int, period: str, day: date) -> AreaPage:
+def get_area_page(session: Session, life_area_id: UUID, period: str, day: date) -> AreaPage:
     area = get_life_area(session, life_area_id)
     view = period_range(period, day)
     today = clock.today()
@@ -147,7 +148,7 @@ def get_area_page(session: Session, life_area_id: int, period: str, day: date) -
     return page
 
 
-def get_project_page(session: Session, project_id: int, period: str, day: date) -> ProjectPage:
+def get_project_page(session: Session, project_id: UUID, period: str, day: date) -> ProjectPage:
     project = get_project(session, project_id)
     view = period_range(period, day)
     today = clock.today()
@@ -256,11 +257,11 @@ def _fill(session: Session, page: AreaPage, owner: Owner, metrics: Sequence[Metr
         ]
 
 
-def _count(session: Session, query: Select[int]) -> int:
+def _count(session: Session, query: Select[UUID]) -> int:
     return session.scalar(select(func.count()).select_from(query.subquery())) or 0
 
 
-def area_has_items(session: Session, life_area_id: int) -> bool:
+def area_has_items(session: Session, life_area_id: UUID) -> bool:
     """Whether anything belongs to the area, archived items included: only an empty area
     can be deleted."""
     owner = Owner(life_area_id)
@@ -271,7 +272,7 @@ def area_has_items(session: Session, life_area_id: int) -> bool:
     )
 
 
-def contents(session: Session, life_area_id: int, today: date) -> Contents:
+def contents(session: Session, life_area_id: UUID, today: date) -> Contents:
     owner = Owner(life_area_id)
     projects = select(Project.id).where(Project.life_area_id == life_area_id)
     found = _contents(session, owner, today, area_has_items(session, life_area_id))
@@ -302,7 +303,7 @@ def _contents(session: Session, owner: Owner, today: date, has_any: bool) -> Con
     )
 
 
-def _projects(session: Session, life_area_id: int, view: DateRange) -> list[ProjectItem]:
+def _projects(session: Session, life_area_id: UUID, view: DateRange) -> list[ProjectItem]:
     """Active projects, and those finished in the period."""
     projects = session.scalars(
         select(Project)

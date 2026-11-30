@@ -36,7 +36,7 @@ function days(states: StepDayState["state"][]): StepDayState[] {
   return states.map((state, index) => ({ day: WEEK[index], state }));
 }
 
-function routine(fields: Partial<OverviewRoutineRead> & { id: number }): OverviewRoutineRead {
+function routine(fields: Partial<OverviewRoutineRead> & { id: string }): OverviewRoutineRead {
   return {
     title: `Routine ${fields.id}`,
     rrule: "FREQ=DAILY",
@@ -51,23 +51,23 @@ function routine(fields: Partial<OverviewRoutineRead> & { id: number }): Overvie
 }
 
 const MORNING = routine({
-  id: 1,
+  id: "1",
   title: "Morning",
   totals: totals(4, 1),
   today_done: 1,
   today_due: 2,
   steps: [
     {
-      id: 11,
+      id: "11",
       title: "Water",
-      life_area_id: 1,
+      life_area_id: "1",
       project_id: null,
       days: days(["done", "done", "done", "upcoming", "upcoming", "upcoming", "upcoming"]),
     },
     {
-      id: 12,
+      id: "12",
       title: "Make the bed",
-      life_area_id: 2,
+      life_area_id: "2",
       project_id: null,
       days: days(["missed", "done", "todo", "upcoming", "upcoming", "upcoming", "upcoming"]),
     },
@@ -75,22 +75,22 @@ const MORNING = routine({
 });
 
 const READING = routine({
-  id: 2,
+  id: "2",
   title: "Evening, reading",
   rrule: "FREQ=WEEKLY;BYDAY=SU",
   totals: totals(1, 0),
   steps: [
     {
-      id: 21,
+      id: "21",
       title: "Read",
-      life_area_id: 1,
+      life_area_id: "1",
       project_id: null,
       days: days(["not_due", "not_due", "not_due", "not_due", "not_due", "not_due", "upcoming"]),
     },
   ],
 });
 
-const PAUSED = routine({ id: 3, title: "Abs", paused_since: "2026-11-10", totals: totals(0, 0) });
+const PAUSED = routine({ id: "3", title: "Abs", paused_since: "2026-11-10", totals: totals(0, 0) });
 
 function overview(fields: Partial<RoutinesOverviewRead> = {}): RoutinesOverviewRead {
   return {
@@ -100,7 +100,7 @@ function overview(fields: Partial<RoutinesOverviewRead> = {}): RoutinesOverviewR
     today: TODAY,
     totals: totals(5, 1, 1, 6, 3),
     previous: totals(21, 0),
-    longest_run: { length: 9, routine_id: 2, routine_title: "Evening, reading" },
+    longest_run: { length: 9, routine_id: "2", routine_title: "Evening, reading" },
     started: "2026-11-09",
     buckets: [
       { start: WEEK[0], end: WEEK[0], totals: totals(2, 1), run: 8 },
@@ -145,8 +145,8 @@ describe("routine rows", () => {
 
   it("sorts by completion rate or name and hides paused routines when asked", () => {
     const all = [MORNING, READING, PAUSED];
-    expect(shownRoutines(all, "manual", true).map((r) => r.id)).toEqual([1, 2, 3]);
-    expect(shownRoutines(all, "rate", true).map((r) => r.id)).toEqual([2, 1, 3]);
+    expect(shownRoutines(all, "manual", true).map((r) => r.id)).toEqual(["1", "2", "3"]);
+    expect(shownRoutines(all, "rate", true).map((r) => r.id)).toEqual(["2", "1", "3"]);
     expect(shownRoutines(all, "name", false).map((r) => r.title)).toEqual([
       "Evening, reading",
       "Morning",
@@ -172,7 +172,7 @@ describe("routine rows", () => {
 describe("Pick up", () => {
   it("lists routines with steps left today, never paused ones", () => {
     const paused = { ...PAUSED, today_due: 2 };
-    expect(openToday([MORNING, READING, paused]).map((r) => r.id)).toEqual([1]);
+    expect(openToday([MORNING, READING, paused]).map((r) => r.id)).toEqual(["1"]);
   });
 
   it("says how long the streak was and the day it ended", () => {
@@ -182,7 +182,7 @@ describe("Pick up", () => {
 
 describe("overviewCsv", () => {
   it("has one line per step and due day, quoting commas", () => {
-    const areas = [{ id: 1, title: "Health" }] as Parameters<typeof overviewCsv>[1];
+    const areas = [{ id: "1", title: "Health" }] as Parameters<typeof overviewCsv>[1];
     const lines = overviewCsv(overview({ routines: [READING] }), areas)
       .trim()
       .split("\n");
