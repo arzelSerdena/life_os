@@ -446,6 +446,12 @@ def _purge_groups(session: Session, stamps: Sequence[datetime]) -> tuple[int, li
             .where(Metric.routine_step_id.in_(step_ids), Metric.id.not_in(gone[Metric]))
             .values(routine_step_id=None, source="manual")
         )
+    if gone[Routine]:
+        session.execute(
+            update(Metric)
+            .where(Metric.routine_id.in_(gone[Routine]), Metric.id.not_in(gone[Metric]))
+            .values(routine_id=None, source="manual")
+        )
     if project_ids:
         session.execute(
             update(Project)

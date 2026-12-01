@@ -30,8 +30,11 @@ beforeEach(() => {
     unit: "km",
     source: "manual",
     routine_step_id: null,
+    routine_id: null,
+    block_template_id: null,
     aggregation: "sum",
     direction: "higher",
+    show_in_log_today: false,
     sort_order: 0,
     archived_at: null,
     created_at: "2026-11-01T00:00:00Z",
@@ -42,6 +45,9 @@ beforeEach(() => {
         metric_id: "10",
         kind: "per_period",
         target_value: 20,
+        target_max: null,
+        start_value: null,
+        paused_on: null,
         period: "week",
         start_date: "2026-11-02",
         end_date: null,
@@ -280,11 +286,15 @@ test("edits all metric fields via the Edit metric modal and panel chips, and log
       unit: "mi",
       aggregation: "average",
       direction: "lower",
+      show_in_log_today: false,
+      // km and mi convert, and converting is on by default.
+      convert_values: true,
     },
   });
+  // The typed target is kept even though converting moved the old one.
   expect(requests).toContainEqual({
     method: "POST",
     path: "/api/metric-targets/20/replace",
-    body: { target_value: 15, period: "week" },
+    body: { target_value: 15 },
   });
 });

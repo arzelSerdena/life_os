@@ -100,16 +100,28 @@ export function inputAffixes(metric: Formatted): { prefix: string; suffix: strin
     case "percent":
       return { prefix: "", suffix: "%" };
     case "duration":
-      return { prefix: "", suffix: "h" };
+      return { prefix: "", suffix: "" };
     default:
       return { prefix: "", suffix: metric.unit ?? "" };
   }
 }
 
+/** What a value input shows while empty: a duration names its unit, so "30" isn't read as hours. */
+export function inputPlaceholder(format: MetricFormat): string | undefined {
+  return format === "duration" ? "30m, 1.5h or 1:30" : undefined;
+}
+
+/** Why a typed value can't be read, or null when it can (or is empty). */
+export function valueProblem(text: string, format: MetricFormat): string | null {
+  if (!text.trim() || parseValue(text, format) !== null) return null;
+  return format === "duration" ? "Add a unit: 30m, 1.5h or 1:30." : "Enter a number.";
+}
+
 /**
  * Reads a typed value into the stored unit, or null when it isn't a number. Separators
- * and symbols are ignored. A duration is typed in hours ("1.5"), as "1:30", or as
- * "1 h 30 m" / "90 m", and stored in minutes.
+ * and symbols are ignored. A duration must name its unit, so a bare "30" is never read
+ * as 30 hours: "1:30", "1.5h", "1 h 30 m", "90m" or "90 min", stored in minutes. Only a
+ * bare 0 needs none.
  */
 export function parseValue(text: string, format: MetricFormat): number | null {
   const typed = text.trim().toLowerCase();
@@ -117,15 +129,41 @@ export function parseValue(text: string, format: MetricFormat): number | null {
   if (format === "duration") {
     const clock = /^(\d+):([0-5]?\d)$/.exec(typed);
     if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
-    const parts = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?$/.exec(typed);
+    const parts =
+      /^(?:(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:utes?|s)?)?)?$/.exec(
+        typed,
+      );
     if (parts && (parts[1] || parts[2])) {
       return Math.round(Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0));
     }
+    return /^0+(?:\.0+)?$/.test(typed) ? 0 : null;
   }
   const number = Number(typed.replace(/[,\s%]/g, "").replace(/^[^\d.-]+/, ""));
   if (!Number.isFinite(number) || typed.replace(/[^\d]/g, "") === "") return null;
-  return format === "duration" ? Math.round(number * 60) : number;
+  return number;
 }
+
+/**
+ * How many of `to` make one `from`, when stored values can be converted between them
+ * (the API's UNIT_FACTORS in services/metrics.py); null otherwise.
+ */
+export function unitFactor(from: string | null, to: string | null): number | null {
+  if (!from || !to || from === to) return null;
+  return UNIT_FACTORS[`${from}>${to}`] ?? null;
+}
+
+const UNIT_FACTORS: Record<string, number> = {
+  "km>mi": 1 / 1.609344,
+  "mi>km": 1.609344,
+  "kg>lb": 1 / 0.45359237,
+  "lb>kg": 0.45359237,
+  "g>kg": 0.001,
+  "kg>g": 1000,
+  "ml>L": 0.001,
+  "L>ml": 1000,
+  "m>km": 0.001,
+  "km>m": 1000,
+};
 
 /** Formats a stored value back into text for a value input ("1:30" for 90 minutes). */
 export function formatForInput(value: number, format: MetricFormat): string {

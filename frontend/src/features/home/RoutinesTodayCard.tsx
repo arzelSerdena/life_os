@@ -1,12 +1,19 @@
-import { useMutation } from "@tanstack/react-query";
-import { CheckCheck, ChevronDown, CircleMinus } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { CheckCheck, ChevronDown, CircleMinus, History } from "lucide-react";
 import { useState } from "react";
 import {
+  listRoutineStepsForDayOptions,
   setRoutineStepDayMutation,
   skipRoutineDayMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type { HomeRead, HomeRoutineRead, ProjectRead } from "../../client/types.gen";
+import type {
+  HomeRead,
+  HomeRoutineRead,
+  ProjectRead,
+  RoutineStepDay,
+} from "../../client/types.gen";
 import { CardEmpty, SectionCard } from "../../components/SectionCard";
+import { addDays } from "../../period";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { type PanelAction, PanelMenu } from "../detail-panel/PanelParts";
@@ -18,7 +25,8 @@ import { ProgressRing } from "../tasks/RoutinesPage";
 import { routineCount } from "./home";
 
 /** One block per routine due today, made from the routine page's Day card. A routine whose
- * steps are all done starts collapsed to its header. */
+ * steps are all done starts collapsed to its header. The Yesterday toggle shows yesterday's
+ * due steps instead, to check off ones done but not ticked in time. */
 export function RoutinesTodayCard({
   home,
   colorOf,
@@ -28,7 +36,15 @@ export function RoutinesTodayCard({
   colorOf: (lifeAreaId: string | null) => string | null;
   projects: readonly ProjectRead[];
 }) {
-  const totals = home.routines.reduce(
+  const [backfill, setBackfill] = useState(false);
+  const yesterday = addDays(home.today, -1);
+  const past = useQuery({
+    ...listRoutineStepsForDayOptions({ query: { day: yesterday } }),
+    enabled: backfill,
+  });
+  const routines = backfill ? groupByRoutine(past.data ?? []) : home.routines;
+  const day = backfill ? yesterday : home.today;
+  const totals = routines.reduce(
     (sum, routine) => {
       const count = routineCount(routine.steps);
       return { done: sum.done + count.done, total: sum.total + count.total };
@@ -37,19 +53,34 @@ export function RoutinesTodayCard({
   );
   return (
     <SectionCard
-      title="Routines today"
-      description={
-        home.routines.length > 0 ? `${totals.done} of ${totals.total} steps done` : undefined
+      title={backfill ? "Routines yesterday" : "Routines today"}
+      description={routines.length > 0 ? `${totals.done} of ${totals.total} steps done` : undefined}
+      action={
+        <button
+          type="button"
+          aria-pressed={backfill}
+          onClick={() => setBackfill(!backfill)}
+          title={backfill ? "Back to today" : "Check off yesterday's steps"}
+          className="flex h-7 items-center gap-1 rounded-(--radius-6) px-2 type-meta text-(--text-tertiary) outline-none hover:bg-(--bg-hover) hover:text-(--text-secondary) focus-visible:ring-2 focus-visible:ring-(--focus-ring) aria-pressed:bg-(--bg-pressed) aria-pressed:text-(--text-primary)"
+        >
+          <History aria-hidden className="size-3.5" />
+          Yesterday
+        </button>
       }
     >
-      {home.routines.length === 0 ? (
-        <CardEmpty>No routines due today.</CardEmpty>
+      {backfill && past.isPending ? (
+        <CardEmpty>Loading…</CardEmpty>
+      ) : routines.length === 0 ? (
+        <CardEmpty>
+          {backfill ? "No routines were due yesterday." : "No routines due today."}
+        </CardEmpty>
       ) : (
         <div className="-mx-2 flex flex-col">
-          {home.routines.map((routine) => (
+          {routines.map((routine) => (
             <RoutineBlock
-              key={routine.routine_id}
+              key={`${day}-${routine.routine_id}`}
               routine={routine}
+              day={day}
               today={home.today}
               colorOf={colorOf}
               projects={projects}
@@ -61,13 +92,39 @@ export function RoutinesTodayCard({
   );
 }
 
+/** Yesterday's due steps as Home's routine blocks (no streaks or fed metrics there). */
+export function groupByRoutine(steps: readonly RoutineStepDay[]): HomeRoutineRead[] {
+  const groups = new Map<string, HomeRoutineRead>();
+  for (const step of steps) {
+    const group = groups.get(step.routine_id) ?? {
+      routine_id: step.routine_id,
+      title: step.routine_title,
+      steps: [],
+    };
+    group.steps.push({
+      step_id: step.step_id,
+      title: step.title,
+      life_area_id: step.life_area_id,
+      project_id: step.project_id,
+      status: step.status,
+      streak: 0,
+      metric: null,
+    });
+    groups.set(step.routine_id, group);
+  }
+  return [...groups.values()];
+}
+
 function RoutineBlock({
   routine,
+  day,
   today,
   colorOf,
   projects,
 }: {
   routine: HomeRoutineRead;
+  /** The day shown: today, or yesterday while backfilling. */
+  day: string;
   today: string;
   colorOf: (lifeAreaId: string | null) => string | null;
   projects: readonly ProjectRead[];
@@ -81,16 +138,18 @@ function RoutineBlock({
   const failToast = useChangeToast((state) => state.fail);
   const skipDay = useMutation({
     ...skipRoutineDayMutation(),
-    onSuccess: (change) => showToast(`Skipped day · ${weekdayDate(today)}`, change.batch_id),
+    onSuccess: (change) => showToast(`Skipped day · ${weekdayDate(day)}`, change.batch_id),
   });
   const completeStep = useMutation(setRoutineStepDayMutation());
-  const remainingSteps = routine.steps.filter((step) => step.status === "todo");
+  const remainingSteps = routine.steps.filter(
+    (step) => step.status === "todo" || step.status === "missed",
+  );
   const canSkipDay = remainingSteps.length > 0;
   const completeRemaining = async () => {
     const results = await Promise.allSettled(
       remainingSteps.map((step) =>
         completeStep.mutateAsync({
-          path: { step_id: step.step_id, day: today },
+          path: { step_id: step.step_id, day },
           body: { status: "done" },
         }),
       ),
@@ -115,7 +174,7 @@ function RoutineBlock({
       label: "Skip day",
       icon: CircleMinus,
       isDisabled: !canSkipDay || skipDay.isPending,
-      onAction: () => skipDay.mutate({ path: { routine_id: routine.routine_id, day: today } }),
+      onAction: () => skipDay.mutate({ path: { routine_id: routine.routine_id, day } }),
     },
   ];
   const menuLabel = `More for ${routine.title}`;
@@ -176,7 +235,7 @@ function RoutineBlock({
               step={{ id: step.step_id, title: step.title, streak: step.streak }}
               metric={step.metric}
               state={step.status}
-              day={today}
+              day={day}
               today={today}
               routineId={routine.routine_id}
               color={colorOf(step.life_area_id) ?? undefined}

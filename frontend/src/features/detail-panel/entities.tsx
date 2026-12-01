@@ -100,12 +100,21 @@ import {
   useTaskActions,
   useTemplateActions,
 } from "../item-menu/entityActions";
-import { presetFor } from "../life-areas/area/NewMetricModal";
 import { describeRule } from "../life-areas/area/timeScale";
 import { daysBetween, plural, shortDate } from "../life-areas/overview/format";
 import { AREA_PALETTES, areaDataAttribute } from "../life-areas/palette";
-import { currentTarget, EditMetricModal } from "../metrics/EditMetricModal";
-import { formatValue, inputAffixes, parseValue } from "../metrics/format";
+import { EditMetricModal } from "../metrics/EditMetricModal";
+import { EntryRow } from "../metrics/EntryRow";
+import {
+  formatValue,
+  inputAffixes,
+  inputPlaceholder,
+  parseValue,
+  valueProblem,
+} from "../metrics/format";
+import { aggregationOptions, presetFor, SOURCES } from "../metrics/MetricForm";
+import { MetricHero } from "../metrics/MetricHero";
+import { currentTarget } from "../metrics/targets";
 import { PopoverChip } from "../pickers/chips";
 import { DatePickerField } from "../pickers/DatePicker";
 import { EstimateChip } from "../pickers/EstimateChip";
@@ -899,6 +908,24 @@ function TemplatePanel({ id }: { id: string }) {
               </Chip>
             )}
             {template.paused_at && <Chip icon={Pause}>Paused</Chip>}
+            {template.rrule && (
+              // A missed occurrence moves to today only when this is on (one-offs always do).
+              <button
+                type="button"
+                aria-pressed={template.rollover_if_missed}
+                aria-label="Roll over if missed"
+                onClick={() =>
+                  update.mutate({
+                    path,
+                    body: { rollover_if_missed: !template.rollover_if_missed },
+                  })
+                }
+                className={chipClass(template.rollover_if_missed ? "default" : "ghost", true)}
+              >
+                <CalendarClock aria-hidden className="size-3.5 text-(--text-tertiary)" />
+                {template.rollover_if_missed ? "Rolls over if missed" : "Roll over if missed"}
+              </button>
+            )}
           </>
         }
         content={
@@ -1087,17 +1114,6 @@ function EventPanel({ id, day }: { id: string; day: string | null }) {
 
 // ---------- Metric ----------
 
-const MANUAL_AGGREGATIONS = [
-  { id: "sum", label: "Total" },
-  { id: "average", label: "Average" },
-  { id: "latest", label: "Latest" },
-] as const;
-
-const STEP_AGGREGATIONS = [
-  { id: "sum", label: "Days done" },
-  { id: "average", label: "Completion rate" },
-] as const;
-
 const DIRECTIONS = [
   { id: "higher", label: "Higher is better" },
   { id: "lower", label: "Lower is better" },
@@ -1119,24 +1135,34 @@ function MetricPanel({ id }: { id: string }) {
   const isArchived = metric.archived_at !== null;
   const target = currentTarget(metric);
   const amount = (value: number) => formatValue(value, metric);
+  const aimed = target
+    ? target.target_max === null
+      ? amount(target.target_value)
+      : `${amount(target.target_value)} – ${amount(target.target_max)}`
+    : "";
   let progress: string | null = null;
   let goal = "No target";
   if (target?.kind === "per_period" && target.period) {
-    goal = `Target · ${amount(target.target_value)} per ${target.period}`;
+    goal = `Target · ${aimed} per ${target.period}`;
     if (target.current_period) {
-      progress = `${amount(target.current_period.value ?? 0)} of ${amount(target.target_value)} this ${target.period}`;
+      progress = `${amount(target.current_period.value ?? 0)} of ${aimed} this ${target.period}`;
     }
   } else if (target?.kind === "reach_by") {
-    goal = `Target · ${amount(target.target_value)} by ${shortDate(target.end_date ?? target.start_date)}`;
-    if (target.value !== null)
-      progress = `${amount(target.value)} of ${amount(target.target_value)}`;
+    goal = `Target · ${aimed} by ${shortDate(target.end_date ?? target.start_date)}`;
+    if (target.value !== null) progress = `${amount(target.value)} of ${aimed}`;
+  }
+  if (target?.paused_on) {
+    goal = `${goal} · paused`;
+    progress = null;
   }
 
-  const aggregationOptions =
-    metric.source === "routine_step" ? [...STEP_AGGREGATIONS] : [...MANUAL_AGGREGATIONS];
+  const aggregations = aggregationOptions(metric.source).map(([option, label]) => ({
+    id: option,
+    label,
+  }));
   const aggregationLabel =
-    aggregationOptions.find((option) => option.id === metric.aggregation)?.label ??
-    metric.aggregation;
+    aggregations.find((option) => option.id === metric.aggregation)?.label ?? metric.aggregation;
+  const source = SOURCES.find((option) => option.id === metric.source) ?? SOURCES[0];
   const directionLabel = metric.direction === "higher" ? "Higher is better" : "Lower is better";
   const preset = presetFor(metric);
   const measureLabel =
@@ -1163,7 +1189,7 @@ function MetricPanel({ id }: { id: string }) {
               </>
             ) : (
               <>
-                {metric.source === "manual" && (
+                {metric.source === "manual" ? (
                   <button
                     type="button"
                     aria-label="Edit format and unit"
@@ -1173,11 +1199,21 @@ function MetricPanel({ id }: { id: string }) {
                     <preset.icon aria-hidden className="size-3.5 text-(--text-tertiary)" />
                     {measureLabel}
                   </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Edit source"
+                    onClick={() => setEditing(true)}
+                    className={chipClass("default", true)}
+                  >
+                    <source.icon aria-hidden className="size-3.5 text-(--text-tertiary)" />
+                    {source.label}
+                  </button>
                 )}
                 <MenuChip
                   label="Aggregation"
                   value={metric.aggregation}
-                  options={aggregationOptions}
+                  options={aggregations}
                   onChange={(aggregation) =>
                     update.mutate({
                       path,
@@ -1257,6 +1293,7 @@ function MetricEntries({ metric }: { metric: MetricRead }) {
       setInvalid(true);
       return;
     }
+    setInvalid(false);
     log.mutate(
       { path: { metric_id: metric.id }, body: { value, date } },
       {
@@ -1275,125 +1312,112 @@ function MetricEntries({ metric }: { metric: MetricRead }) {
   const visible = showAll ? entries : entries.slice(0, ENTRIES_PREVIEW_LIMIT);
 
   return (
-    <section aria-label="Entries" className="mt-1 flex flex-col gap-2">
-      <div className="flex h-6 items-center gap-1.5">
-        <h3 className="type-label text-(--text-tertiary)">Entries</h3>
-        {entries.length > 0 && (
-          <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--counter-bg) px-1.5 type-tag font-medium text-(--text-secondary) tabular-nums">
-            {entries.length}
-          </span>
-        )}
-      </div>
-      {canLog && (
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5">
-            <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-1 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-2.5 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200">
-              {prefix && <span className="text-xs text-(--text-tertiary)">{prefix}</span>}
-              <input
-                aria-label="Log value"
-                inputMode={metric.format === "duration" ? "text" : "decimal"}
-                placeholder={metric.format === "duration" ? "1:30" : "Log a value…"}
-                value={text}
-                disabled={log.isPending}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setInvalid(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") submit();
-                }}
-                className="w-full min-w-0 bg-transparent type-body text-(--text-primary) tabular-nums outline-none placeholder:text-(--text-disabled)"
-              />
-              {suffix && <span className="shrink-0 text-xs text-(--text-tertiary)">{suffix}</span>}
-            </label>
-            <span className="w-[136px] shrink-0">
-              <DatePickerField
-                label="Entry date"
-                value={date}
-                onChange={(next) => {
-                  setDate(next);
-                  setInvalid(false);
-                }}
-              />
+    <>
+      <MetricHero metric={metric} entries={entriesQuery.data ?? []} />
+      <section aria-label="Entries" className="mt-1 flex flex-col gap-2">
+        <div className="flex h-6 items-center gap-1.5">
+          <h3 className="type-label text-(--text-tertiary)">Entries</h3>
+          {entries.length > 0 && (
+            <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-(--counter-bg) px-1.5 type-tag font-medium text-(--text-secondary) tabular-nums">
+              {entries.length}
             </span>
-            <Button
-              size="sm"
-              isDisabled={log.isPending || text.trim() === ""}
-              onPress={submit}
-              className="button--area h-8 shrink-0 px-2.5"
-            >
-              <Plus aria-hidden className="size-3.5" />
-              Log
-            </Button>
-          </div>
-          {invalid && (
-            <p role="alert" className="type-meta text-(--text-danger)">
-              {date > maxDay ? "Pick today or an earlier date." : "Enter a valid number."}
-            </p>
           )}
-          {log.error && <QueryError error={log.error} />}
         </div>
-      )}
-      {entries.length === 0 ? (
-        <p className="type-meta text-(--text-tertiary)">
-          {isManual ? "No entries yet." : "Entries are counted from this metric’s routine step."}
-        </p>
-      ) : (
-        <ul className="flex flex-col">
-          {visible.map((entry, index) => {
-            const label = formatValue(entry.value, metric);
-            return (
-              <li
-                key={entry.id ?? `${entry.date}-${index}`}
-                className="group flex min-h-7 items-center gap-2 type-body"
+        {canLog && (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5">
+              <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-1 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-2.5 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-200">
+                {prefix && <span className="text-xs text-(--text-tertiary)">{prefix}</span>}
+                <input
+                  aria-label="Log value"
+                  inputMode={metric.format === "duration" ? "text" : "decimal"}
+                  placeholder={inputPlaceholder(metric.format) ?? "Log a value…"}
+                  value={text}
+                  disabled={log.isPending}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setInvalid(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") submit();
+                  }}
+                  className="w-full min-w-0 bg-transparent type-body text-(--text-primary) tabular-nums outline-none placeholder:text-(--text-disabled)"
+                />
+                {suffix && (
+                  <span className="shrink-0 text-xs text-(--text-tertiary)">{suffix}</span>
+                )}
+              </label>
+              <span className="w-[136px] shrink-0">
+                <DatePickerField
+                  label="Entry date"
+                  value={date}
+                  onChange={(next) => {
+                    setDate(next);
+                    setInvalid(false);
+                  }}
+                />
+              </span>
+              <Button
+                size="sm"
+                isDisabled={log.isPending || text.trim() === ""}
+                onPress={submit}
+                className="button--area h-8 shrink-0 px-2.5"
               >
-                <span className="w-[62px] shrink-0 type-meta text-(--text-tertiary) tabular-nums">
-                  {shortDate(entry.date)}
-                </span>
-                <span className="shrink-0 font-medium text-(--text-primary) tabular-nums">
-                  {label}
-                </span>
-                {entry.note && (
-                  <span className="min-w-0 flex-1 truncate type-meta text-(--text-secondary)">
-                    {entry.note}
-                  </span>
-                )}
-                <span className="flex-1" />
-                {canLog && entry.id !== null && (
-                  <button
-                    type="button"
-                    aria-label={`Delete ${label} on ${shortDate(entry.date)}`}
-                    onClick={() => {
-                      const entryId = entry.id;
-                      if (entryId === null) return;
-                      deleteWithUndo({ kind: "metric_entry", id: entryId, label }, () =>
-                        deleteMetricEntry({
-                          path: { entry_id: entryId },
-                          throwOnError: true,
-                          keepalive: true,
-                        }),
-                      );
-                    }}
-                    className="grid size-6 shrink-0 place-items-center rounded-(--radius-6) text-(--text-tertiary) opacity-0 outline-none group-hover:opacity-100 hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
-                  >
-                    <X aria-hidden className="size-3.5" />
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {entries.length > ENTRIES_PREVIEW_LIMIT && (
-        <button
-          type="button"
-          onClick={() => setShowAll((value) => !value)}
-          className="self-start type-meta text-(--text-secondary) hover:text-(--text-primary)"
-        >
-          {showAll ? "Show fewer" : `Show all ${entries.length} entries`}
-        </button>
-      )}
-    </section>
+                <Plus aria-hidden className="size-3.5" />
+                Log
+              </Button>
+            </div>
+            {invalid && (
+              <p role="alert" className="type-meta text-(--text-danger)">
+                {date > maxDay
+                  ? "Pick today or an earlier date."
+                  : (valueProblem(text, metric.format) ?? "Enter a valid number.")}
+              </p>
+            )}
+            {log.error && <QueryError error={log.error} />}
+          </div>
+        )}
+        {entries.length === 0 ? (
+          <p className="type-meta text-(--text-tertiary)">
+            {isManual
+              ? "No entries yet."
+              : `Entries come from ${SOURCES.find((option) => option.id === metric.source)?.label.toLowerCase() ?? "its source"}.`}
+          </p>
+        ) : (
+          <ul className="flex flex-col">
+            {visible.map((entry, index) => (
+              <EntryRow
+                key={entry.id ?? `${entry.date}-${index}`}
+                metric={metric}
+                entry={entry}
+                canEdit={canLog}
+                onDelete={() => {
+                  const entryId = entry.id;
+                  if (entryId === null) return;
+                  const label = formatValue(entry.value, metric);
+                  deleteWithUndo({ kind: "metric_entry", id: entryId, label }, () =>
+                    deleteMetricEntry({
+                      path: { entry_id: entryId },
+                      throwOnError: true,
+                      keepalive: true,
+                    }),
+                  );
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        {entries.length > ENTRIES_PREVIEW_LIMIT && (
+          <button
+            type="button"
+            onClick={() => setShowAll((value) => !value)}
+            className="self-start type-meta text-(--text-secondary) hover:text-(--text-primary)"
+          >
+            {showAll ? "Show fewer" : `Show all ${entries.length} entries`}
+          </button>
+        )}
+      </section>
+    </>
   );
 }
 

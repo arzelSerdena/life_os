@@ -413,10 +413,10 @@ def unarchive_routine(session: Session, routine_id: UUID) -> tuple[Routine, str 
 
 
 def delete_routine(session: Session, routine_id: UUID) -> None:
-    """Move the routine to the Trash with its steps. Refused while one of its steps feeds
-    a metric."""
+    """Move the routine to the Trash with its steps. Refused while it, or one of its
+    steps, feeds a metric."""
     routine = get_routine(session, routine_id)
-    _ensure_no_metrics(session, [step.id for step in routine.steps])
+    _ensure_no_metrics(session, [step.id for step in routine.steps], [routine.id])
     trash.trash_item(session, routine, routine.steps)
 
 
@@ -553,21 +553,27 @@ def clear_log(session: Session, step_id: UUID, day: date) -> StepDay:
 # ---------- Helpers ----------
 
 
-def metrics_using(session: Session, step_ids: list[UUID]) -> list[Metric]:
-    """Metrics fed by these steps, archived ones included: they still need the step."""
-    return list(
-        session.scalars(
-            select(Metric).where(Metric.routine_step_id.in_(step_ids)).order_by(Metric.id)
-        ).all()
-    )
+def metrics_using(
+    session: Session, step_ids: list[UUID], routine_ids: Sequence[UUID] = ()
+) -> list[Metric]:
+    """Metrics fed by these steps (or these whole routines), archived ones included:
+    they still need their source."""
+    fed = Metric.routine_step_id.in_(step_ids)
+    if routine_ids:
+        fed = fed | Metric.routine_id.in_(routine_ids)
+    return list(session.scalars(select(Metric).where(fed).order_by(Metric.id)).all())
 
 
-def _ensure_no_metrics(session: Session, step_ids: list[UUID]) -> None:
-    metrics = metrics_using(session, step_ids)
+def _ensure_no_metrics(
+    session: Session, step_ids: list[UUID], routine_ids: Sequence[UUID] = ()
+) -> None:
+    metrics = metrics_using(session, step_ids, routine_ids)
     if metrics:
         names = ", ".join(f'"{metric.title}"' for metric in metrics)
         raise ConflictError(
-            f"The metric {names} counts this step's days. Delete the metric first."
+            f"The metric {names} counts this routine's days. Delete the metric first."
+            if len(metrics) == 1 and routine_ids and metrics[0].routine_id is not None
+            else f"The metric {names} counts this step's days. Delete the metric first."
             if len(metrics) == 1
             else f"The metrics {names} count these steps' days. Delete the metrics first."
         )

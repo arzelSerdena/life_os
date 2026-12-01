@@ -16,7 +16,7 @@ from app.models import LifeArea, Metric, MetricTarget, Project, Routine, Task
 from app.services import block_instances, projects_overview, rollover, routines, templates
 from app.services import metric_targets as targets
 from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
-from app.services.metric_entries import entries_of
+from app.services.metric_entries import Entry, entries_of
 from app.services.overview import DateRange, outcome_for, target_for
 from app.services.task_rules import in_inbox
 from app.services.visibility import in_live_area
@@ -25,6 +25,8 @@ from app.services.visibility import in_live_area
 # Coming up covers this many days after today.
 DUE_SOON_DAYS = 7
 COMING_UP_DAYS = 7
+# Days of values behind a Log today row's sparkline.
+RECENT_DAYS = 14
 
 
 @dataclass(frozen=True)
@@ -51,15 +53,17 @@ class HomeRoutine:
 
 @dataclass(frozen=True)
 class LogMetric:
-    """A manual metric with a per-day or per-week target and no entry today. value is the
-    week's so far (per-week targets); days_met of days_counted are this week's days before
-    today that met a per-day target."""
+    """A manual metric with no entry today and a per-day or per-week target, or shown in
+    Log today by choice. value is the week's so far (per-week targets); days_met of
+    days_counted are this week's days before today that met a per-day target. recent is
+    the last RECENT_DAYS days' values, oldest first."""
 
     metric: Metric
-    target: MetricTarget
+    target: MetricTarget | None
     value: float | None
     days_met: int
     days_counted: int
+    recent: list[float | None]
 
 
 @dataclass(frozen=True)
@@ -258,28 +262,54 @@ def _current_target(metric: Metric, today: date) -> MetricTarget | None:
 
 
 def _to_log(metric: Metric, today: date) -> LogMetric | None:
-    """A manual metric still to log today: a per-day or per-week target and no entry today."""
-    if metric.source != "manual":
+    """A manual metric still to log today: no entry today, and a running per-day or
+    per-week target or show_in_log_today."""
+    if metric.source != "manual" or any(entry.date == today for entry in metric.entries):
         return None
     target = _current_target(metric, today)
-    if target is None or target.kind != "per_period" or target.period not in ("day", "week"):
+    daily_or_weekly = (
+        target is not None
+        and target.kind == "per_period"
+        and target.period in ("day", "week")
+        and target.start_date <= today
+        and not _paused(target, today)
+    )
+    if not daily_or_weekly and not metric.show_in_log_today:
         return None
-    if target.start_date > today or any(entry.date == today for entry in metric.entries):
-        return None
+    recent = _recent(metric, today)
+    if target is None or not daily_or_weekly:
+        return LogMetric(metric, target, None, 0, 0, recent)
     week_start = max(targets.period_start(today, "week"), target.start_date)
     if target.period == "week":
         entries = [entry for entry in entries_of(metric) if week_start <= entry.date <= today]
-        return LogMetric(metric, target, targets.combine(metric, entries), 0, 0)
+        return LogMetric(metric, target, targets.combine(metric, entries), 0, 0, recent)
     days = [week_start + timedelta(days=n) for n in range((today - week_start).days)]
     met = sum(
-        targets.reaches(
+        targets.meets(
             metric,
             targets.combine(metric, [entry for entry in entries_of(metric) if entry.date == day]),
-            target.target_value,
+            target,
         )
         for day in days
     )
-    return LogMetric(metric, target, None, met, len(days))
+    return LogMetric(metric, target, None, met, len(days), recent)
+
+
+def _recent(metric: Metric, today: date) -> list[float | None]:
+    """Each of the last RECENT_DAYS days' value, oldest first."""
+    first = today - timedelta(days=RECENT_DAYS - 1)
+    by_day: dict[date, list[Entry]] = {}
+    for entry in entries_of(metric):
+        if first <= entry.date <= today:
+            by_day.setdefault(entry.date, []).append(entry)
+    return [
+        targets.combine(metric, by_day.get(first + timedelta(days=n), []))
+        for n in range(RECENT_DAYS)
+    ]
+
+
+def _paused(target: MetricTarget, today: date) -> bool:
+    return target.paused_on is not None and target.paused_on <= today
 
 
 def _behind(metric: Metric, today: date) -> PushMetric | None:
@@ -287,6 +317,8 @@ def _behind(metric: Metric, today: date) -> PushMetric | None:
     behind before it is over, and Log today already lists them."""
     target = _current_target(metric, today)
     if target is None or target.start_date > today or target.period == "day":
+        return None
+    if _paused(target, today):
         return None
     outcome = outcome_for(metric, "week", DateRange(today, today), today)
     if outcome.status != "behind":

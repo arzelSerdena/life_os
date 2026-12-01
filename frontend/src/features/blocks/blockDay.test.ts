@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { BlockDayItemRead, BlockDayRead, DayRead, TaskRead } from "../../client/types.gen";
-import { blockMembers, daysOutsideBlocks, groupItems, isEmptySlot } from "./blockDay";
+import {
+  blockMembers,
+  daysOutsideBlocks,
+  groupItems,
+  hasEnded,
+  isEmptySlot,
+  unfinishedTasks,
+} from "./blockDay";
 
 function item(overrides: Partial<BlockDayItemRead> = {}): BlockDayItemRead {
   return {
@@ -97,5 +104,31 @@ describe("isEmptySlot", () => {
     expect(isEmptySlot(item({ kind: "task_slot", task: task("1") }))).toBe(false);
     expect(isEmptySlot(item({ kind: "task_slot", rolled_out: true }))).toBe(false);
     expect(isEmptySlot(item())).toBe(false);
+  });
+});
+
+describe("moving unfinished tasks", () => {
+  const open = { ...task("1"), status: "todo" } as TaskRead;
+  const done = { ...task("2"), status: "done" } as TaskRead;
+  const items = [
+    item({ kind: "task", task: open }),
+    item({ kind: "task", task: done }),
+    item({ kind: "task", task: null, rolled_out: true, title: "Moved" }),
+    item(),
+  ];
+
+  it("counts the open tasks only", () => {
+    expect(unfinishedTasks(block(items)).map((found) => found.task?.id)).toEqual(["1"]);
+  });
+
+  it("is offered once the block has ended", () => {
+    const today = block(items);
+    expect(hasEnded(today, "2026-11-18", "09:34")).toBe(false);
+    expect(hasEnded(today, "2026-11-18", "09:35")).toBe(true);
+    expect(hasEnded(block(items, { day: "2026-11-17" }), "2026-11-18", "08:00")).toBe(true);
+    expect(hasEnded(block(items, { day: "2026-11-19" }), "2026-11-18", "23:00")).toBe(false);
+    expect(
+      hasEnded(block(items, { is_cancelled: true, day: "2026-11-17" }), "2026-11-18", "08:00"),
+    ).toBe(false);
   });
 });

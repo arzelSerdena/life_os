@@ -482,6 +482,13 @@ class BlockDayChange(BaseModel):
     batch_id: str | None
 
 
+class BlockDayMove(BaseModel):
+    """The block day after its open tasks moved to today, and how many moved."""
+
+    block_day: BlockDayRead
+    moved: int
+
+
 class BlockDayUpdate(BaseModel):
     """Shift the block within its day (null goes back to the schedule's time), or cancel
     and restore this day."""

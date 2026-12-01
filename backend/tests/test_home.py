@@ -279,7 +279,7 @@ def test_needs_a_push_lists_metrics_behind_their_current_target(
 
     assert [(row["title"], row["value"], row["ends_on"]) for row in rows] == [
         ("Job applications", 1, "2026-11-30"),
-        ("Recruiter replies", None, "2026-11-30"),
+        ("Recruiter replies", 0.0, "2026-11-30"),
     ]
     assert rows[1]["metric_id"] == replies["id"]
 

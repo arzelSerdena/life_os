@@ -53,6 +53,20 @@ class HomeMetricRead(BaseModel):
     target_kind: TargetKind
     target_period: Period | None
     target_value: float
+    target_max: float | None = None
+
+    @staticmethod
+    def metric_fields(metric: Metric) -> dict[str, object]:
+        return {
+            "metric_id": metric.id,
+            "life_area_id": metric.life_area_id,
+            "project_id": metric.project_id,
+            "title": metric.title,
+            "format": metric.format,
+            "unit": metric.unit,
+            "aggregation": metric.aggregation,
+            "direction": metric.direction,
+        }
 
     @staticmethod
     def fields(metric: Metric, target: MetricTarget) -> dict[str, object]:
@@ -68,6 +82,7 @@ class HomeMetricRead(BaseModel):
             "target_kind": target.kind,
             "target_period": target.period,
             "target_value": target.target_value,
+            "target_max": target.target_max,
         }
 
 
@@ -77,14 +92,29 @@ class HomeDeadlineRead(HomeMetricRead):
     day: dt.date
 
 
-class LogMetricRead(HomeMetricRead):
-    """A manual metric with a per-day or per-week target and no entry today. value is the
-    week so far (per-week targets); days_met of days_counted are this week's days before
-    today that met a per-day target."""
+class LogMetricRead(BaseModel):
+    """A manual metric with no entry today and a per-day or per-week target, or shown in
+    Log today by choice (then its target, if any, may be of any kind). value is the week
+    so far (per-week targets); days_met of days_counted are this week's days before today
+    that met a per-day target. recent holds the last 14 days' values, oldest first (None
+    for a day with no entries), for the row's sparkline."""
 
+    metric_id: UUID
+    life_area_id: UUID
+    project_id: UUID | None
+    title: str
+    format: Format
+    unit: str | None
+    aggregation: Aggregation
+    direction: Direction
+    target_kind: TargetKind | None
+    target_period: Period | None
+    target_value: float | None
+    target_max: float | None
     value: float | None
     days_met: int
     days_counted: int
+    recent: list[float | None]
 
 
 class PushMetricRead(HomeMetricRead):
@@ -196,10 +226,15 @@ class HomeRead(BaseModel):
             log=[
                 LogMetricRead.model_validate(
                     {
-                        **HomeMetricRead.fields(item.metric, item.target),
+                        **HomeMetricRead.metric_fields(item.metric),
+                        "target_kind": None if item.target is None else item.target.kind,
+                        "target_period": None if item.target is None else item.target.period,
+                        "target_value": None if item.target is None else item.target.target_value,
+                        "target_max": None if item.target is None else item.target.target_max,
                         "value": item.value,
                         "days_met": item.days_met,
                         "days_counted": item.days_counted,
+                        "recent": item.recent,
                     }
                 )
                 for item in home.log

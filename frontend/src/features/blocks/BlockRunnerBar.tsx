@@ -18,13 +18,14 @@ import { createPortal } from "react-dom";
 import { APP_NAME } from "../../brand";
 import { getBlockDayOptions } from "../../client/@tanstack/react-query.gen";
 import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
-import { useBlockTimer } from "../../stores/blockTimerStore";
+import { startTimerSync, useBlockTimer } from "../../stores/blockTimerStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { notify, playChime } from "./blockAlarms";
 import { lengthLabel } from "./blocks";
 import {
   elapsed,
   formatClock,
+  isFocus,
   isRunnable,
   isRunning,
   isTimeUp,
@@ -32,6 +33,7 @@ import {
   remaining,
   type TimerRun,
 } from "./blockTimer";
+import { isTimerLeader } from "./timerSync";
 import { useBlockStartAlarms } from "./useBlockStartAlarms";
 import { type BlockTimerActions, runQueryPath, useBlockTimerActions } from "./useBlockTimerActions";
 import { useDocumentPiP } from "./useDocumentPiP";
@@ -39,6 +41,7 @@ import { useDocumentPiP } from "./useDocumentPiP";
 /** Mounted once by AppLayout: the start alarms, and the runner bar while a timer runs. */
 export function BlockRunnerHost() {
   useBlockStartAlarms();
+  useEffect(() => startTimerSync(), []);
   const run = useBlockTimer((state) => state.run);
   return run ? <BlockRunnerBar run={run} /> : null;
 }
@@ -66,7 +69,8 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
   const muted = useBlockTimer((state) => state.muted);
   const updateRun = useBlockTimer((state) => state.updateRun);
   const setRun = useBlockTimer((state) => state.setRun);
-  const query = useQuery(getBlockDayOptions(runQueryPath(run)));
+  const focus = isFocus(run);
+  const query = useQuery({ ...getBlockDayOptions(runQueryPath(run)), enabled: !focus });
   const block = query.data;
   const now = useNow(isRunning(run));
   const pip = useDocumentPiP();
@@ -77,19 +81,25 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
 
   // Time up: chime and notify once, then wait (or move on with auto-advance).
   useEffect(() => {
-    if (!isRunning(run) || run.alarmed || !isTimeUp(run, now)) return;
+    // Only the leading tab chimes and moves on, so other open tabs don't repeat it.
+    if (!isRunning(run) || run.alarmed || !isTimeUp(run, now) || !isTimerLeader()) return;
     updateRun((current) => ({ ...current, alarmed: true }));
     if (!muted) playChime();
     const next = block ? nextRunnable(block, run.position) : null;
     notify(
       `Time's up: ${run.stepTitle}`,
-      next ? `Next: ${next.title}` : `That was the last step of ${run.blockTitle}`,
+      focus
+        ? "Focus session over"
+        : next
+          ? `Next: ${next.title}`
+          : `That was the last step of ${run.blockTitle}`,
     );
-    if (autoAdvance && block) actions.advance(true);
-  }, [now, run, muted, autoAdvance, block, actions, updateRun]);
+    if (autoAdvance && block && !focus) actions.advance(true);
+  }, [now, run, muted, autoAdvance, block, actions, updateRun, focus]);
 
   // Follow the block: a step checked off elsewhere moves on, a cancelled or deleted day stops.
   useEffect(() => {
+    if (focus || !isTimerLeader()) return;
     if (query.error) {
       setRun(null);
       return;
@@ -101,7 +111,7 @@ function BlockRunnerBar({ run }: { run: TimerRun }) {
     }
     const item = block.items[run.position];
     if (!item || !isRunnable(item)) actions.advance();
-  }, [block, query.isFetching, query.error, run.position, actions, setRun]);
+  }, [block, query.isFetching, query.error, run.position, actions, setRun, focus]);
 
   // The pop-out closes with the timer.
   useEffect(() => {
@@ -283,7 +293,8 @@ function RunnerControls({
   const over = left !== null && left <= 0;
   const planned = run.plannedMs === null ? null : run.plannedMs + run.extraMs;
   const progress = planned ? Math.min(1, spent / planned) : 0;
-  const next: BlockDayItemRead | null = block ? nextRunnable(block, run.position) : null;
+  const focus = isFocus(run);
+  const next: BlockDayItemRead | null = block && !focus ? nextRunnable(block, run.position) : null;
   const nextLength = next ? lengthLabel(next) : "";
 
   return (
@@ -314,9 +325,13 @@ function RunnerControls({
           <p className="truncate type-meta text-(--text-tertiary)">
             {over
               ? "Time's up"
-              : next
-                ? `Next: ${next.title}${nextLength ? ` · ${nextLength}` : ""}`
-                : "Last step"}
+              : focus
+                ? run.taskId
+                  ? "Done checks the task off"
+                  : "Focus session"
+                : next
+                  ? `Next: ${next.title}${nextLength ? ` · ${nextLength}` : ""}`
+                  : "Last step"}
           </p>
         </div>
         <span
@@ -343,14 +358,16 @@ function RunnerControls({
         </button>
         <TextButton icon={Check} label="Done" onClick={() => actions.advance(true)} />
         <TextButton icon={Plus} label="5m" title="Add 5 minutes" onClick={() => actions.extend()} />
-        <IconButton icon={SkipForward} label="Skip" onClick={() => actions.advance()} />
+        {!focus && <IconButton icon={SkipForward} label="Skip" onClick={() => actions.advance()} />}
         <div className="flex-1" />
-        <IconButton
-          icon={FastForward}
-          label="Auto-advance"
-          pressed={autoAdvance}
-          onClick={() => setAutoAdvance(!autoAdvance)}
-        />
+        {!focus && (
+          <IconButton
+            icon={FastForward}
+            label="Auto-advance"
+            pressed={autoAdvance}
+            onClick={() => setAutoAdvance(!autoAdvance)}
+          />
+        )}
         <IconButton
           icon={muted ? VolumeX : Volume2}
           label={muted ? "Unmute" : "Mute"}

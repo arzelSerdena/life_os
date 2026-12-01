@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import clock
 from app.errors import ConflictError, NotFoundError, UnprocessableError
-from app.models import Metric, MetricEntry, MetricTarget, RoutineStep
+from app.models import BlockTemplate, Metric, MetricEntry, MetricTarget, Routine, RoutineStep
 from app.models.base import utc_now
 from app.schemas.metric import (
     EntryCreate,
@@ -27,7 +27,22 @@ from app.services.metric_entries import Entry, entries_of
 from app.services.ownership import ensure_owner_open, resolve_owner
 
 DEFAULT_CURRENCY = "PHP"
+DEFAULT_COUNT_UNIT = "times"
 CURRENCY_CODE = re.compile(r"[A-Z]{3}")
+# How many of the second unit make one of the first, for converting stored values.
+UNIT_FACTORS: dict[tuple[str, str], float] = {
+    ("km", "mi"): 1 / 1.609344,
+    ("mi", "km"): 1.609344,
+    ("kg", "lb"): 1 / 0.45359237,
+    ("lb", "kg"): 0.45359237,
+    ("g", "kg"): 0.001,
+    ("kg", "g"): 1000.0,
+    ("ml", "L"): 0.001,
+    ("L", "ml"): 1000.0,
+    ("m", "km"): 0.001,
+    ("km", "m"): 1000.0,
+}
+SOURCE_REFS = ("routine_step_id", "routine_id", "block_template_id")
 
 # ---------- Metrics ----------
 
@@ -74,20 +89,16 @@ def create_metric(session: Session, data: MetricCreate) -> Metric:
                 "Metrics aren't enabled for this project. Enable metrics on the project first."
             )
     assert owner.life_area_id is not None
-    if data.source == "routine_step":
-        step = _source_step(session, data.routine_step_id)
+    refs = _source_refs(session, data.source, data.model_dump(include=set(SOURCE_REFS)))
+    if data.source != "manual":
         if data.current_value is not None:
             raise UnprocessableError(
-                "A routine-step metric counts the step's days, so it takes no current value."
+                "This metric derives its values from its source, so it takes no current value."
             )
         given = data.model_dump(include={"format", "unit"}, exclude_unset=True)
-        display_format, unit = _step_display(data.aggregation, given)
-        routine_step_id: UUID | None = step.id
+        display_format, unit = _derived_display(data.source, data.aggregation, given)
     else:
-        if data.routine_step_id is not None:
-            raise UnprocessableError("Only a routine-step metric has a routine step.")
-        display_format, unit = _display(data.format, data.unit)
-        routine_step_id = None
+        display_format, unit = _display(data.format, data.unit, data.aggregation)
 
     last_position = session.scalar(select(func.max(Metric.sort_order)))
     metric = Metric(
@@ -98,7 +109,8 @@ def create_metric(session: Session, data: MetricCreate) -> Metric:
         aggregation=data.aggregation,
         direction=data.direction,
         source=data.source,
-        routine_step_id=routine_step_id,
+        **refs,
+        show_in_log_today=data.show_in_log_today,
         life_area_id=owner.life_area_id,
         project_id=owner.project_id,
         sort_order=0 if last_position is None else last_position + 1,
@@ -113,28 +125,71 @@ def update_metric(session: Session, metric_id: UUID, data: MetricUpdate) -> Metr
     """Changing aggregation or direction changes how every target is judged, past ones too.
 
     Changing format without a unit resets the unit to the format's default. Stored values
-    are never converted. A routine-step metric's format follows its aggregation.
+    are converted only with convert_values (see UNIT_FACTORS). A derived metric's format
+    follows its source and aggregation.
+
+    Changing the source checks the fields it needs; a new derived source's display
+    replaces the old one, and switching back to manual starts from a plain number unless
+    a format is given. Typed entries are kept either way.
     """
     metric = get_metric(session, metric_id)
-    changes = data.model_dump(exclude_unset=True)
+    changes = data.model_dump(exclude_unset=True, exclude={"convert_values"})
     display = {field: changes.pop(field) for field in ("format", "unit") if field in changes}
+    ref_changes = {field: changes.pop(field) for field in SOURCE_REFS if field in changes}
+    source = changes.pop("source", metric.source)
     aggregation = changes.get("aggregation", metric.aggregation)
+    source_changed = source != metric.source
 
-    if metric.source == "routine_step":
-        metric.format, metric.unit = _step_display(aggregation, display)
-    elif display:
-        display_format = display.get("format", metric.format)
+    if source_changed or ref_changes:
+        current = {field: getattr(metric, field) for field in SOURCE_REFS}
+        wanted = ref_changes if source_changed else {**current, **ref_changes}
+        for field, value in _source_refs(session, source, wanted).items():
+            setattr(metric, field, value)
+
+    old_unit = metric.unit
+    if source != "manual":
+        metric.format, metric.unit = _derived_display(source, aggregation, display)
+    elif source_changed or display or "aggregation" in changes:
+        display_format = display.get("format", "number" if source_changed else metric.format)
         if "unit" in display:
             unit = display["unit"]
-        elif display_format == metric.format:
+        elif not source_changed and display_format == metric.format:
             unit = metric.unit
         else:
             unit = None
-        metric.format, metric.unit = _display(display_format, unit)
+        metric.format, metric.unit = _display(display_format, unit, aggregation)
+    metric.source = source
+
+    if data.convert_values:
+        _convert_values(metric, old_unit, metric.unit)
 
     for field, value in changes.items():
         setattr(metric, field, value)
     return _save(session, metric)
+
+
+def unit_factor(old: str | None, new: str | None) -> float | None:
+    """How many new units make one old one, when the two convert."""
+    if old is None or new is None or old == new:
+        return None
+    return UNIT_FACTORS.get((old, new))
+
+
+def _convert_values(metric: Metric, old: str | None, new: str | None) -> None:
+    """Multiply the typed entries' and targets' values from old units into new ones."""
+    factor = unit_factor(old, new)
+    if metric.source != "manual" or factor is None:
+        raise UnprocessableError(
+            f"Values can't be converted from {old or 'no unit'} to {new or 'no unit'}."
+        )
+    for entry in metric.entries:
+        entry.value = entry.value * factor
+    for target in metric.targets:
+        target.target_value = target.target_value * factor
+        if target.target_max is not None:
+            target.target_max = target.target_max * factor
+        if target.start_value is not None:
+            target.start_value = target.start_value * factor
 
 
 def move_metric(session: Session, metric_id: UUID, data: MetricMove) -> tuple[Metric, str | None]:
@@ -204,7 +259,7 @@ def add_entry(
     metric = _get_active(session, metric_id)
     if metric.source != "manual":
         raise ConflictError(
-            f"Metric {metric_id} counts its routine step's days. Check off the step instead."
+            f"Metric {metric_id} derives its values from its source, so it takes no typed entries."
         )
     day = data.date or clock.today()
     _check_entry_day(day)
@@ -240,6 +295,8 @@ def add_target(session: Session, metric_id: UUID, data: TargetCreate) -> MetricT
         metric_id=metric.id,
         kind=data.kind,
         target_value=data.target_value,
+        target_max=data.target_max,
+        start_value=data.start_value,
         period=data.period,
         start_date=data.start_date or clock.today(),
         end_date=data.end_date,
@@ -278,6 +335,8 @@ def replace_target(session: Session, target_id: UUID, data: TargetReplace) -> Me
         metric_id=target.metric_id,
         kind=target.kind,
         target_value=changes.get("target_value", target.target_value),
+        target_max=changes.get("target_max", target.target_max),
+        start_value=changes.get("start_value", target.start_value),
         period=changes.get("period", target.period),
         start_date=today,
         end_date=changes.get("end_date", target.end_date),
@@ -290,6 +349,58 @@ def replace_target(session: Session, target_id: UUID, data: TargetReplace) -> Me
     return replacement
 
 
+def pause_target(session: Session, target_id: UUID) -> MetricTarget:
+    """Stop judging the target from today (or its start, if later) until it is resumed."""
+    target = _get_target(session, target_id)
+    _get_active(session, target.metric_id)
+    today = clock.today()
+    if target.end_date is not None and target.end_date < today:
+        raise ConflictError(f"Target {target_id} has already ended.")
+    if target.paused_on is None:
+        target.paused_on = max(today, target.start_date)
+        session.commit()
+        session.refresh(target)
+    return target
+
+
+def resume_target(session: Session, target_id: UUID) -> MetricTarget:
+    """Judge the target again. A per-period target paused after it started ends the day
+    before its pause and a copy starts today, so the paused periods are never judged;
+    otherwise the pause is simply cleared. Returns the target now in use."""
+    target = _get_target(session, target_id)
+    _get_active(session, target.metric_id)
+    if target.paused_on is None:
+        return target
+    today = clock.today()
+    if target.end_date is not None and target.end_date < today:
+        raise ConflictError(f"Target {target_id} has already ended.")
+    paused_on = target.paused_on
+    target.paused_on = None
+    if target.kind == "reach_by" or paused_on <= target.start_date:
+        if target.kind == "per_period":
+            target.start_date = max(target.start_date, today)
+        _check_target(session, target)
+        session.commit()
+        session.refresh(target)
+        return target
+
+    resumed = MetricTarget(
+        metric_id=target.metric_id,
+        kind=target.kind,
+        target_value=target.target_value,
+        target_max=target.target_max,
+        period=target.period,
+        start_date=today,
+        end_date=target.end_date,
+    )
+    target.end_date = paused_on - timedelta(days=1)
+    _check_target(session, resumed, ignore=target)
+    session.add(resumed)
+    session.commit()
+    session.refresh(resumed)
+    return resumed
+
+
 def delete_target(session: Session, target_id: UUID) -> None:
     session.delete(_get_target(session, target_id))
     session.commit()
@@ -298,9 +409,14 @@ def delete_target(session: Session, target_id: UUID) -> None:
 # ---------- Helpers ----------
 
 
-def _display(display_format: str, unit: str | None) -> tuple[str, str | None]:
+def _display(display_format: str, unit: str | None, aggregation: str) -> tuple[str, str | None]:
     """A manual metric's format and unit, checked: a number's unit is an optional suffix,
-    a currency's is an ISO 4217 code (default PHP), and percent and duration have none."""
+    a currency's is an ISO 4217 code (default PHP), and percent and duration have none.
+    A count is a number of entries, "times" unless another unit is given."""
+    if aggregation == "count":
+        if display_format != "number":
+            raise UnprocessableError("A count is a number: how many entries have a value.")
+        return display_format, unit or DEFAULT_COUNT_UNIT
     if display_format == "currency":
         code = (unit or DEFAULT_CURRENCY).upper()
         if not CURRENCY_CODE.fullmatch(code):
@@ -311,22 +427,64 @@ def _display(display_format: str, unit: str | None) -> tuple[str, str | None]:
     return display_format, unit
 
 
-def _step_display(aggregation: str, given: dict[str, str | None]) -> tuple[str, str | None]:
-    """A routine-step metric counts days done (sum) or its completion rate (average)."""
-    if aggregation == "sum":
-        display_format, unit = "number", "days"
-    elif aggregation == "average":
-        display_format, unit = "percent", None
-    else:
+def derived_display(source: str, aggregation: str) -> tuple[str, str | None]:
+    """A derived metric's format and unit: a count is days with a value; routine sources
+    count days done (sum) or a completion rate (average); block and event time are
+    durations; task counts are tasks."""
+    if aggregation == "count":
+        return "number", "days"
+    if source in ("routine_step", "routine"):
+        if aggregation == "sum":
+            return "number", "days"
+        if aggregation == "average":
+            return "percent", None
         raise UnprocessableError(
-            "A routine-step metric adds up days done (sum) or shows its completion rate (average)."
+            "A routine metric adds up days done (sum), counts them (count) or shows its "
+            "completion rate (average)."
         )
+    if source in ("block_time", "event_time"):
+        return "duration", None
+    return "number", "tasks"
+
+
+def _derived_display(
+    source: str, aggregation: str, given: dict[str, str | None]
+) -> tuple[str, str | None]:
+    display_format, unit = derived_display(source, aggregation)
     expected = {"format": display_format, "unit": unit}
     if any(expected[field] != value for field, value in given.items()):
         raise UnprocessableError(
-            "A routine-step metric's format and unit follow from its aggregation."
+            "This metric's format and unit follow from its source and aggregation."
         )
     return display_format, unit
+
+
+SOURCE_REF = {
+    "routine_step": "routine_step_id",
+    "routine": "routine_id",
+    "block_time": "block_template_id",
+}
+
+
+def _source_refs(
+    session: Session, source: str, given: dict[str, UUID | None]
+) -> dict[str, UUID | None]:
+    """The source fields a metric stores, checked: each source takes only its own (a
+    routine step, a routine, or optionally a block)."""
+    refs: dict[str, UUID | None] = dict.fromkeys(SOURCE_REFS)
+    own = SOURCE_REF.get(source)
+    for field, value in given.items():
+        if value is not None and field != own:
+            raise UnprocessableError(f"A {source.replace('_', ' ')} metric has no {field}.")
+    if source == "routine_step":
+        refs["routine_step_id"] = _source_step(session, given.get("routine_step_id")).id
+    elif source == "routine":
+        refs["routine_id"] = _source_routine(session, given.get("routine_id")).id
+    elif source == "block_time":
+        block_id = given.get("block_template_id")
+        if block_id is not None:
+            refs["block_template_id"] = _source_block(session, block_id).id
+    return refs
 
 
 def _source_step(session: Session, step_id: UUID | None) -> RoutineStep:
@@ -338,6 +496,26 @@ def _source_step(session: Session, step_id: UUID | None) -> RoutineStep:
     if step.archived_at is not None or step.routine.archived_at is not None:
         raise ConflictError(f"Routine step {step_id} is archived. Restore it first.")
     return step
+
+
+def _source_routine(session: Session, routine_id: UUID | None) -> Routine:
+    if routine_id is None:
+        raise UnprocessableError("A routine metric needs routine_id.")
+    routine = session.get(Routine, routine_id)
+    if routine is None:
+        raise UnprocessableError(f"Routine {routine_id} not found")
+    if routine.archived_at is not None:
+        raise ConflictError(f"Routine {routine_id} is archived. Restore it first.")
+    return routine
+
+
+def _source_block(session: Session, block_id: UUID) -> BlockTemplate:
+    block = session.get(BlockTemplate, block_id)
+    if block is None:
+        raise UnprocessableError(f"Block {block_id} not found")
+    if block.archived_at is not None:
+        raise ConflictError(f"Block {block_id} is archived. Restore it first.")
+    return block
 
 
 def _check_entry_day(day: date) -> None:
@@ -355,7 +533,13 @@ def _check_target(
         if target.period is not None:
             raise UnprocessableError("Only a per-period target has a period.")
     elif target.period is None:
-        raise UnprocessableError("A per-period target needs a period: day, week or month.")
+        raise UnprocessableError(
+            "A per-period target needs a period: day, week, month, quarter or year."
+        )
+    elif target.start_value is not None:
+        raise UnprocessableError("Only a reach-by target has a start value.")
+    if target.target_max is not None and target.target_max < target.target_value:
+        raise UnprocessableError("A range's top can't be below its bottom.")
     if target.end_date is not None and target.end_date < target.start_date:
         raise UnprocessableError("The end date can't be before the start date.")
 

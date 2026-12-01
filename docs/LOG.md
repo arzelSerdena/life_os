@@ -4,6 +4,14 @@
 
 **Done**
 
+- **Slice 2B.4 (Metrics & goals upgrades, routines & blocks polish)** on `feat/modules-v1-polish`:
+  - Migration `0006_metric_sources_and_targets.py`: metrics gain `routine_id`, `block_template_id`, `show_in_log_today`, the sources `routine`, `block_time`, `task_count`, `event_time` and the `count` aggregation (`ck_metrics_derived_display` replaces `routine_step_display`); targets gain `quarter`/`year`, `target_max` (ranges), `start_value` (reach-by baseline) and `paused_on`.
+  - Metrics backend: derived entries for every source in `services/metric_entries.py` (cached on the session until its next flush); the source can change (`MetricUpdate.source` and its reference), `convert_values` converts entries and targets between km/mi, kg/lb, g/kg, ml/L, m/km; `metric_targets.py` adds quarter/year periods, `count`, `meets` (ranges), `period_value` (an empty sum or count is 0, so lower-is-better limits are met) and pauses (`last_judged`); `POST /api/metric-targets/{id}/pause` and `/resume`. Outcomes, Wins and Home use the same rules; Home's Log today takes opt-in metrics and returns `recent` (14 days) and `target_max`. Deleting a block, or a routine, that feeds a metric is refused (409); purging a routine turns its metrics manual.
+  - `POST /api/blocks/days/{schedule}/{day}/move-unfinished`: the block day's open tasks move to today out of the block, all-day, leaving ghosts (not undoable, like rollover).
+  - Frontend: `features/metrics/MetricForm.tsx` (the shared New/Edit metric fields: Source menu with the step, routine and block pickers, presets incl. Steps, Calories, Volume and Rating, the full ISO currency list, aggregations per source, range, start value, quarter/year, Show in Log today); Edit metric converts values when units convert and pauses/resumes the target; durations need a unit (`valueProblem`, `inputPlaceholder`); the metric panel's hero (`MetricHero.tsx`, `hero.ts`: this period's value in tabular figures, change vs the last period, hover sparkline) and inline-editable entries (`EntryRow.tsx`); Log today rows show a hover sparkline; `Ctrl K` quick-log ("Log Weight…" commands, found by typing) and Start focus (25m), also in every open task's ⋯ menu.
+  - Routines and blocks: the Routines today card's Yesterday toggle (check off yesterday's steps); ad-hoc focus sessions in the Focus Pill (`startFocus`, `kind: "focus"`; Done checks the task off); "Move N to Today" on ended blocks (`MoveUnfinishedButton.tsx`); the block timer stays the same in every tab (`timerSync.ts`: `BroadcastChannel`, newest change wins, a Web Lock leader alone chimes and auto-advances); the Roll over if missed switch on recurring tasks' panels.
+  - Checks: pytest (new `test_metric_sources.py`; quarter/year and empty-period cases in `test_metrics.py`; `move-unfinished` in `test_block_days.py`), Vitest (new `hero.test.ts`, `timerSync.test.ts`, quick-log in `commands.test.ts`, duration and conversion cases in `format.test.ts`, block helpers in `blockDay.test.ts`, range lines in `home.test.ts`), Playwright (`context-menus.spec.ts` lists Start focus).
+
 - **Slice 2B.3 (Smart Typing, attachments & task power actions)** on `feat/smart-typing-attachments`:
   - Migration `0005_attachments.py`: `attachments` (task, file name, type, size, `storage_key`, `status` `pending`/`confirmed`; cascade with the task). `Task.attachment_count` is a correlated `column_property`, so lists get it with no extra query.
   - API (`routers/attachments.py`, `services/attachments.py`): `POST /api/attachments/presign` (10 MB and the per-user `storage_quota_bytes`, 1 GB, both 413; a pending row before the URL is signed; rate-limited 60/min), `POST /api/attachments/{id}/confirm` (checks the object with `size`), `GET /api/attachments/{id}/download`, `DELETE /api/attachments/{id}`, `GET /api/tasks/{id}/attachments` (with signed links; raster images are served as images for thumbnails, everything else as `application/octet-stream`). Storage errors are a 502 everywhere. The Trash purge deletes purged tasks' objects; the purge cron also clears uploads pending over 24 h (`{"purged", "uploads"}`).
@@ -63,10 +71,10 @@
 
 **Next**
 
-- Slice `2B.4` (`feat/modules-v1-polish`: metrics and goals upgrades, routines and blocks polish, the Roll over control), then 2B.5, 3.1–3.3.
+- Slice `2B.5` (`feat/reminders-shortcuts-perf`: browser reminders, the full shortcuts cheat-sheet, frontend perf), then 3.1–3.3.
 - Production: set `LIFE_OS_CRON_SECRET` and schedule the two cron calls daily; set `LIFE_OS_STORAGE_BACKEND=r2` with the four `LIFE_OS_R2_*` values; run uvicorn with `--proxy-headers` behind the host's proxy so per-address limits see the real client.
 - To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
-- Run `just migrate` (or `just app`) to apply `0002`–`0005` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
+- Run `just migrate` (or `just app`) to apply `0002`–`0006` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 
 ## 2026-11-30
 

@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CalendarRange,
+  ChartLine,
   Check,
   Clock,
   Folder,
@@ -22,10 +23,11 @@ import {
   SquareKanban,
   SquareX,
   Sun,
+  Timer,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { searchOptions } from "../../client/@tanstack/react-query.gen";
+import { listMetricsOptions, searchOptions } from "../../client/@tanstack/react-query.gen";
 import type { SearchHitRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
 import { useCommands } from "../../stores/commandStore";
@@ -35,11 +37,14 @@ import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
 import { useRecent } from "../../stores/recentStore";
 import { useSidebarStore } from "../../stores/sidebarStore";
+import { useBlockTimerActions } from "../blocks/useBlockTimerActions";
 import { areaDataAttribute } from "../life-areas/palette";
+import { LogMetricModal } from "../metrics/LogMetricModal";
 import {
   type Command,
   hitMeta,
   hitTarget,
+  metricCommands,
   type PaletteRow,
   paletteRows,
   searchQuery,
@@ -64,6 +69,7 @@ const COMMAND_ICONS: Record<string, LucideIcon> = {
   settings: Settings,
   sidebar: PanelLeft,
   shortcuts: Keyboard,
+  focus: Timer,
 };
 
 // Searching waits this long after the last key, so typing a word sends one request.
@@ -81,7 +87,14 @@ function useDebounced(value: string, delay: number): string {
 /** The palette while it is open; mounted by AppLayout. */
 export function CommandPaletteHost() {
   const isOpen = useCommands((state) => state.open === "palette");
-  return isOpen ? <CommandPalette /> : null;
+  const logging = useCommands((state) => state.logging);
+  const logMetric = useCommands((state) => state.logMetric);
+  return (
+    <>
+      {isOpen && <CommandPalette />}
+      {logging && <LogMetricModal metric={logging} onClose={() => logMetric(null)} />}
+    </>
+  );
 }
 
 /**
@@ -108,9 +121,11 @@ function CommandPalette() {
   const hits = wanted !== "" && q !== "" ? (search.data ?? []) : [];
   const modules = useModules((state) => state.enabled);
   const recent = useRecent((state) => state.items);
+  const metrics = useQuery({ ...listMetricsOptions(), staleTime: 60_000 });
+  const typed = useMemo(() => metricCommands(metrics.data ?? []), [metrics.data]);
   const rows = useMemo(
-    () => paletteRows(query, hits, modules, recent),
-    [query, hits, modules, recent],
+    () => paletteRows(query, hits, modules, recent, typed),
+    [query, hits, modules, recent, typed],
   );
   const isSearching = wanted !== "" && (q !== wanted || search.isFetching);
 
@@ -283,7 +298,8 @@ function PaletteOption({
 }
 
 function CommandIcon({ command }: { command: Command }) {
-  const Icon = COMMAND_ICONS[command.id] ?? Search;
+  const Icon =
+    COMMAND_ICONS[command.id] ?? (command.action.kind === "log-metric" ? ChartLine : Search);
   return <Icon aria-hidden className="size-4 text-(--text-tertiary)" strokeWidth={2} />;
 }
 
@@ -322,6 +338,7 @@ function HitMark({ hit }: { hit: SearchHitRead }) {
 /** Runs a palette row once the palette has closed. */
 function useRunRow() {
   const navigate = useNavigate();
+  const timer = useBlockTimerActions();
   return (row: PaletteRow) => {
     if (row.kind === "hit") {
       useRecent.getState().remember(row.hit);
@@ -350,6 +367,12 @@ function useRunRow() {
       }
       case "shortcuts":
         useCommands.getState().show("shortcuts");
+        return;
+      case "start-focus":
+        timer.startFocus(null);
+        return;
+      case "log-metric":
+        useCommands.getState().logMetric(action.metric);
         return;
     }
   };

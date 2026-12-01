@@ -1,4 +1,4 @@
-import type { SearchHitRead } from "../../client/types.gen";
+import type { MetricRead, SearchHitRead } from "../../client/types.gen";
 import type { ModuleKey } from "../../stores/modulesStore";
 import { projectPath } from "../projects/paths";
 
@@ -8,7 +8,9 @@ export type CommandAction =
   | { kind: "new-task" }
   | { kind: "new-event" }
   | { kind: "toggle-sidebar" }
-  | { kind: "shortcuts" };
+  | { kind: "shortcuts" }
+  | { kind: "start-focus" }
+  | { kind: "log-metric"; metric: Pick<MetricRead, "id" | "title" | "format" | "unit"> };
 
 export type Command = {
   id: string;
@@ -75,6 +77,12 @@ export const COMMANDS: Command[] = [
     action: { kind: "go", to: "/settings" },
   },
   {
+    id: "focus",
+    label: "Start focus (25m)",
+    keywords: "timer pomodoro focus session",
+    action: { kind: "start-focus" },
+  },
+  {
     id: "sidebar",
     label: "Show or hide the sidebar",
     keys: ["Ctrl", "B"],
@@ -88,6 +96,24 @@ export const COMMANDS: Command[] = [
     action: { kind: "shortcuts" },
   },
 ];
+
+/**
+ * Quick-log: a "Log Weight…" command for each active manual metric. They are found by
+ * typing (the metric's name, or "log"), never listed in the blank palette.
+ */
+export function metricCommands(metrics: MetricRead[]): Command[] {
+  return metrics
+    .filter((metric) => metric.source === "manual" && metric.archived_at === null)
+    .map((metric) => ({
+      id: `log-${metric.id}`,
+      label: `Log ${metric.title}…`,
+      keywords: "log metric track record entry",
+      action: {
+        kind: "log-metric",
+        metric: { id: metric.id, title: metric.title, format: metric.format, unit: metric.unit },
+      },
+    }));
+}
 
 /** How well `text` matches: 0 starts with the query, 1 a word does, 2 contains it, null not. */
 function matchRank(text: string, query: string): number | null {
@@ -154,8 +180,11 @@ export function paletteRows(
   hits: SearchHitRead[],
   enabled: Partial<Record<ModuleKey, boolean>> = {},
   recent: SearchHitRead[] = [],
+  /** Commands found only by typing, like quick-log's (metricCommands). */
+  typed: Command[] = [],
 ): PaletteRow[] {
-  const available = COMMANDS.filter(
+  const blank = query.trim() === "" || query.trim() === COMMAND_PREFIX;
+  const available = [...COMMANDS, ...(blank ? [] : typed)].filter(
     (command) => !command.module || enabled[command.module] !== false,
   );
   const shown = (hit: SearchHitRead) => hit.kind !== "routine" || enabled.routines !== false;

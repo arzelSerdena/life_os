@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SearchHitRead } from "../../client/types.gen";
+import type { MetricRead, SearchHitRead } from "../../client/types.gen";
 import { calendarKeyAction } from "../calendar/calendarKeys";
-import { filterCommands, hitMeta, hitTarget, paletteRows } from "./commands";
+import { filterCommands, hitMeta, hitTarget, metricCommands, paletteRows } from "./commands";
 
 function hit(overrides: Partial<SearchHitRead>): SearchHitRead {
   return {
@@ -177,5 +177,39 @@ describe("calendarKeyAction", () => {
   it("ignores other keys", () => {
     expect(calendarKeyAction("5", "week", "2026-11-18")).toBeNull();
     expect(calendarKeyAction("ArrowUp", "week", "2026-11-18")).toBeNull();
+  });
+});
+
+describe("quick-log", () => {
+  const metric = (overrides: Partial<MetricRead>) =>
+    ({
+      id: "m1",
+      title: "Weight",
+      format: "number",
+      unit: "kg",
+      source: "manual",
+      archived_at: null,
+      ...overrides,
+    }) as MetricRead;
+  const typed = metricCommands([
+    metric({}),
+    metric({ id: "m2", title: "Runs", source: "routine_step" }),
+    metric({ id: "m3", title: "Water", archived_at: "2026-11-01T00:00:00Z" }),
+  ]);
+
+  it("offers a Log command for each active manual metric", () => {
+    expect(typed.map((command) => command.label)).toEqual(["Log Weight…"]);
+  });
+
+  it("finds them by typing, never in the blank palette", () => {
+    expect(paletteRows("", [], {}, [], typed).map((row) => row.key)).not.toContain(
+      "command-log-m1",
+    );
+    expect(paletteRows("weig", [], {}, [], typed)[0].key).toBe("command-log-m1");
+    expect(paletteRows("log", [], {}, [], typed).map((row) => row.key)).toContain("command-log-m1");
+  });
+
+  it("lists Start focus as a command", () => {
+    expect(filterCommands("pomodoro").map((command) => command.id)).toContain("focus");
   });
 });
