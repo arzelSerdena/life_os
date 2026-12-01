@@ -4,6 +4,13 @@
 
 **Done**
 
+- **Slice 2B.3 (Smart Typing, attachments & task power actions)** on `feat/smart-typing-attachments`:
+  - Migration `0005_attachments.py`: `attachments` (task, file name, type, size, `storage_key`, `status` `pending`/`confirmed`; cascade with the task). `Task.attachment_count` is a correlated `column_property`, so lists get it with no extra query.
+  - API (`routers/attachments.py`, `services/attachments.py`): `POST /api/attachments/presign` (10 MB and the per-user `storage_quota_bytes`, 1 GB, both 413; a pending row before the URL is signed; rate-limited 60/min), `POST /api/attachments/{id}/confirm` (checks the object with `size`), `GET /api/attachments/{id}/download`, `DELETE /api/attachments/{id}`, `GET /api/tasks/{id}/attachments` (with signed links; raster images are served as images for thumbnails, everything else as `application/octet-stream`). Storage errors are a 502 everywhere. The Trash purge deletes purged tasks' objects; the purge cron also clears uploads pending over 24 h (`{"purged", "uploads"}`).
+  - `POST /api/tasks/{id}/promote-to-project` (project with the task's title, notes and dates, subtasks as tasks, the task to the Trash) and `POST /api/task-templates/{id}/skip-next` (cancels the next occurrence, making it if its week hasn't been shown; undoable).
+  - Frontend: `features/smart-typing/` (`smartTyping.ts` parser, `SmartTitleInput` with the mirror highlighter, token chips and `#`/`+` suggestions) in New task; `features/attachments/` (`TaskAttachments` in the task panel, `useAttachmentUploads` with XHR progress); `EstimateChip` (New task, panel), estimates on cards and rows, Today's "planned" total, Calendar drops last the estimate; Promote to project (`PromoteTaskDialog`), Skip next and Pause until ▸ / Resume (`recurringActions.tsx`) on occurrence and recurring-task menus; paperclip on cards.
+  - Checks: pytest 854 (new `test_attachments.py`, `test_task_power_actions.py`; attachments in `test_tenancy.py` and `test_query_counts.py`), Vitest 460 (new `smartTyping.test.ts`, `SmartTitleInput.test.tsx`, `attachments.test.ts`), Playwright 100 (new `e2e/smart-typing-attachments.spec.ts`; `context-menus.spec.ts` lists Promote to project).
+
 - **Slice 2B.2 (Tags, full-text search & Inbox tabs)** on `feat/tags-fts-inbox`:
   - Migration `0004_tags_and_search.py`: `tags` (case-insensitive unique live names), `task_tags`, `event_tags`, the `evern_unaccent` function and generated `search_vector` columns with GIN indexes on tasks, subtasks, projects and tags.
   - API: `GET/POST /api/tags`, `PATCH/DELETE /api/tags/{id}`, `POST /api/tags/{id}/merge`, `PUT /api/tasks/{id}/tags`, `PUT /api/events/{id}/tags`, `tag_ids` on task create, `tags` on `TaskRead`/`EventRead`, `GET /api/events?inbox=true`. `GET /api/search` adds full-text matches in notes, subtasks and tags, `#tag` queries, `matched_in` and `snippet`. Deleted tags leave with the Trash purge.
@@ -56,10 +63,10 @@
 
 **Next**
 
-- Slice `2B.3` (`feat/smart-typing-attachments`; `#tag` tokens can use `cleanTagName`/`newTagName` from `features/tags/tags.ts` and `POST /api/tags`), then 2B.4–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
+- Slice `2B.4` (`feat/modules-v1-polish`: metrics and goals upgrades, routines and blocks polish, the Roll over control), then 2B.5, 3.1–3.3.
 - Production: set `LIFE_OS_CRON_SECRET` and schedule the two cron calls daily; set `LIFE_OS_STORAGE_BACKEND=r2` with the four `LIFE_OS_R2_*` values; run uvicorn with `--proxy-headers` behind the host's proxy so per-address limits see the real client.
 - To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
-- Run `just migrate` (or `just app`) to apply `0002`–`0004` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
+- Run `just migrate` (or `just app`) to apply `0002`–`0005` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 
 ## 2026-11-30
 

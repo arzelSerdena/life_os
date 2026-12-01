@@ -15,7 +15,10 @@ from app.config import get_settings
 from app.db import SystemSessionDep
 from app.models.base import utc_now
 from app.rate_limit import rate_limit_by_ip
-from app.services import trash
+from app.services import attachments, trash
+
+# Uploads never confirmed after this long are abandoned.
+PENDING_UPLOAD_HOURS = 24
 
 
 def require_cron_secret(authorization: Annotated[str | None, Header()] = None) -> None:
@@ -40,6 +43,8 @@ router = APIRouter(
 
 class PurgeTrashResult(BaseModel):
     purged: int
+    # Abandoned uploads cleared (pending for over a day).
+    uploads: int = 0
 
 
 class RefreshIcsResult(BaseModel):
@@ -48,9 +53,12 @@ class RefreshIcsResult(BaseModel):
 
 @router.post("/purge-trash")
 def purge_trash(session: SystemSessionDep) -> PurgeTrashResult:
-    """Delete for good everything that has been in any user's Trash for 30 days."""
-    cutoff = utc_now() - timedelta(days=trash.RETENTION_DAYS)
-    return PurgeTrashResult(purged=trash.purge_older_than(session, cutoff))
+    """Delete for good everything that has been in any user's Trash for 30 days, with the
+    files of purged tasks, and uploads left pending for over a day."""
+    now = utc_now()
+    purged = trash.purge_older_than(session, now - timedelta(days=trash.RETENTION_DAYS))
+    uploads = attachments.purge_pending(session, now - timedelta(hours=PENDING_UPLOAD_HOURS))
+    return PurgeTrashResult(purged=purged, uploads=uploads)
 
 
 @router.post("/refresh-ics")

@@ -182,6 +182,7 @@ Deleting moves an item to the **Trash** (Dec 1, Slice 4.2): `deleted_at` is set 
 | Routine | To the Trash with its steps. Refused (409) while any of its steps feeds a metric. | Confirmation with counts |
 | Routine step | To the Trash. Refused (409) while it feeds a metric; the message names the metric. | Confirmation with counts |
 | Blocks, block steps, durations | Deleted for good (not in the Trash yet). | Red confirmation |
+| Attachment (a file on a task) | Deleted for good, row and stored file (Dec 1, Slice 2B.3). A task in the Trash keeps its files, out of reach until it is restored; purging the task deletes them from storage. Uploads never confirmed are cleared after 24 hours. | Undo toast (delayed `DELETE`) |
 
 **Restoring** an entry brings back the item and everything deleted with it. If its parent (owner, routine or parent project) is in the Trash too, the user chooses **Restore with parent** (the parent's entry comes back as well) or **Restore to Inbox** (it comes back alone, with no life area or project). A routine step always comes back with its routine, and a metric with its owner. If the parent was purged, purging already unlinked the item, so it comes back without it: never a 409. A restored item takes its project's current life area.
 

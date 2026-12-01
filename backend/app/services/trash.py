@@ -42,7 +42,7 @@ from app.models import (
 )
 from app.models.base import utc_now
 from app.models.soft_delete import INCLUDE_DELETED
-from app.services import tags
+from app.services import attachments, tags
 from app.services.history import ENTITY_TYPES, ChangeRecorder
 
 RETENTION_DAYS = 30
@@ -382,9 +382,10 @@ def _to_inbox(item: Any, history: ChangeRecorder) -> None:
 def purge(session: Session, kind: str, item_id: UUID) -> None:
     """Delete one Trash entry for good: the item and everything deleted with it."""
     item = _trashed(session, kind, item_id)
-    _purge_groups(session, [item.deleted_at])
+    _, files = _purge_groups(session, [item.deleted_at])
     session.commit()
     session.expire_all()
+    attachments.delete_objects(files)
 
 
 def empty(session: Session) -> int:
@@ -402,19 +403,23 @@ def purge_older_than(session: Session, cutoff: datetime | None) -> int:
         if cutoff is not None:
             query = query.where(column < cutoff)
         stamps.update(session.scalars(query.execution_options(**INCLUDE_DELETED)))
-    count = _purge_groups(session, sorted(stamps))
+    count, files = _purge_groups(session, sorted(stamps))
     # Deleted tags aren't listed in the Trash, but they leave with it.
     tags.purge_deleted(session, cutoff)
     session.commit()
     session.expire_all()
+    attachments.delete_objects(files)
     return count
 
 
-def _purge_groups(session: Session, stamps: Sequence[datetime]) -> int:
+def _purge_groups(session: Session, stamps: Sequence[datetime]) -> tuple[int, list[str]]:
     """Hard-delete every row deleted at one of `stamps`. Rows elsewhere that point at them
-    (items deleted on their own earlier, tasks made from a template) are unlinked first."""
+    (items deleted on their own earlier, tasks made from a template) are unlinked first.
+
+    Returns how many items went, and the stored files of purged tasks: their rows go by
+    cascade, and the caller deletes the objects once the transaction is committed."""
     if not stamps:
-        return 0
+        return 0, []
     ids: dict[type[Any], list[UUID]] = {}
     for model in TRASH_MODELS.values():
         column = model.deleted_at  # type: ignore[attr-defined]
@@ -472,6 +477,7 @@ def _purge_groups(session: Session, stamps: Sequence[datetime]) -> int:
                 continue
             session.execute(update(model).where(staying).values(life_area_id=None))
 
+    files = attachments.keys_for_tasks(session, gone[Task])
     # Then delete, children before parents.
     count = 0
     order = (Task, TaskTemplate, Event, Metric, RoutineStep, Routine)
@@ -487,7 +493,7 @@ def _purge_groups(session: Session, stamps: Sequence[datetime]) -> int:
         count += session.execute(delete(Project).where(Project.id.in_(project_ids))).rowcount  # type: ignore[attr-defined]
     if area_ids:
         count += session.execute(delete(LifeArea).where(LifeArea.id.in_(area_ids))).rowcount  # type: ignore[attr-defined]
-    return count
+    return count, files
 
 
 # ---------- Helpers ----------

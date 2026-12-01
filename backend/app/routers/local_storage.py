@@ -11,7 +11,14 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, Response
 
 from app.rate_limit import rate_limit_by_ip
-from app.storage import MAX_FILE_BYTES, LocalStorage, content_disposition, get_storage
+from app.storage import (
+    DOWNLOAD_TYPE,
+    MAX_FILE_BYTES,
+    LocalStorage,
+    content_disposition,
+    get_storage,
+    served_type,
+)
 
 router = APIRouter(prefix="/api/storage/local", include_in_schema=False)
 
@@ -54,16 +61,22 @@ async def upload_local_file(
 
 @router.get("/{key:path}")
 def download_local_file(
-    key: str, filename: str, expires: int, sig: Annotated[str, Query(max_length=128)]
+    key: str,
+    filename: str,
+    expires: int,
+    sig: Annotated[str, Query(max_length=128)],
+    type: str = DOWNLOAD_TYPE,
 ) -> FileResponse:
     storage = _local()
-    if not storage.verify("get", key, expires, sig, filename):
+    if type != served_type(type) or not storage.verify(
+        "get", key, expires, sig, f"{filename}\n{type}"
+    ):
         raise _refused()
     path = storage.path(key)
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     return FileResponse(
         path,
-        media_type="application/octet-stream",
+        media_type=type,
         headers={"Content-Disposition": content_disposition(filename)},
     )

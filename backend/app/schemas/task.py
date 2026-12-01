@@ -92,6 +92,8 @@ class TaskRead(BaseModel):
     updated_at: UtcDatetime
     subtasks: list[SubtaskRead]
     tags: list[TagRead]
+    # Confirmed files (`GET /api/tasks/{id}/attachments` lists them).
+    attachment_count: int = 0
     # Filled in where tasks are listed rather than days: Tasks > All, project boards and
     # agendas (`services/block_refs.py`). None elsewhere.
     block_ref: BlockRef | None = None
@@ -188,3 +190,11 @@ class TaskChange(BaseModel):
 
 class UndoResult(BaseModel):
     restored_items: int
+
+
+class TaskPromotion(BaseModel):
+    """The project a task became, and how many of its subtasks became tasks."""
+
+    project_id: UUID
+    project_title: str
+    tasks_created: int

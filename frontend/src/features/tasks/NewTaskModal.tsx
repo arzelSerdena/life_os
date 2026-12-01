@@ -1,7 +1,7 @@
-import { Alert, Button, Input, Label, Modal, TextField } from "@heroui/react";
+import { Alert, Button, Modal } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlignLeft, Clock3, Flag, Plus, Sun, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import {
   createTaskMutation,
   createTaskTemplateMutation,
@@ -9,6 +9,7 @@ import {
   listProjectsOptions,
   listTagsOptions,
 } from "../../client/@tanstack/react-query.gen";
+import { createTag } from "../../client/sdk.gen";
 import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
 import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
@@ -20,10 +21,21 @@ import { useDiscardGuard } from "../confirming/useDiscardGuard";
 import { MenuChip } from "../pickers/chips";
 import { DateChip } from "../pickers/DatePicker";
 import { dayDate } from "../pickers/dates";
+import { EstimateChip } from "../pickers/EstimateChip";
 import { OwnerChip } from "../pickers/OwnerPicker";
 import { RepeatChip } from "../pickers/RepeatPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { isOpenProject } from "../projects/status";
+import { SmartTitleInput } from "../smart-typing/SmartTitleInput";
+import {
+  findTokens,
+  keepKey,
+  type SmartContext,
+  type SmartToken,
+  stripTokens,
+  type TokenKind,
+  tokenValues,
+} from "../smart-typing/smartTyping";
 import { TagsChip } from "../tags/TagPicker";
 import type { Priority } from "./board";
 import {
@@ -85,8 +97,12 @@ export function NewTaskHost() {
 
 /**
  * The New task pop-up (480 px): Title, then the chips (Owner, Section when the project has
- * sections, Priority, Scheduled, Due, Repeat; unset chips dashed), Add subtask rows, then
- * Cancel and Create task. Enter submits, Esc cancels. No notes.
+ * sections, Priority, Scheduled, Due, Repeat, Tags and Estimate; unset chips dashed), Add
+ * subtask rows, then Cancel and Create task. Enter submits, Esc cancels. No notes.
+ *
+ * The title takes Smart Typing (`#tag`, `@date`, `!priority`, `+project`): its tokens set
+ * the chips while they are in it and leave the title on create. Changing a chip a token set
+ * keeps that token as text.
  */
 export function NewTaskModal({
   spot,
@@ -127,23 +143,82 @@ export function NewTaskModal({
   const allTags = useQuery(listTagsOptions()).data ?? [];
   const createTask = useMutation(createTaskMutation());
   const createTemplate = useMutation(createTaskTemplateMutation());
-  const isPending = createTask.isPending || createTemplate.isPending;
-  const error = createTask.error ?? createTemplate.error;
+  const [tagError, setTagError] = useState<unknown>(null);
+  const [isCreatingTags, setIsCreatingTags] = useState(false);
+  const isPending = createTask.isPending || createTemplate.isPending || isCreatingTags;
+  const error = tagError ?? createTask.error ?? createTemplate.error;
 
-  const project = projects.find((p) => p.id === values.projectId);
+  // Smart Typing: what the title's tokens set wins over the chips while they are in it.
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
+  const smartContext: SmartContext = useMemo(
+    () => ({ today, tags: allTags, projects }),
+    [today, allTags, projects],
+  );
+  const tokens = findTokens(values.title, smartContext, kept);
+  const typed = tokenValues(tokens);
+  const keep = (...dropped: SmartToken[]) =>
+    setKept((old) => new Set([...old, ...dropped.map(keepKey)]));
+  /** A chip changed by hand: the tokens that set it become text. */
+  const setChip = (kinds: TokenKind[], changes: Partial<NewTaskValues>) => {
+    const controlling = tokens.filter((token) => kinds.includes(token.kind));
+    if (controlling.length > 0) keep(...controlling);
+    set(changes);
+  };
+  const effective: NewTaskValues = {
+    ...values,
+    title: stripTokens(values.title, tokens),
+    priority: typed.priority ?? values.priority,
+    scheduledDate: typed.date ?? values.scheduledDate,
+    ...(typed.project
+      ? {
+          lifeAreaId: typed.project.life_area_id,
+          projectId: typed.project.id,
+          sectionId: values.projectId === typed.project.id ? values.sectionId : null,
+        }
+      : {}),
+    tagIds: [...new Set([...(values.tagIds ?? []), ...typed.tagIds])],
+  };
+
+  const project = projects.find((p) => p.id === effective.projectId);
   const sections = [...(project?.sections ?? [])].sort(
     (a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id),
   );
-  const section = sections.find((s) => s.id === values.sectionId);
-  const anchor = repeatAnchor(values, today);
-  const problem = newTaskProblem(values, today);
-  const canCreate = values.title.trim() !== "" && problem === null && !isPending;
+  const section = sections.find((s) => s.id === effective.sectionId);
+  const anchor = repeatAnchor(effective, today);
+  const problem = newTaskProblem(effective, today);
+  const canCreate = effective.title !== "" && problem === null && !isPending;
   const overdue = values.dueDate !== null && values.dueDate < today;
+  const newTags = values.repeat ? [] : typed.newTags;
+
+  /** Tags typed with `#` that don't exist yet are made first. */
+  const makeNewTags = async (): Promise<string[]> => {
+    if (newTags.length === 0) return [];
+    setIsCreatingTags(true);
+    setTagError(null);
+    try {
+      const made: string[] = [];
+      for (const name of newTags) {
+        const { data } = await createTag({ body: { name }, throwOnError: true });
+        made.push(data.id);
+      }
+      await queryClient.invalidateQueries({ queryKey: listTagsOptions().queryKey });
+      return made;
+    } catch (failure) {
+      setTagError(failure);
+      throw failure;
+    } finally {
+      setIsCreatingTags(false);
+    }
+  };
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!canCreate) return;
-    const request = createRequest(values, today);
+    const madeTags = await makeNewTags();
+    const request = createRequest(
+      { ...effective, tagIds: [...(effective.tagIds ?? []), ...madeTags] },
+      today,
+    );
     if (request.kind === "task") {
       await createTask.mutateAsync({ body: request.body });
     } else {
@@ -180,30 +255,24 @@ export function NewTaskModal({
               className="flex min-h-0 flex-col"
             >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
-                <TextField
-                  fullWidth
+                <SmartTitleInput
+                  label="Title"
                   autoFocus
-                  name="title"
+                  placeholder="Task title"
+                  maxLength={200}
                   value={values.title}
                   onChange={(title) => set({ title })}
-                  className="gap-1.5"
-                >
-                  <Label className="text-xs leading-4 font-semibold text-(--text-primary)">
-                    Title
-                  </Label>
-                  <Input
-                    placeholder="Task title"
-                    maxLength={200}
-                    className="h-8 type-body text-(--text-primary)"
-                  />
-                </TextField>
+                  tokens={tokens}
+                  context={smartContext}
+                  onKeep={(token) => keep(token)}
+                />
 
                 <div className="-mt-1 flex flex-wrap gap-1.5">
                   <OwnerChip
-                    value={{ lifeAreaId: values.lifeAreaId, projectId: values.projectId }}
+                    value={{ lifeAreaId: effective.lifeAreaId, projectId: effective.projectId }}
                     lifeAreas={lifeAreas}
                     projects={projects}
-                    onChange={(owner) => set({ ...owner, sectionId: null })}
+                    onChange={(owner) => setChip(["project"], { ...owner, sectionId: null })}
                   />
                   {sections.length > 0 && (
                     <MenuChip
@@ -215,45 +284,57 @@ export function NewTaskModal({
                         { id: "none", label: "No section" },
                         ...sections.map((s) => ({ id: String(s.id), label: s.title })),
                       ]}
-                      onChange={(id) => set({ sectionId: id === "none" ? null : String(id) })}
+                      onChange={(id) =>
+                        // A section of the project a token picked keeps that project.
+                        set({
+                          sectionId: id === "none" ? null : String(id),
+                          ...(typed.project
+                            ? {
+                                lifeAreaId: typed.project.life_area_id,
+                                projectId: typed.project.id,
+                              }
+                            : {}),
+                        })
+                      }
                     >
                       {section?.title ?? "Section"}
                     </MenuChip>
                   )}
                   <MenuChip<Priority>
-                    leading={<PriorityFlag priority={values.priority} />}
+                    leading={<PriorityFlag priority={effective.priority} />}
                     tone={
-                      values.priority === "high"
+                      effective.priority === "high"
                         ? "danger"
-                        : values.priority === "none"
+                        : effective.priority === "none"
                           ? "ghost"
                           : "default"
                     }
                     label="Priority"
-                    value={values.priority}
+                    value={effective.priority}
                     options={PRIORITY_OPTIONS}
-                    onChange={(priority) => set({ priority })}
+                    onChange={(priority) => setChip(["priority"], { priority })}
                   >
-                    {values.priority === "none"
+                    {effective.priority === "none"
                       ? "Priority"
-                      : PRIORITY_OPTIONS.find((p) => p.id === values.priority)?.label}
+                      : PRIORITY_OPTIONS.find((p) => p.id === effective.priority)?.label}
                   </MenuChip>
                   <DateChip
                     icon={Sun}
-                    tone={values.scheduledDate ? "default" : "ghost"}
+                    tone={effective.scheduledDate ? "default" : "ghost"}
                     label="Scheduled"
-                    value={values.scheduledDate}
+                    value={effective.scheduledDate}
                     today={today}
                     clearLabel="Unscheduled"
                     onChange={(scheduledDate) =>
-                      set(
+                      setChip(
+                        ["date"],
                         scheduledDate
                           ? { scheduledDate }
                           : { scheduledDate, scheduledTime: null, scheduledEndTime: null },
                       )
                     }
                   >
-                    {values.scheduledDate ? dayDate(values.scheduledDate) : "Scheduled"}
+                    {effective.scheduledDate ? dayDate(effective.scheduledDate) : "Scheduled"}
                   </DateChip>
                   <TimeRangeChip
                     label="Scheduled time"
@@ -263,7 +344,7 @@ export function NewTaskModal({
                     onChange={({ startTime, endTime }) =>
                       set({
                         scheduledDate:
-                          startTime && !values.scheduledDate ? today : values.scheduledDate,
+                          startTime && !effective.scheduledDate ? today : values.scheduledDate,
                         scheduledTime: startTime,
                         scheduledEndTime: endTime,
                       })
@@ -287,8 +368,21 @@ export function NewTaskModal({
                   />
                   {!values.repeat && (
                     <TagsChip
-                      tags={allTags.filter((tag) => values.tagIds?.includes(tag.id))}
-                      onChange={(tagIds) => set({ tagIds })}
+                      tags={allTags.filter((tag) => effective.tagIds?.includes(tag.id))}
+                      onChange={(tagIds) => {
+                        // A typed tag taken off here becomes text; the rest are the chip's.
+                        const dropped = tokens.filter(
+                          (token) => token.tagId && !tagIds.includes(token.tagId),
+                        );
+                        if (dropped.length > 0) keep(...dropped);
+                        set({ tagIds: tagIds.filter((id) => !typed.tagIds.includes(id)) });
+                      }}
+                    />
+                  )}
+                  {!values.repeat && (
+                    <EstimateChip
+                      value={values.estimateMinutes ?? null}
+                      onChange={(estimateMinutes) => set({ estimateMinutes })}
                     />
                   )}
                 </div>

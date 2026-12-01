@@ -36,6 +36,7 @@ test("right-clicking a task card opens its ⋯ menu at the pointer", async ({ pa
     /^Priority/,
     /^Schedule/,
     /^Move to…/,
+    "Promote to project",
     /^Complete task/,
     "Delete task",
   ]);

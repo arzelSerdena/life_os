@@ -10,12 +10,13 @@ from starlette.concurrency import run_in_threadpool
 from app import clock, log_scrub
 from app.config import get_settings
 from app.db import SessionDep
-from app.errors import ConflictError, NotFoundError, UnprocessableError
+from app.errors import ConflictError, NotFoundError, TooLargeError, UnprocessableError
 from app.frontend import add_frontend_route
 from app.routers import (
     account,
     app_settings,
     archive,
+    attachments,
     blocks,
     data,
     events,
@@ -36,6 +37,7 @@ from app.routers import (
 )
 from app.security import add_http_middleware
 from app.services.app_settings import apply_user_settings
+from app.storage import StorageError
 
 log_scrub.install()
 
@@ -66,6 +68,7 @@ user_api = APIRouter(dependencies=[Depends(_apply_settings)])
 for module in (
     account,
     app_settings,
+    attachments,
     archive,
     blocks,
     data,
@@ -106,6 +109,21 @@ def handle_conflict(_request: Request, error: ConflictError) -> JSONResponse:
 def handle_unprocessable(_request: Request, error: UnprocessableError) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": str(error)}
+    )
+
+
+@app.exception_handler(TooLargeError)
+def handle_too_large(_request: Request, error: TooLargeError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE, content={"detail": str(error)}
+    )
+
+
+@app.exception_handler(StorageError)
+def handle_storage_error(_request: Request, _error: StorageError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        content={"detail": "File storage couldn't be reached. Try again."},
     )
 
 

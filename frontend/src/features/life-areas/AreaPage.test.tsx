@@ -162,6 +162,7 @@ beforeEach(() => {
       if (url.pathname === "/api/projects") return json([]);
       if (url.pathname === "/api/blocks/templates") return json([]);
       if (url.pathname === "/api/blocks/days") return json([]);
+      if (url.pathname.endsWith("/attachments")) return json([]);
       return json({}, 200);
     }),
   );

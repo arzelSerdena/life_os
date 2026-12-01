@@ -70,6 +70,8 @@ export type NewTaskValues = {
   subtasks: string[];
   /** One-off tasks only: a recurring task's occurrences don't take tags yet. */
   tagIds?: string[];
+  /** One-off tasks only, in minutes. */
+  estimateMinutes?: number | null;
 };
 
 /** A recurring task's dates come from its scheduled date, else its due date, else today. */
@@ -126,6 +128,7 @@ export function createRequest(
         ...(values.scheduledEndTime ? { scheduled_end_time: values.scheduledEndTime } : {}),
         due_date: values.dueDate,
         ...(values.tagIds?.length ? { tag_ids: values.tagIds } : {}),
+        ...(values.estimateMinutes ? { estimate_minutes: values.estimateMinutes } : {}),
       },
     };
   }

@@ -231,6 +231,91 @@ export type AreaProjectRead = {
 };
 
 /**
+ * AttachmentDownload
+ */
+export type AttachmentDownload = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * AttachmentPresign
+ *
+ * Ask to upload one file to a task. Sizes over 10 MB, or past the storage quota, are
+ * refused with 413 before anything is signed.
+ */
+export type AttachmentPresign = {
+    /**
+     * Task Id
+     */
+    task_id: string;
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Content Type
+     */
+    content_type?: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
+ * AttachmentRead
+ */
+export type AttachmentRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Task Id
+     */
+    task_id: string;
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Mime Type
+     */
+    mime_type: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    /**
+     * Status
+     */
+    status: 'pending' | 'confirmed';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Is Image
+     */
+    is_image?: boolean;
+};
+
+/**
+ * AttachmentUpload
+ */
+export type AttachmentUpload = {
+    attachment: AttachmentRead;
+    upload: SignedUploadRead;
+};
+
+/**
  * BlockAttach
  *
  * Put a task, or an event occurrence, in the block's day: in the empty slot at
@@ -4649,6 +4734,32 @@ export type SettingsUpdate = {
 };
 
 /**
+ * SignedUploadRead
+ *
+ * Send the file's bytes to `url` with `method` and exactly these headers.
+ */
+export type SignedUploadRead = {
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Method
+     */
+    method: 'PUT';
+    /**
+     * Headers
+     */
+    headers: {
+        [key: string]: string;
+    };
+    /**
+     * Expires In
+     */
+    expires_in: number;
+};
+
+/**
  * StalledProjectRead
  */
 export type StalledProjectRead = {
@@ -5117,6 +5228,26 @@ export type TaskMove = {
 };
 
 /**
+ * TaskPromotion
+ *
+ * The project a task became, and how many of its subtasks became tasks.
+ */
+export type TaskPromotion = {
+    /**
+     * Project Id
+     */
+    project_id: string;
+    /**
+     * Project Title
+     */
+    project_title: string;
+    /**
+     * Tasks Created
+     */
+    tasks_created: number;
+};
+
+/**
  * TaskRead
  */
 export type TaskRead = {
@@ -5216,6 +5347,10 @@ export type TaskRead = {
      * Tags
      */
     tags: Array<TagRead>;
+    /**
+     * Attachment Count
+     */
+    attachment_count?: number;
     block_ref?: BlockRef | null;
 };
 
@@ -5822,6 +5957,189 @@ export type UpdateSettingsResponses = {
 };
 
 export type UpdateSettingsResponse = UpdateSettingsResponses[keyof UpdateSettingsResponses];
+
+export type PresignAttachmentData = {
+    body: AttachmentPresign;
+    path?: never;
+    query?: never;
+    url: '/api/attachments/presign';
+};
+
+export type PresignAttachmentErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Content Too Large
+     */
+    413: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PresignAttachmentError = PresignAttachmentErrors[keyof PresignAttachmentErrors];
+
+export type PresignAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    201: AttachmentUpload;
+};
+
+export type PresignAttachmentResponse = PresignAttachmentResponses[keyof PresignAttachmentResponses];
+
+export type ConfirmAttachmentData = {
+    body?: never;
+    path: {
+        /**
+         * Attachment Id
+         */
+        attachment_id: string;
+    };
+    query?: never;
+    url: '/api/attachments/{attachment_id}/confirm';
+};
+
+export type ConfirmAttachmentErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Content Too Large
+     */
+    413: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ConfirmAttachmentError = ConfirmAttachmentErrors[keyof ConfirmAttachmentErrors];
+
+export type ConfirmAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AttachmentRead;
+};
+
+export type ConfirmAttachmentResponse = ConfirmAttachmentResponses[keyof ConfirmAttachmentResponses];
+
+export type DownloadAttachmentData = {
+    body?: never;
+    path: {
+        /**
+         * Attachment Id
+         */
+        attachment_id: string;
+    };
+    query?: never;
+    url: '/api/attachments/{attachment_id}/download';
+};
+
+export type DownloadAttachmentErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DownloadAttachmentError = DownloadAttachmentErrors[keyof DownloadAttachmentErrors];
+
+export type DownloadAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: AttachmentDownload;
+};
+
+export type DownloadAttachmentResponse = DownloadAttachmentResponses[keyof DownloadAttachmentResponses];
+
+export type DeleteAttachmentData = {
+    body?: never;
+    path: {
+        /**
+         * Attachment Id
+         */
+        attachment_id: string;
+    };
+    query?: never;
+    url: '/api/attachments/{attachment_id}';
+};
+
+export type DeleteAttachmentErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAttachmentError = DeleteAttachmentErrors[keyof DeleteAttachmentErrors];
+
+export type DeleteAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteAttachmentResponse = DeleteAttachmentResponses[keyof DeleteAttachmentResponses];
+
+export type ListTaskAttachmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/{task_id}/attachments';
+};
+
+export type ListTaskAttachmentsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListTaskAttachmentsError = ListTaskAttachmentsErrors[keyof ListTaskAttachmentsErrors];
+
+export type ListTaskAttachmentsResponses = {
+    /**
+     * Response List Task Attachments
+     *
+     * Successful Response
+     */
+    200: Array<AttachmentRead>;
+};
+
+export type ListTaskAttachmentsResponse = ListTaskAttachmentsResponses[keyof ListTaskAttachmentsResponses];
 
 export type GetArchiveData = {
     body?: never;
@@ -9481,6 +9799,44 @@ export type ReopenTaskResponses = {
 
 export type ReopenTaskResponse = ReopenTaskResponses[keyof ReopenTaskResponses];
 
+export type PromoteTaskToProjectData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/{task_id}/promote-to-project';
+};
+
+export type PromoteTaskToProjectErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PromoteTaskToProjectError = PromoteTaskToProjectErrors[keyof PromoteTaskToProjectErrors];
+
+export type PromoteTaskToProjectResponses = {
+    /**
+     * Successful Response
+     */
+    200: TaskPromotion;
+};
+
+export type PromoteTaskToProjectResponse = PromoteTaskToProjectResponses[keyof PromoteTaskToProjectResponses];
+
 export type CreateSubtaskData = {
     body: SubtaskCreate;
     path: {
@@ -9904,6 +10260,44 @@ export type PauseTaskTemplateResponses = {
 };
 
 export type PauseTaskTemplateResponse = PauseTaskTemplateResponses[keyof PauseTaskTemplateResponses];
+
+export type SkipNextOccurrenceData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: string;
+    };
+    query?: never;
+    url: '/api/task-templates/{template_id}/skip-next';
+};
+
+export type SkipNextOccurrenceErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SkipNextOccurrenceError = SkipNextOccurrenceErrors[keyof SkipNextOccurrenceErrors];
+
+export type SkipNextOccurrenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: TaskChange;
+};
+
+export type SkipNextOccurrenceResponse = SkipNextOccurrenceResponses[keyof SkipNextOccurrenceResponses];
 
 export type ResumeTaskTemplateData = {
     body?: never;

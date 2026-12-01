@@ -185,7 +185,7 @@ def test_purge_trash_clears_old_trash_of_every_user(client: TestClient, session:
     response = client.post("/api/internal/cron/purge-trash", headers=CRON)
 
     assert response.status_code == 200
-    assert response.json() == {"purged": 2}
+    assert response.json() == {"purged": 2, "uploads": 0}
     left = session.scalars(
         select(Task.title).execution_options(all_tenants=True, **INCLUDE_DELETED)
     ).all()

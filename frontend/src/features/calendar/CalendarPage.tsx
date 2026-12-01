@@ -30,6 +30,7 @@ import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteSt
 import { blockTarget } from "../blocks/blockDay";
 import { monthName, shortDate } from "../life-areas/overview/format";
 import { isOpenProject } from "../projects/status";
+import { endTimeFor } from "../tasks/estimates";
 import { usePageSpot } from "../tasks/newTaskShortcut";
 import type { RoutineDay } from "../tasks/next7";
 import { dayName } from "../tasks/useFileTask";
@@ -328,14 +329,19 @@ export function CalendarPage() {
     }
   };
 
-  /** A task from the Inbox panel dropped on a day: Scheduled sets its date, Due its due date. */
+  /** A task from the Inbox panel dropped on a day: Scheduled sets its date, Due its due date.
+   * Dropped on a time, it lasts its estimate (when it has one that ends the same day). */
   const dropFromInbox = (taskId: string, day: string, startTime?: string) => {
     setFailed(null);
     const task = openTasks.data?.find((item) => item.id === taskId);
     if (!task) return;
+    const endTime = startTime ? endTimeFor(startTime, task.estimate_minutes) : null;
     const body =
       inboxMode === "scheduled"
-        ? { scheduled_date: day, ...(startTime ? { scheduled_time: startTime } : {}) }
+        ? {
+            scheduled_date: day,
+            ...(startTime ? { scheduled_time: startTime, scheduled_end_time: endTime } : {}),
+          }
         : { due_date: day };
     update.mutate(
       { path: { task_id: taskId }, body },

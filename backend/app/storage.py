@@ -7,7 +7,9 @@ under `users/{user_id}/`, so deleting an account can clear them all by prefix:
     users/{user_id}/{attachment_id}/{filename}
 
 Downloads always carry `Content-Disposition: attachment`, so an uploaded HTML or SVG file
-is saved, never run on the app's origin.
+is saved, never run on the app's origin. They are served as `application/octet-stream`,
+except raster images (`INLINE_IMAGE_TYPES`), which keep their type so an `<img>` can show
+them as a thumbnail.
 
 - `R2Storage` signs S3 URLs for the R2 bucket (`app.s3`, signature v4).
 - `LocalStorage` writes under `local_storage_dir` and signs its own URLs with an HMAC; the
@@ -37,6 +39,9 @@ MAX_FILENAME_LENGTH = 150
 LOCAL_ROUTE = "/api/storage/local"
 
 Operation = Literal["put", "get"]
+# Image types safe to serve as themselves: none of them can run script. SVG is left out.
+INLINE_IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"})
+DOWNLOAD_TYPE = "application/octet-stream"
 
 
 class StorageError(RuntimeError):
@@ -56,7 +61,10 @@ class SignedUpload:
 class Storage(Protocol):
     def sign_upload(self, key: str, *, content_type: str, size: int) -> SignedUpload: ...
 
-    def sign_download(self, key: str, *, filename: str) -> str: ...
+    def sign_download(self, key: str, *, filename: str, content_type: str | None = None) -> str:
+        """A URL that downloads the object. `content_type` is served only when it is one
+        of `INLINE_IMAGE_TYPES`; anything else is `application/octet-stream`."""
+        ...
 
     def size(self, key: str) -> int | None:
         """The stored object's size in bytes, or None when nothing is there."""
@@ -99,6 +107,11 @@ def object_key(user_id: str, attachment_id: str, filename: str) -> str:
 def check_size(size: int) -> None:
     if size < 0 or size > MAX_FILE_BYTES:
         raise ValueError(f"Files can be at most {MAX_FILE_BYTES // (1024 * 1024)} MB")
+
+
+def served_type(content_type: str | None) -> str:
+    """The Content-Type a download is served with (see `INLINE_IMAGE_TYPES`)."""
+    return content_type if content_type in INLINE_IMAGE_TYPES else DOWNLOAD_TYPE
 
 
 def content_disposition(filename: str) -> str:
@@ -148,8 +161,16 @@ class LocalStorage:
         )
         return SignedUpload(url=url, headers={"Content-Type": content_type})
 
-    def sign_download(self, key: str, *, filename: str) -> str:
-        return self._url("get", key, DOWNLOAD_URL_SECONDS, filename, filename=filename)
+    def sign_download(self, key: str, *, filename: str, content_type: str | None = None) -> str:
+        served = served_type(content_type)
+        return self._url(
+            "get",
+            key,
+            DOWNLOAD_URL_SECONDS,
+            f"{filename}\n{served}",
+            filename=filename,
+            type=served,
+        )
 
     def size(self, key: str) -> int | None:
         path = self.path(key)
@@ -212,13 +233,16 @@ class R2Storage:
         # Browsers set Content-Length themselves (and refuse to be told it).
         return SignedUpload(url=url, headers={"Content-Type": content_type})
 
-    def sign_download(self, key: str, *, filename: str) -> str:
+    def sign_download(self, key: str, *, filename: str, content_type: str | None = None) -> str:
         return self.client.presign(
             "GET",
             self.bucket,
             key,
             expires_in=DOWNLOAD_URL_SECONDS,
-            params={"response-content-disposition": content_disposition(filename)},
+            params={
+                "response-content-disposition": content_disposition(filename),
+                "response-content-type": served_type(content_type),
+            },
         )
 
     def size(self, key: str) -> int | None:

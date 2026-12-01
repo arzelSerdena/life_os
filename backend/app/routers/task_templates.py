@@ -6,7 +6,7 @@ from fastapi import APIRouter, status
 from app.db import SessionDep
 from app.schemas.common import ErrorResponse
 from app.schemas.preview import ConfirmPreview
-from app.schemas.task import TaskMove, TaskRead
+from app.schemas.task import TaskChange, TaskMove, TaskRead
 from app.schemas.task_template import (
     TaskFromTemplate,
     TaskTemplateChange,
@@ -75,6 +75,13 @@ def pause_task_template(
     return _read(
         service.pause_template(session, template_id, data.until if data is not None else None)
     )
+
+
+@router.post("/{template_id}/skip-next", responses={**NOT_FOUND, **CONFLICT})
+def skip_next_occurrence(session: SessionDep, template_id: UUID) -> TaskChange:
+    """Cancel the recurring task's next occurrence ("Skip next"). Undo reopens it."""
+    task, batch_id = service.skip_next(session, template_id)
+    return TaskChange(task=TaskRead.model_validate(task), batch_id=batch_id)
 
 
 @router.post("/{template_id}/resume", responses=NOT_FOUND)

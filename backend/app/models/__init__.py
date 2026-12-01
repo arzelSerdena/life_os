@@ -3,6 +3,7 @@
 from app import tenancy  # noqa: F401  (registers the per-user filter)
 from app.models import soft_delete  # noqa: F401  (registers the Trash filter)
 from app.models.app_settings import AppSettings
+from app.models.attachment import Attachment
 from app.models.base import Base, BaseMixin
 from app.models.block import (
     BlockInstance,
@@ -32,6 +33,7 @@ from app.models.task_template import TaskTemplate, TaskTemplateSubtask
 
 __all__ = [
     "AppSettings",
+    "Attachment",
     "Base",
     "BaseMixin",
     "BlockInstance",

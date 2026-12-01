@@ -1,5 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlignLeft, CalendarClock, ChevronDown, Flag, Folder, Redo, Repeat } from "lucide-react";
+import {
+  AlignLeft,
+  CalendarClock,
+  ChevronDown,
+  Flag,
+  Folder,
+  Paperclip,
+  Redo,
+  Repeat,
+  Timer,
+} from "lucide-react";
 import { type ComponentPropsWithRef, type ReactNode, useState } from "react";
 import {
   completeTaskMutation,
@@ -16,6 +26,7 @@ import { areaDataAttribute } from "../life-areas/palette";
 import { TagPills } from "../tags/TagPills";
 import { isOverdue } from "./board";
 import { formatTime, useTimeFormat } from "./format";
+import { formatEstimate } from "./table";
 
 type TaskCardProps = {
   task: TaskRead;
@@ -82,10 +93,14 @@ export function TaskCard({
   };
   const failed = complete.isError || reopen.isError;
 
+  const files = task.attachment_count ?? 0;
+  const estimate = !done && !cancelled ? (task.estimate_minutes ?? null) : null;
   const hasMeta =
     flagged ||
     task.template_id !== null ||
     !!task.notes?.trim() ||
+    files > 0 ||
+    estimate !== null ||
     task.rollover_count > 0 ||
     dateText !== null ||
     (showProject && project) ||
@@ -133,6 +148,20 @@ export function TaskCard({
           )}
           {task.template_id !== null && <Repeat role="img" aria-label="Repeats" strokeWidth={2} />}
           {!!task.notes?.trim() && <AlignLeft role="img" aria-label="Has notes" strokeWidth={2} />}
+          {files > 0 && (
+            <Paperclip
+              role="img"
+              aria-label={files === 1 ? "Has a file" : `Has ${files} files`}
+              strokeWidth={2}
+            />
+          )}
+          {estimate !== null && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap">
+              <Timer aria-hidden strokeWidth={2} />
+              <span className="sr-only">Estimate</span>
+              {formatEstimate(estimate)}
+            </span>
+          )}
           {task.rollover_count > 0 && (
             <span
               className="inline-flex items-center gap-0.5 type-tag"

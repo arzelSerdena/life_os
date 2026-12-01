@@ -89,7 +89,14 @@ test("right-clicking a row opens its item's ⋯ menu, whose actions work", async
       const hint = item.querySelector("kbd")?.textContent ?? "";
       return (item.textContent ?? "").slice(0, hint ? -hint.length : undefined);
     });
-  expect(items).toEqual(["Priority", "Schedule", "Move to…", "Complete task", "Delete task"]);
+  expect(items).toEqual([
+    "Priority",
+    "Schedule",
+    "Move to…",
+    "Promote to project",
+    "Complete task",
+    "Delete task",
+  ]);
 
   await userEvent.click(within(menu).getByRole("menuitem", { name: "Complete task" }));
   await waitFor(() => expect(calls).toContain("POST /api/tasks/3/complete"));

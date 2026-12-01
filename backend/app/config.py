@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     r2_access_key_id: str | None = None
     r2_secret_access_key: str | None = None
     r2_bucket: str | None = None
+    # How much a user's attachments may take up in all (pending uploads count).
+    storage_quota_bytes: int = 1024 * 1024 * 1024
     # Shared with the outside scheduler that calls /api/internal/cron/*.
     cron_secret: str | None = None
     # The built frontend the API serves outside /api (`pnpm build` writes it).
