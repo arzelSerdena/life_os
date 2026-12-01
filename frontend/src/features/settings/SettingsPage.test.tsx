@@ -31,6 +31,7 @@ beforeEach(() => {
     week_starts_on: 0,
     enabled_modules: {},
     onboarding_seeded: false,
+    onboarded_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-11-18T00:00:00Z",
   };
   vi.stubGlobal(

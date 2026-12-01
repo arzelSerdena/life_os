@@ -396,3 +396,9 @@ Summary: a life area contains projects; projects contain sections; tasks, task t
   1. *Moved to After v1:* Calendar slot-drag quick-create, property grids for non-task panels, the Design System consolidation and the remaining hover/drag/animation polish. None blocks a paying user. Order to launch: hardening → onboarding, legal and feedback → launch assets → staging deploy → payments → final test. Free vs. Pro is decided when payments start.
   2. *Notes need no separate sanitizer:* Tiptap parses stored Markdown into its schema, so raw HTML can't render; a test guards it. DOMPurify isn't added.
   3. *Sentry is opt-in by DSN and private by default:* no user info, headers, bodies, query strings, SQL data or local variables; every string is scrubbed with the log patterns; no performance tracing (`traces_sample_rate=0`). The browser SDK is loaded lazily so it never counts toward the first-load budget.
+
+- **2026-12-02** — **Welcome dialog and starter workspace (`feat/onboarding-welcome`)**:
+  1. *Seeding is a choice in a welcome dialog, not automatic on the first request.* The dialog shows once (`settings.onboarded_at` NULL) and its "An example workspace" switch is on by default, so a new user still lands on a full screen, but can start empty. Seeding on the first request would have run inside every test and every browser test's fresh account.
+  2. *Starter content is ordinary data*, made at most once (`onboarding_seeded`, row lock), and never for an account that already has a life area. It isn't flagged or removed automatically; the last starter task tells the user to delete the examples.
+  3. *Modules are saved on the server* (`enabled_modules`) with the browser's copy as a cache; keys the server hasn't stored keep the browser's value.
+  4. *Week start is left out of the dialog* until the app honours `week_starts_on`.

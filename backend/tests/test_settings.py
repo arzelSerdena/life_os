@@ -19,6 +19,7 @@ DEFAULTS = {
     "week_starts_on": 0,
     "enabled_modules": {},
     "onboarding_seeded": False,
+    "onboarded_at": None,
 }
 MANILA = "Asia/Manila"
 

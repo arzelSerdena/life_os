@@ -19,7 +19,11 @@ test("a timed task starting soon shows a reminder that opens it", async ({ page,
   await row.locator('[data-slot="switch-control"]').click();
   await expect(row.getByRole("switch", { name: "Reminders" })).toBeChecked();
 
-  const reminder = page.getByRole("region", { name: "Upcoming reminders" }).getByRole("alert");
+  // Other specs share the database, so another timed task may be due now too: find ours.
+  const reminder = page
+    .getByRole("region", { name: "Upcoming reminders" })
+    .getByRole("alert")
+    .filter({ hasText: title });
   await expect(reminder).toContainText(title);
   await expect(reminder).toContainText(/Starts in [45] min/);
 

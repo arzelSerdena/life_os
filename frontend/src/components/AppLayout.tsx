@@ -9,11 +9,13 @@ import { ShortcutsHost } from "../features/commands/ShortcutsDialog";
 import { UndoToast } from "../features/deleting/UndoToast";
 import { NewEventHost } from "../features/events/NewEventModal";
 import { ItemMenuHost } from "../features/item-menu/ItemMenuHost";
+import { WelcomeHost } from "../features/onboarding/WelcomeHost";
 import { ReminderHost } from "../features/reminders/ReminderToast";
 import { NewTaskHost } from "../features/tasks/NewTaskModal";
 import { useNewTaskShortcut } from "../features/tasks/newTaskShortcut";
 import { useLayoutTier } from "../layout";
 import { parseItemParam, useDetailPanel } from "../stores/detailPanelStore";
+import { useModulesSync } from "../stores/modulesStore";
 import { useShell } from "../stores/shellStore";
 import { IconButton } from "./IconButton";
 import { OfflineBanner } from "./OfflineBanner";
@@ -36,6 +38,7 @@ export function AppLayout() {
   useNewTaskShortcut();
   useCommandShortcuts();
   useGoShortcuts();
+  useModulesSync();
   const hasPanel = useDetailPanel((state) => state.target !== null);
   const sidebar = useSidebarVisibility();
   const tier = useLayoutTier();
@@ -96,6 +99,7 @@ export function AppLayout() {
       <Suspense fallback={null}>{hasPanel && <DetailPanel />}</Suspense>
       <BlockRunnerHost />
       <UndoToast />
+      <WelcomeHost />
       <ReminderHost />
       <NewTaskHost />
       <NewEventHost />

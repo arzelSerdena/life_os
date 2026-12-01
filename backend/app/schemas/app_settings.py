@@ -64,4 +64,16 @@ class SettingsRead(BaseModel):
     week_starts_on: int
     enabled_modules: dict[str, bool]
     onboarding_seeded: bool
+    onboarded_at: UtcDatetime | None
     updated_at: UtcDatetime
+
+
+class OnboardingComplete(BaseModel):
+    """The welcome dialog's answers. Finishing it again changes the settings sent but never
+    adds the starter workspace a second time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    timezone: Timezone | None = None
+    enabled_modules: Annotated[dict[ModuleKey, bool], Field(max_length=50)] | None = None
+    starter_workspace: bool = True
