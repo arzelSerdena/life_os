@@ -73,10 +73,10 @@ This is the single active roadmap for getting Life OS ready to launch commercial
 ---
 
 ## Stage 3 — Import, Export & Sync With Other Calendars (\$0 Cost)
-- [ ] **Export Data (Zero Lock-In):**
+- [ ] **Export Data (Zero Lock-In):** *(3.1 done: JSON backup and tasks CSV; Events `.ics` comes in 3.2.)*
   - **Full JSON Backup (`.json`):** One-click download of the entire workspace (Areas, Projects, Sections, Tasks, Subtasks, Recurring Tasks, Events + Exceptions, Tags, Routines + Logs, Blocks, Metrics + Entries/Targets, Settings, plus attachment metadata/links) with a `schema_version` header.
   - **CSV & `.ics` Exports:** Export Tasks as human-readable `.csv` (title, status, priority, area, project, section, scheduled date/time, due date, tags, notes) and Events as `.ics`.
-- [ ] **Import Data (Migration & Deduplication):**
+- [ ] **Import Data (Migration & Deduplication):** *(3.1 done: JSON restore/merge and CSV task import; `.ics` import comes in 3.2.)*
   - **JSON Restore / Merge:** Validate `schema_version`, run inside a single atomic DB transaction, default to **Merge (skip existing IDs)**, and require explicit confirmation for **Replace workspace**.
   - **CSV Task Import:** Strip UTF-8 BOM, auto-map common headers (Todoist/TickTick/Notion/generic) with a **column-mapping + 5-row parsed-date preview**, run atomically, and optionally auto-tag imported items (`import-YYYY-MM-DD`) for easy cleanup.
   - **`.ics` File Import:** Upload `.ics` from Google/Apple/Outlook → pick target Life Area (or None) → normalize UTC & Windows `TZID`s to `settings.timezone` (keep all-day floating) → **deduplicate by `UID`** → skip individual malformed `VEVENT`s with a warning count.

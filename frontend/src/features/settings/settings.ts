@@ -67,3 +67,13 @@ export function attachmentName(header: string | null, fallback: string): string 
   const match = header?.match(/filename="?([^";]+)"?/);
   return match ? match[1] : fallback;
 }
+
+/** How many rows a JSON backup holds, across its tables. */
+export function backupRowCount(backup: Record<string, unknown>): number {
+  const tables = backup.tables;
+  if (!tables || typeof tables !== "object") return 0;
+  return Object.values(tables).reduce<number>(
+    (total, rows) => total + (Array.isArray(rows) ? rows.length : 0),
+    0,
+  );
+}

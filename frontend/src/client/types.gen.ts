@@ -1189,6 +1189,166 @@ export type ContentsRead = {
 };
 
 /**
+ * CsvImportRequest
+ *
+ * The CSV file's text. Without a mapping, the columns are mapped by their headers.
+ */
+export type CsvImportRequest = {
+    /**
+     * Content
+     */
+    content: string;
+    mapping?: CsvMapping | null;
+    /**
+     * Tag Imported
+     */
+    tag_imported?: boolean;
+};
+
+/**
+ * CsvImportResult
+ */
+export type CsvImportResult = {
+    /**
+     * Created
+     */
+    created: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
+    /**
+     * Tag
+     */
+    tag: string | null;
+};
+
+/**
+ * CsvMapping
+ *
+ * The file's column for each task field, or None to leave the field empty.
+ */
+export type CsvMapping = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Status
+     */
+    status?: string | null;
+    /**
+     * Priority
+     */
+    priority?: string | null;
+    /**
+     * Scheduled Date
+     */
+    scheduled_date?: string | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Tags
+     */
+    tags?: string | null;
+    /**
+     * Project
+     */
+    project?: string | null;
+    /**
+     * Area
+     */
+    area?: string | null;
+    /**
+     * Estimate Minutes
+     */
+    estimate_minutes?: string | null;
+};
+
+/**
+ * CsvPreview
+ */
+export type CsvPreview = {
+    /**
+     * Source
+     */
+    source: 'evern' | 'todoist' | 'ticktick' | 'generic';
+    /**
+     * Headers
+     */
+    headers: Array<string>;
+    mapping: CsvMapping;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
+    /**
+     * Rows
+     */
+    rows: Array<CsvPreviewRow>;
+    /**
+     * Tag
+     */
+    tag: string;
+};
+
+/**
+ * CsvPreviewRow
+ */
+export type CsvPreviewRow = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Status
+     */
+    status: 'todo' | 'done' | 'cancelled';
+    /**
+     * Priority
+     */
+    priority: 'high' | 'medium' | 'low' | 'none';
+    /**
+     * Scheduled Date
+     */
+    scheduled_date: string | null;
+    /**
+     * Due Date
+     */
+    due_date: string | null;
+    /**
+     * Tags
+     */
+    tags: Array<string>;
+    /**
+     * Owner
+     */
+    owner: string;
+    /**
+     * Estimate Minutes
+     */
+    estimate_minutes: number | null;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+};
+
+/**
  * DateRangeRead
  */
 export type DateRangeRead = {
@@ -2106,6 +2266,30 @@ export type ItemTags = {
      * Tag Ids
      */
     tag_ids: Array<string>;
+};
+
+/**
+ * JsonImportResult
+ */
+export type JsonImportResult = {
+    /**
+     * Mode
+     */
+    mode: 'merge' | 'replace';
+    /**
+     * Imported
+     */
+    imported: number;
+    /**
+     * Skipped
+     */
+    skipped: number;
+    /**
+     * Tables
+     */
+    tables: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -9615,6 +9799,121 @@ export type DeleteMetricTargetResponses = {
 };
 
 export type DeleteMetricTargetResponse = DeleteMetricTargetResponses[keyof DeleteMetricTargetResponses];
+
+export type ExportJsonData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/export/json';
+};
+
+export type ExportJsonResponses = {
+    /**
+     * Every row the user owns, by table
+     */
+    200: unknown;
+};
+
+export type ImportJsonData = {
+    /**
+     * Backup
+     */
+    body: {
+        [key: string]: unknown;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'merge' | 'replace';
+    };
+    url: '/api/import/json';
+};
+
+export type ImportJsonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportJsonError = ImportJsonErrors[keyof ImportJsonErrors];
+
+export type ImportJsonResponses = {
+    /**
+     * Successful Response
+     */
+    200: JsonImportResult;
+};
+
+export type ImportJsonResponse = ImportJsonResponses[keyof ImportJsonResponses];
+
+export type ExportTasksCsvData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/export/tasks.csv';
+};
+
+export type ExportTasksCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type ExportTasksCsvResponse = ExportTasksCsvResponses[keyof ExportTasksCsvResponses];
+
+export type PreviewTasksCsvData = {
+    body: CsvImportRequest;
+    path?: never;
+    query?: never;
+    url: '/api/import/tasks.csv/preview';
+};
+
+export type PreviewTasksCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewTasksCsvError = PreviewTasksCsvErrors[keyof PreviewTasksCsvErrors];
+
+export type PreviewTasksCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: CsvPreview;
+};
+
+export type PreviewTasksCsvResponse = PreviewTasksCsvResponses[keyof PreviewTasksCsvResponses];
+
+export type ImportTasksCsvData = {
+    body: CsvImportRequest;
+    path?: never;
+    query?: never;
+    url: '/api/import/tasks.csv';
+};
+
+export type ImportTasksCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportTasksCsvError = ImportTasksCsvErrors[keyof ImportTasksCsvErrors];
+
+export type ImportTasksCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: CsvImportResult;
+};
+
+export type ImportTasksCsvResponse = ImportTasksCsvResponses[keyof ImportTasksCsvResponses];
 
 export type ListTasksData = {
     body?: never;

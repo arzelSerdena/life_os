@@ -411,8 +411,8 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): th
 
 - Settings live in a single-row `settings` table: `open_on_start` (home, tasks or calendar), `time_format` (12h or 24h), `day_ends_at` (an hour from 0 to 4), `auto_backup`, `keep_backups` (7, 14 or 30) and `backup_folder`. Window layout (sidebar width, card sizes) stays in the browser's `localStorage`.
 - **Day ends at** shifts "today": until that hour, the previous date is still today. It applies to Home, rollover, routine logs (which day a check-off counts for), completed dates and streaks and runs. The backend reads today from `app.clock.today()`, which applies the setting.
-- **Backups** are copies of the database named by their local time, in the backup folder (by default `backups/` next to the database; a chosen folder must exist). With automatic backups on, one is made each day from 3 AM, or the next time the app runs after a missed 3 AM; any backup since the last 3 AM counts. Keep last (7, 14 or 30) trims to the newest backups, only while automatic backups are on.
-- **Restore from backup** replaces the data with a chosen backup, after a confirmation that shows its date and size; the app backs up the current data first. An older backup is migrated to the current version; one from a newer version is refused. The settings stay as they are.
+- **Back up everything** downloads a JSON file of all the user's data (Trash included, undo history left out). **Restore from backup** reads one back in one transaction: *Add what's missing* (merge, the default) skips rows already there; *Replace everything* deletes the user's data first. Rows pointing at data the user doesn't own are skipped; a file that breaks a rule imports nothing.
+- **Import tasks** reads a CSV (Todoist, TickTick, Notion, Evern's own or any spreadsheet), maps its columns to task fields by their headers (changeable), previews the first five rows and adds every row with a title in one transaction, optionally tagged `import-YYYY-MM-DD`.
 
 ### Time and text
 
