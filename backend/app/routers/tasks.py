@@ -16,6 +16,7 @@ from app.schemas.task import (
     TaskChange,
     TaskCreate,
     TaskMove,
+    TaskPromotion,
     TaskRead,
     TaskReorder,
     TaskStatus,
@@ -135,6 +136,18 @@ def reopen_task(session: SessionDep, task_id: UUID) -> TaskChange:
 )
 def delete_task(session: SessionDep, task_id: UUID) -> None:
     service.delete_task(session, task_id)
+
+
+@router.post("/tasks/{task_id}/promote-to-project", responses={**NOT_FOUND, **CONFLICT})
+def promote_task_to_project(session: SessionDep, task_id: UUID) -> TaskPromotion:
+    """Turn an open task into a project: its subtasks become the project's tasks and the
+    task goes to the Trash."""
+    promotion = service.promote_to_project(session, task_id)
+    return TaskPromotion(
+        project_id=promotion.project.id,
+        project_title=promotion.project.title,
+        tasks_created=promotion.tasks_created,
+    )
 
 
 @router.post("/tasks/{task_id}/subtasks", status_code=status.HTTP_201_CREATED, responses=NOT_FOUND)

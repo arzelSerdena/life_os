@@ -108,7 +108,16 @@ def world(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
     schedule = post("/api/blocks/schedules", {"block_template_id": block, "starts_on": day})["id"]
     _ok(client.patch(f"/api/blocks/days/{schedule}/{day}", json={"start_time": "08:00"}))
 
+    started = post(
+        "/api/attachments/presign",
+        {"task_id": task, "filename": f"{SECRET}.txt", "content_type": "text/plain", "size": 2},
+    )
+    upload = started["upload"]
+    _ok(client.put(upload["url"], content=b"hi", headers=upload["headers"]))
+    attachment = post(f"/api/attachments/{started['attachment']['id']}/confirm")["id"]
+
     ids = {
+        "attachment_id": attachment,
         "life_area_id": area,
         "project_id": project,
         "section_id": section,
@@ -196,6 +205,7 @@ _BODIES: dict[tuple[str, str], JSON] = {
     ("POST", "/api/metrics/{metric_id}/entries"): {"value": 1},
     ("POST", "/api/metrics/{metric_id}/targets"): {"kind": "reach_by", "target_value": 9},
     ("POST", "/api/tasks/{task_id}/subtasks"): {"title": "Mine"},
+    ("POST", "/api/attachments/presign"): {"task_id": "{task_id}", "filename": "a.txt", "size": 1},
     ("PUT", "/api/tasks/{task_id}/tags"): {"tag_ids": ["{tag_id}"]},
     ("PUT", "/api/events/{event_id}/tags"): {"tag_ids": ["{tag_id}"]},
     ("POST", "/api/tags"): {"name": "mine"},
@@ -406,6 +416,11 @@ def test_items_cant_be_moved_or_linked_into_another_users_containers(
         ("POST", f"/api/projects/{my_project}/move", {"life_area_id": world["life_area_id"]}),
         ("PATCH", f"/api/projects/{my_project}", {"parent_project_id": world["project_id"]}),
         ("POST", "/api/tasks/reorder", {"day": world["day"], "task_ids": [world["task_id"]]}),
+        (
+            "POST",
+            "/api/attachments/presign",
+            {"task_id": world["task_id"], "filename": "a.txt", "size": 1},
+        ),
         ("POST", "/api/life-areas/reorder", {"ids": [world["life_area_id"]]}),
         ("POST", "/api/blocks/templates/reorder", {"ids": [world["block_template"]]}),
         ("POST", "/api/routines/reorder", {"routine_ids": [world["routine_id"]]}),

@@ -180,7 +180,14 @@ export function InboxPanel({
     if (!list || ownDrag) return;
     const draggable = new Draggable(list, {
       itemSelector: "[data-task-id]",
-      eventData: (element: HTMLElement) => ({ title: element.dataset.title ?? "", create: false }),
+      // A task with an estimate is that long while it's dragged over the time grid.
+      eventData: (element: HTMLElement) => ({
+        title: element.dataset.title ?? "",
+        create: false,
+        ...(element.dataset.estimate
+          ? { duration: { minutes: Number(element.dataset.estimate) } }
+          : {}),
+      }),
     });
     return () => draggable.destroy();
   }, [ownDrag]);
@@ -218,6 +225,7 @@ export function InboxPanel({
             containerProps={{
               "data-task-id": String(task.id),
               "data-title": task.title,
+              ...(task.estimate_minutes ? { "data-estimate": String(task.estimate_minutes) } : {}),
               className: "cursor-grab",
               onPointerDown: onDragStart && ((event) => onDragStart(task, event)),
             }}

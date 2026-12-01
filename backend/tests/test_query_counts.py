@@ -54,6 +54,8 @@ def _add(client: TestClient, count: int, tag: str) -> dict[str, str]:
             ).json()["id"]
             client.post(f"/api/tasks/{task}/subtasks", json={"title": "sub"})
             client.put(f"/api/tasks/{task}/tags", json={"tag_ids": [tag_id]})
+            for _ in range(n + 1):
+                _attach(client, task)
         client.post(
             "/api/events",
             json={"title": f"{tag} event {n}", "start_date": day, "life_area_id": area},
@@ -62,8 +64,18 @@ def _add(client: TestClient, count: int, tag: str) -> dict[str, str]:
             "/api/metrics",
             json={"title": f"{tag} metric {n}", "aggregation": "sum", "life_area_id": area},
         )
-        ids = {"project": str(project), "area": str(area)}
+        ids = {"project": str(project), "area": str(area), "task": str(task)}
     return ids
+
+
+def _attach(client: TestClient, task: str) -> None:
+    started = client.post(
+        "/api/attachments/presign",
+        json={"task_id": task, "filename": "f.txt", "content_type": "text/plain", "size": 2},
+    ).json()
+    upload = started["upload"]
+    client.put(upload["url"], content=b"hi", headers=upload["headers"])
+    client.post(f"/api/attachments/{started['attachment']['id']}/confirm")
 
 
 def _queries(client: TestClient, session: Session, path: str) -> int:
@@ -87,6 +99,7 @@ HOT = [
     "/api/life-areas/overview",
     "/api/projects/{project}/page",
     "/api/life-areas/{area}/page",
+    "/api/tasks/{task}/attachments",
 ]
 
 

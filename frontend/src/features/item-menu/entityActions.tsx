@@ -7,6 +7,7 @@ import {
   CircleX,
   Flag,
   FolderInput,
+  FolderUp,
   Pause,
   Pencil,
   Plus,
@@ -61,7 +62,9 @@ import { LogMetricModal } from "../metrics/LogMetricModal";
 import { addDays, nextMonday } from "../pickers/dates";
 import { DeleteProjectDialog } from "../projects/DeleteProjectDialog";
 import { type ProjectChange, ProjectChangeDialog } from "../projects/ProjectChangeDialog";
+import { PromoteTaskDialog } from "../projects/PromoteTaskDialog";
 import { isOpenProject } from "../projects/status";
+import { useRecurringActions } from "./recurringActions";
 
 /**
  * One item's ⋯ menu: its actions, the dialogs they open (render them next to the menu, they
@@ -273,8 +276,10 @@ export function useProjectActions(
 
 // ---------- Task ----------
 
-/** Complete or Mark not done, Archive, then Delete; a recurring occurrence is cancelled
- * instead, because a deleted one would be generated again. Each change offers Undo. */
+/** Priority, Schedule and Move, Promote to project, Complete or Mark not done, then
+ * Delete; a recurring occurrence is cancelled instead, because a deleted one would be
+ * generated again, and offers its series' Skip next and Pause until. Each change offers
+ * Undo, except Promote, which asks first. */
 export function useTaskActions(
   task: TaskRead | undefined,
   { onDeleted }: { onDeleted?: Gone } = {},
@@ -302,6 +307,10 @@ export function useTaskActions(
   });
   const lifeAreas = useQuery({ ...listLifeAreasOptions(), enabled: task !== undefined });
   const projects = useQuery({ ...listProjectsOptions(), enabled: task !== undefined });
+  const [isPromoting, setIsPromoting] = useState(false);
+  const recurring = useRecurringActions(
+    task?.occurrence_date != null && task.status === "todo" ? task.template_id : null,
+  );
   if (!task) return { actions: [], dialogs: null, error: null };
 
   const path = { task_id: task.id };
@@ -366,8 +375,22 @@ export function useTaskActions(
         },
       ]
     : [];
+  const promote: PanelAction[] =
+    isOpen && task.occurrence_date === null
+      ? [
+          {
+            id: "promote",
+            label: "Promote to project",
+            icon: FolderUp,
+            group: "state",
+            onAction: () => setIsPromoting(true),
+          },
+        ]
+      : [];
   const actions: PanelAction[] = [
     ...triage,
+    ...recurring.actions,
+    ...promote,
     isDone
       ? {
           id: "reopen",
@@ -400,8 +423,19 @@ export function useTaskActions(
   ];
   return {
     actions,
-    dialogs: null,
-    error: complete.error ?? reopen.error ?? cancel.error ?? update.error ?? move.error,
+    dialogs: (
+      <>
+        {recurring.dialogs}
+        {isPromoting && <PromoteTaskDialog task={task} onClose={() => setIsPromoting(false)} />}
+      </>
+    ),
+    error:
+      complete.error ??
+      reopen.error ??
+      cancel.error ??
+      update.error ??
+      move.error ??
+      recurring.error,
   };
 }
 
@@ -446,28 +480,35 @@ export function moveChoices(
   ];
 }
 
-// ---------- Template, event, metric: Delete only ----------
+// ---------- Template (Skip next, Pause until), event, metric ----------
 
 export function useTemplateActions(
   template: TaskTemplateRead | undefined,
   { onDeleted }: { onDeleted?: Gone } = {},
 ): ItemActions {
   const [isDeleting, setIsDeleting] = useState(false);
+  const recurring = useRecurringActions(template?.id);
   if (!template) return { actions: [], dialogs: null, error: null };
   return {
     actions: [
+      ...recurring.actions,
       deleteAction(template.rrule ? "Delete recurring task" : "Delete template", () =>
         setIsDeleting(true),
       ),
     ],
-    dialogs: isDeleting && (
-      <DeleteTemplateDialog
-        template={template}
-        onClose={() => setIsDeleting(false)}
-        onDeleted={() => onDeleted?.()}
-      />
+    dialogs: (
+      <>
+        {recurring.dialogs}
+        {isDeleting && (
+          <DeleteTemplateDialog
+            template={template}
+            onClose={() => setIsDeleting(false)}
+            onDeleted={() => onDeleted?.()}
+          />
+        )}
+      </>
     ),
-    error: null,
+    error: recurring.error,
   };
 }
 

@@ -18,6 +18,7 @@ import {
   Plus,
   Repeat,
   Target,
+  Timer,
   X,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -88,6 +89,7 @@ import { type PanelTarget, useDetailPanel } from "../../stores/detailPanelStore"
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
 import { usePeriodStore } from "../../stores/periodStore";
 import { archiveDate, areaContents } from "../archive/archive";
+import { TaskAttachments } from "../attachments/TaskAttachments";
 import { BlockDayPanel } from "../blocks/BlockDayPanel";
 import { useDeleteWithUndo } from "../deleting/UndoToast";
 import {
@@ -106,6 +108,7 @@ import { currentTarget, EditMetricModal } from "../metrics/EditMetricModal";
 import { formatValue, inputAffixes, parseValue } from "../metrics/format";
 import { PopoverChip } from "../pickers/chips";
 import { DatePickerField } from "../pickers/DatePicker";
+import { EstimateChip } from "../pickers/EstimateChip";
 import { OwnerCrumb, SectionCrumb } from "../pickers/OwnerPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { projectPath } from "../projects/paths";
@@ -569,7 +572,12 @@ function TaskPanel({ id }: { id: string }) {
           (body) => update.mutate({ path, body }),
           (tag_ids) => setTags.mutate({ path, body: { tag_ids } }),
         )}
-        content={<Subtasks task={task} />}
+        content={
+          <>
+            <Subtasks task={task} />
+            <TaskAttachments taskId={task.id} />
+          </>
+        }
         notes={{
           key: `task-${id}`,
           markdown: task.notes,
@@ -589,13 +597,14 @@ function TaskPanel({ id }: { id: string }) {
           menu.error
         }
       />
+      {menu.dialogs}
     </AreaScope>
   );
 }
 
 /**
- * A task's properties: its Date (when it's planned) first; Time, Priority, the Due date and
- * Tags only when set or added, so a plain task shows one row.
+ * A task's properties: its Date (when it's planned) first; Time, Priority, the Due date,
+ * Tags and Estimate only when set or added, so a plain task shows one row.
  */
 function taskProperties(
   task: TaskRead,
@@ -716,6 +725,20 @@ function taskProperties(
       optional: true,
       isSet: (task.tags ?? []).length > 0,
       value: <TagsChip tags={task.tags ?? []} onChange={onTags} />,
+    },
+    {
+      id: "estimate",
+      label: "Estimate",
+      icon: Timer,
+      optional: true,
+      isSet: task.estimate_minutes !== null,
+      value: (
+        <EstimateChip
+          value={task.estimate_minutes}
+          emptyLabel="No estimate"
+          onChange={(estimate_minutes) => onChange({ estimate_minutes })}
+        />
+      ),
     },
   );
   if (template?.rrule) {

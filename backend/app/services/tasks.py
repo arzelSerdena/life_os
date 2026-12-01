@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import clock
 from app.errors import ConflictError, NotFoundError, UnprocessableError
-from app.models import Subtask, Task
+from app.models import Project, Subtask, Task
 from app.models.base import utc_now
 from app.schemas.task import (
     SubtaskCreate,
@@ -243,6 +243,71 @@ def delete_task(session: Session, task_id: UUID) -> None:
             f"Task {task_id} is an occurrence of a recurring task. Cancel it instead."
         )
     trash.trash_item(session, task)
+
+
+@dataclass(frozen=True)
+class Promotion:
+    project: Project
+    tasks_created: int
+
+
+def promote_to_project(session: Session, task_id: UUID) -> Promotion:
+    """Turn an open task into a project, in one transaction: the project takes the task's
+    title, notes and dates, each subtask becomes one of its tasks (done ones stay done), and
+    the task goes to the Trash (with its tags and files), so it can still be restored.
+
+    The project goes where the task was: in its life area, standalone for an Inbox task, or
+    under the task's project as a sub-project (a sub-project's task makes a sibling, since
+    sub-projects are one level deep). Not undoable; delete the project to take it back.
+    """
+    task = get_task(session, task_id)
+    if task.occurrence_date is not None:
+        raise ConflictError("A recurring task can't become a project.")
+    if task.status != "todo":
+        raise ConflictError("Only an open task can become a project. Reopen it first.")
+    ensure_owner_open(session, task.life_area_id, task.project_id)
+    parent_id: UUID | None = None
+    if task.project_id is not None:
+        owner = session.get(Project, task.project_id)
+        assert owner is not None
+        parent_id = owner.parent_project_id or owner.id
+    start_date, due_date = task.scheduled_date, task.due_date
+    if start_date is not None and due_date is not None and start_date > due_date:
+        start_date = None
+    last_position = session.scalar(
+        select(func.max(Project.sort_order)).where(
+            Project.life_area_id.is_(None)
+            if task.life_area_id is None
+            else Project.life_area_id == task.life_area_id
+        )
+    )
+    project = Project(
+        title=task.title,
+        notes=task.notes,
+        life_area_id=task.life_area_id,
+        parent_project_id=parent_id,
+        start_date=start_date,
+        due_date=due_date,
+        sort_order=0 if last_position is None else last_position + 1,
+    )
+    session.add(project)
+    session.flush()
+    for position, subtask in enumerate(task.subtasks):
+        session.add(
+            Task(
+                title=subtask.title,
+                status=subtask.status,
+                completed_at=subtask.completed_at,
+                life_area_id=project.life_area_id,
+                project_id=project.id,
+                priority="none",
+                sort_order=position,
+            )
+        )
+    created = len(task.subtasks)
+    trash.trash_item(session, task)  # commits the whole change
+    session.refresh(project)
+    return Promotion(project, created)
 
 
 def create_subtask(session: Session, task_id: UUID, data: SubtaskCreate) -> Subtask:

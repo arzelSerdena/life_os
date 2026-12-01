@@ -1,7 +1,12 @@
 import { create } from "zustand";
 
 /** Items that delete at once with an undo toast instead of asking first. */
-export type PendingDeleteKind = "task" | "subtask" | "metric_entry" | "metric_target";
+export type PendingDeleteKind =
+  | "task"
+  | "subtask"
+  | "metric_entry"
+  | "metric_target"
+  | "attachment";
 
 export type PendingDelete = {
   key: string;

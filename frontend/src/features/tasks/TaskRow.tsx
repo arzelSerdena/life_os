@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { CalendarDays, Flag, FolderInput } from "lucide-react";
+import { CalendarDays, Flag, FolderInput, Paperclip } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   completeTaskMutation,
@@ -17,6 +17,7 @@ import { DateChip } from "../pickers/DatePicker";
 import { OwnerCrumb } from "../pickers/OwnerPicker";
 import { TagPills } from "../tags/TagPills";
 import { isOverdue } from "./board";
+import { formatEstimate } from "./table";
 import { useTaskUpdate } from "./useTaskUpdate";
 
 /** How long a checked-off row stays, ticked and struck through, before it moves. */
@@ -129,6 +130,20 @@ export function TaskRow({
         </span>
       )}
       <TagPills tags={task.tags ?? []} className="shrink-0" />
+      {(task.attachment_count ?? 0) > 0 && (
+        <Paperclip
+          role="img"
+          aria-label="Has files"
+          className="size-3 shrink-0 text-(--text-tertiary)"
+          strokeWidth={2}
+        />
+      )}
+      {isOpen && task.estimate_minutes != null && (
+        <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
+          <span className="sr-only">Estimate </span>
+          {formatEstimate(task.estimate_minutes)}
+        </span>
+      )}
       {isOpen && (
         <div className="relative z-10 flex shrink-0 items-center gap-1">
           {showOwner && (

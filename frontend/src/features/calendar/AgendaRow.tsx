@@ -84,7 +84,13 @@ export function EntryRow({
           containerProps={{
             className: grab,
             ...(draggable
-              ? { "data-task-id": String(entry.task.id), "data-title": entry.task.title }
+              ? {
+                  "data-task-id": String(entry.task.id),
+                  "data-title": entry.task.title,
+                  ...(entry.task.estimate_minutes
+                    ? { "data-estimate": String(entry.task.estimate_minutes) }
+                    : {}),
+                }
               : {}),
             onPointerDown,
           }}

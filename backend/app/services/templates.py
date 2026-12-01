@@ -164,6 +164,71 @@ def resume_template(session: Session, template_id: UUID) -> TaskTemplate:
     return _save(session, template)
 
 
+def skip_next(session: Session, template_id: UUID) -> tuple[Task, str | None]:
+    """Cancel a recurring task's next occurrence, as one undoable change.
+
+    The next one is the open occurrence that is due next: from today on for a task that
+    repeats on a schedule (made now if its week hasn't been shown yet), or the one open
+    occurrence of a task that repeats from completion, which then makes the one after.
+    """
+    template = get_template(session, template_id)
+    if not template.is_repeating:
+        raise UnprocessableError("Only a recurring task can skip its next occurrence.")
+    if not template.generates:
+        raise ConflictError("This recurring task is paused. Resume it first.")
+    if not _owner_is_open(session, template):
+        raise ConflictError("This recurring task's area or project is closed.")
+    task = _next_open_occurrence(session, template)
+    if task is None:
+        raise ConflictError("This recurring task has no more occurrences.")
+    history = ChangeRecorder(session)
+    history.set(task, "status", "cancelled")
+    history.set(task, "cancelled_at", utc_now())
+    after_occurrence_finished(session, task, history)
+    session.commit()
+    session.refresh(task)
+    return task, history.batch_id
+
+
+def _next_open_occurrence(session: Session, template: TaskTemplate) -> Task | None:
+    if template.repeat_from == "completion":
+        return session.scalars(
+            select(Task)
+            .where(
+                Task.template_id == template.id,
+                Task.occurrence_date.is_not(None),
+                Task.status == "todo",
+            )
+            .order_by(Task.occurrence_date)
+            .limit(1)
+        ).first()
+    # On a schedule: walk the rule from today. The first day whose occurrence is open is
+    # next; a day not made yet (its week not shown) is made now, as showing it would.
+    assert template.rrule is not None and template.starts_on is not None
+    made = {
+        task.occurrence_date: task
+        for task in session.scalars(
+            select(Task)
+            .where(Task.template_id == template.id, Task.occurrence_date >= clock.today())
+            # One in the Trash counts: an occurrence is never made twice.
+            .execution_options(**INCLUDE_DELETED)
+        )
+    }
+    day = rrules.first_from(template.rrule, template.starts_on, template.ends_on, clock.today())
+    for _ in range(len(made) + 1):
+        if day is None:
+            return None
+        task = made.get(day)
+        if task is None:
+            return _add_occurrence(session, template, day)
+        if task.status == "todo" and task.deleted_at is None:
+            return task
+        day = rrules.first_from(
+            template.rrule, template.starts_on, template.ends_on, day + timedelta(days=1)
+        )
+    return None
+
+
 def resume_due(session: Session) -> int:
     """Resume every recurring task whose "Pause until" day has come. Returns how many."""
     due = session.scalars(

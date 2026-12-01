@@ -9,6 +9,7 @@ import { type GroupedView, useTaskBoard, useTaskLayout } from "../../stores/task
 import { BlockContainerCard } from "../blocks/BlockContainerCard";
 import { blockMembers, daysOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { type BoardGroup, buildColumns, isTaskView, type TaskView, tasksForView } from "./board";
+import { plannedText, totalEstimate } from "./estimates";
 import { FilterMenu, useClearFilters, useViewFilters } from "./FilterMenu";
 import { FilterPills } from "./FilterPills";
 import { areaShown, openFirst, sortTasks, taskShown } from "./filters";
@@ -77,6 +78,9 @@ export function TasksPage() {
       )
     : [];
   const tasks = finished ? listed : openFirst(sortTasks(listed, filters.sort));
+  // Today's header sums the open tasks' estimates, those inside today's blocks too.
+  const planned =
+    view === "today" && loaded ? totalEstimate(tasksForView(view, loaded.tasks, loaded.today)) : 0;
   // Hidden priorities and areas take their columns with them.
   const baseColumns = data
     ? buildColumns(view, group, tasks, data, filters.subgroup).filter((column) =>
@@ -130,6 +134,11 @@ export function TasksPage() {
       {/* Title, a divider and the group switch on one 32 px row (Approved: Tasks). */}
       <header className="flex h-(--page-header-height) shrink-0 items-center gap-3 px-(--page-gutter) pt-(--page-gutter) box-content">
         <h1 className="truncate type-page-title text-(--page-title)">{TITLES[view]}</h1>
+        {planned > 0 && (
+          <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">
+            {plannedText(planned)}
+          </span>
+        )}
         {grouped && (
           <>
             <span aria-hidden className="h-5 w-px bg-(--border-default)" />
