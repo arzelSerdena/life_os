@@ -1,4 +1,4 @@
-import type { SettingsRead } from "../../client/types.gen";
+import type { IcsImportResult, SettingsRead } from "../../client/types.gen";
 import { formatTime, type TimeFormat } from "../tasks/format";
 
 export const SECTIONS = [
@@ -7,6 +7,7 @@ export const SECTIONS = [
   { id: "modules", label: "Modules" },
   { id: "tags", label: "Tags" },
   { id: "data", label: "Data" },
+  { id: "calendar", label: "Calendar sync" },
   { id: "account", label: "Account" },
   { id: "about", label: "About" },
 ] as const;
@@ -76,4 +77,21 @@ export function backupRowCount(backup: Record<string, unknown>): number {
     (total, rows) => total + (Array.isArray(rows) ? rows.length : 0),
     0,
   );
+}
+
+/** The feed's full link, for pasting into a calendar app's "subscribe by URL". */
+export function feedUrl(path: string, origin: string): string {
+  return new URL(path, origin).toString();
+}
+
+/** The toast after an .ics import: what came in, what was already here, what was skipped. */
+export function icsImportMessage(result: IcsImportResult): string {
+  const parts = [
+    result.imported === 0
+      ? "No new events"
+      : `Imported ${result.imported} ${result.imported === 1 ? "event" : "events"}`,
+  ];
+  if (result.duplicates > 0) parts.push(`${result.duplicates} already here`);
+  if (result.warnings > 0) parts.push(`${result.warnings} couldn’t be read`);
+  return parts.join(" · ");
 }

@@ -230,6 +230,7 @@ As in Google Calendar, changing or cancelling one occurrence of a repeating item
 - **This and following** and **All** change the series' title, notes, location, times or rule. They can't move dates; edit the event itself to move a whole series. Splitting moves later exceptions to the new series. Cancelling the series ("following" ends it, "all" cancels it) is one undoable batch.
 - Cancelling a whole event, or every occurrence of a series, sets `cancelled_at`; uncancelling clears it.
 - Changing **All**: changing the timing or the rule removes one-off changes, with a warning first, because their dates no longer line up. Cancelled occurrences stay cancelled. Changing other values (title, notes, location) keeps one-off changes. Removing the rule turns the series into a one-off event.
+- **Calendar files:** an event imported from an `.ics` file keeps its UID (`ical_uid`, unique per user); importing a UID that is already here, even in the Trash, skips it. Zoned times become floating times in the user's time zone; all-day dates stay as they are. Exports and the outbound feed write events in the user's zone, with repeating events as one series. The feed is off until the user turns it on, and Regenerate replaces its secret link.
 
 ### Task templates and recurring tasks
 

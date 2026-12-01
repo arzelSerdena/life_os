@@ -4,6 +4,15 @@
 
 **Done**
 
+- **Slice 3.2 (`.ics` import & export, outbound calendar feed)** on `feat/ics-import-and-outbound`:
+  - Dependency: `icalendar` 7.3 (parses Windows zone names, keeps a broken property from spoiling the rest of the file, builds VTIMEZONEs). `recurring-ical-events` waits for 3.3, where feeds are expanded; 3.2 keeps rules as rules.
+  - Migration `0007_calendar_feed_and_event_uid.py`: `calendar_feed_tokens` (one row per user: `token`, unique, and the `include_events` / `include_timed_tasks` / `include_all_day_tasks` / `include_blocks` flags) and `events.ical_uid` (unique per user where set). `external_calendar_feeds` moves to 3.3 with the rest of the inbound tables.
+  - API (`routers/calendar_sync.py`): `GET /api/export/events.ics`, `POST /api/import/ics` (`{content, life_area_id}`; `{imported, duplicates, warnings, messages}`), `GET`/`PATCH`/`DELETE /api/calendar/feed`, `POST /api/calendar/feed/regenerate`, and the public `GET /api/calendar/feed/{token}.ics` (outside `user_api` and the schema; the system session finds the token, then binds the owner and their clock settings; `ETag`, 304, `Cache-Control: private, max-age=900`, `rate_limit_by_ip("ics-feed", 30)`; the token was already scrubbed by `log_scrub`).
+  - Import (`services/ics_import.py`): times with a zone (IANA, Windows or UTC) become floating times in the user's zone; floating times and all-day dates stay; DTEND/DURATION, midnight ends, `STATUS:CANCELLED`; RRULE kept (UNTIL and COUNT become `repeat_ends_on`; rules we can't hold, like HOURLY, are skipped with a warning), EXDATEs become cancelled occurrences, RECURRENCE-ID overrides become one-off changes. Dedupe by UID (Trash included, and our own `<id>@evern` UIDs match their events); each event saves in its own savepoint, so one bad event is a warning, not a failed import.
+  - Export (`services/ics_export.py`): events as series with the user's VTIMEZONE (UNTIL in UTC for timed series), EXDATEs and overrides; the feed adds timed tasks (end from the end time, else the estimate, else 30 min), all-day open tasks (30 days back to a year ahead) and blocks (a week back to four weeks ahead). DTSTAMP is the row's `updated_at`, so the ETag only changes with the data.
+  - Frontend: `features/settings/CalendarSyncSection.tsx` (Settings › Calendar sync: the feed switch, Feed link with Copy link and Regenerate… (confirmed), the four Show switches, the Google 12–24 h note, Import a calendar file with the Import into menu, Export events); `feedUrl` and `icsImportMessage` in `settings.ts`.
+  - Checks: pytest (new `test_calendar_sync.py`: Windows/UTC/floating/all-day times, UID dedupe incl. Trash and per user, malformed events, repeating rules with EXDATE and overrides, round trip, ETag/304, regenerate and turn off, junk tokens, per-user feeds, flags, blocks, kept through a JSON restore, log scrubbing), Vitest (new `CalendarSyncSection.test.tsx`), Playwright (`.ics` import → feed → regenerate in `settings.spec.ts`).
+
 - **Slice 3.1 (JSON workspace backup/restore & CSV task import/export)** on `feat/json-csv-portability`:
   - API (`routers/portability.py`): `GET /api/export/json` (every row the user owns, Trash included, by table, without `user_id`; `schema_version: 1` in the body and an `X-Schema-Version` header; undo history left out), `POST /api/import/json?mode=merge|replace` (`services/json_import.py`), `GET /api/export/tasks.csv` (BOM, readable columns with area/project/section/tag names), `POST /api/import/tasks.csv/preview` and `POST /api/import/tasks.csv` (`services/csv_import.py`). Imports are rate-limited (4/min; preview 30/min).
   - JSON import: one transaction with Core inserts (`ON CONFLICT DO NOTHING`, so merge skips existing ids); replace deletes the user's rows first (keeping settings when the file has none). Every reference is checked against the importing user's own rows, so a row pointing at another user's (or at nothing) is skipped; ids another account already uses get new ids, with every reference remapped; attachments are kept only under the user's storage prefix, and files a replace drops are deleted after the commit. A file that breaks a constraint imports nothing (422).
@@ -14,7 +23,7 @@
 
 **Next**
 
-- Slice 3.2 (`feat/ics-import-and-outbound`), then 3.3 and the Stop Gate.
+- Slice 3.3 (`feat/ics-inbound-feeds`: `external_calendar_feeds` and `external_calendar_events`, SSRF-safe fetching, the refresh cron), then the Stop Gate.
 
 **Earlier the same day**
 

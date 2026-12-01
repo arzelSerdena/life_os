@@ -15,6 +15,7 @@ from app.models.block import (
     BlockTemplateItem,
     DurationPreset,
 )
+from app.models.calendar_feed import CalendarFeed
 from app.models.event import Event, EventException
 from app.models.life_area import LifeArea
 from app.models.metric import Metric, MetricEntry, MetricTarget
@@ -43,6 +44,7 @@ __all__ = [
     "BlockStep",
     "BlockTemplate",
     "BlockTemplateItem",
+    "CalendarFeed",
     "DurationPreset",
     "Event",
     "EventException",

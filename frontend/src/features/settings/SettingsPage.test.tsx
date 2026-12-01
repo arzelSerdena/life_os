@@ -73,7 +73,16 @@ test("the sidebar opens Settings: one column of sections", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-  ).toEqual(["General", "Reminders", "Modules", "Tags", "Data", "Account", "About"]);
+  ).toEqual([
+    "General",
+    "Reminders",
+    "Modules",
+    "Tags",
+    "Data",
+    "Calendar sync",
+    "Account",
+    "About",
+  ]);
   expect(screen.queryByRole("complementary", { name: "Settings" })).not.toBeInTheDocument();
 });
 

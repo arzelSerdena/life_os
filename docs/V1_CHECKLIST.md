@@ -73,14 +73,14 @@ This is the single active roadmap for getting Life OS ready to launch commercial
 ---
 
 ## Stage 3 — Import, Export & Sync With Other Calendars (\$0 Cost)
-- [ ] **Export Data (Zero Lock-In):** *(3.1 done: JSON backup and tasks CSV; Events `.ics` comes in 3.2.)*
+- [x] **Export Data (Zero Lock-In):** *(3.1: JSON backup and tasks CSV. 3.2: events as `.ics` from Settings › Calendar sync, repeating events kept as series with EXDATEs and overrides.)*
   - **Full JSON Backup (`.json`):** One-click download of the entire workspace (Areas, Projects, Sections, Tasks, Subtasks, Recurring Tasks, Events + Exceptions, Tags, Routines + Logs, Blocks, Metrics + Entries/Targets, Settings, plus attachment metadata/links) with a `schema_version` header.
   - **CSV & `.ics` Exports:** Export Tasks as human-readable `.csv` (title, status, priority, area, project, section, scheduled date/time, due date, tags, notes) and Events as `.ics`.
-- [ ] **Import Data (Migration & Deduplication):** *(3.1 done: JSON restore/merge and CSV task import; `.ics` import comes in 3.2.)*
+- [x] **Import Data (Migration & Deduplication):** *(3.1: JSON restore/merge and CSV task import. 3.2: `.ics` import into a life area or the Inbox, UIDs kept in `events.ical_uid`, Trash included in the dedupe.)*
   - **JSON Restore / Merge:** Validate `schema_version`, run inside a single atomic DB transaction, default to **Merge (skip existing IDs)**, and require explicit confirmation for **Replace workspace**.
   - **CSV Task Import:** Strip UTF-8 BOM, auto-map common headers (Todoist/TickTick/Notion/generic) with a **column-mapping + 5-row parsed-date preview**, run atomically, and optionally auto-tag imported items (`import-YYYY-MM-DD`) for easy cleanup.
   - **`.ics` File Import:** Upload `.ics` from Google/Apple/Outlook → pick target Life Area (or None) → normalize UTC & Windows `TZID`s to `settings.timezone` (keep all-day floating) → **deduplicate by `UID`** → skip individual malformed `VEVENT`s with a warning count.
-- [ ] **Outbound 1-Way `.ics` Feed (Life OS → Google / Apple / Outlook):**
+- [x] **Outbound 1-Way `.ics` Feed (Life OS → Google / Apple / Outlook):** *(3.2: off until turned on in Settings › Calendar sync; `calendar_feed_tokens`, one row per user; `ETag` + 304 and `max-age=900`; 30/min per address; kept through a JSON restore, deleted with the account.)*
   - Per-user 32-byte random tokenized URL (`GET /api/calendar/feed/{token}.ics`, scrubbed from logs/Sentry) with a 1-click **Regenerate link** button in Settings → Calendar Sync.
   - Configurable feed toggles (**Events** & **Timed Tasks** on by default; **All-day / Due Tasks** & **Blocks** optional), `ETag`/TTL caching, rate limiting, and a clear helper note about Google Calendar's 12–24h external feed polling lag.
 - [ ] **Inbound External `.ics` Subscriptions (Google / Apple / Outlook → Life OS):**

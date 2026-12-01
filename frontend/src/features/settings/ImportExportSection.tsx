@@ -34,7 +34,7 @@ function download(blob: Blob, name: string) {
 }
 
 /** A download from one of the export endpoints, named by its Content-Disposition. */
-function useDownload(
+export function useDownload(
   fetchFile: () => Promise<{ data: Blob; response: Response }>,
   fallback: string,
 ) {
@@ -71,7 +71,7 @@ function BackupRow() {
 }
 
 /** A file picker behind a button. */
-function FileButton({
+export function FileButton({
   label,
   accept,
   onFile,

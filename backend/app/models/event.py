@@ -58,6 +58,17 @@ class Event(SoftDeleteMixin, BaseMixin, Base):
         Index("idx_events_project", "project_id", "life_area_id"),
         Index("idx_events_start_date", "start_date"),
         Index("idx_events_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"),
+        CheckConstraint(
+            "ical_uid IS NULL OR length(ical_uid) BETWEEN 1 AND 500", name="ical_uid_length"
+        ),
+        # An event imported from an .ics file keeps its UID, so importing it again skips it.
+        Index(
+            "uq_events_user_ical_uid",
+            "user_id",
+            "ical_uid",
+            unique=True,
+            postgresql_where="ical_uid IS NOT NULL",
+        ),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
@@ -73,6 +84,8 @@ class Event(SoftDeleteMixin, BaseMixin, Base):
     repeat_ends_on: Mapped[date | None] = mapped_column(Date)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # The iCalendar UID of an imported event; NULL for events made here.
+    ical_uid: Mapped[str | None] = mapped_column(Text)
 
     exceptions: Mapped[list[EventException]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
