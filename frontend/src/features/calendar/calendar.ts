@@ -1,6 +1,7 @@
 import type {
   BlockDayRead,
   DayRead,
+  ExternalEventRead,
   OccurrenceRead,
   ProjectRead,
   RoutineStepDay,
@@ -192,20 +193,31 @@ export type Entry =
       project: ProjectRead;
     }
   | { kind: "task"; key: string; start: string; end: string; order: number; task: TaskRead }
-  | { kind: "block"; key: string; start: string; end: string; order: number; block: BlockDayRead };
+  | { kind: "block"; key: string; start: string; end: string; order: number; block: BlockDayRead }
+  | {
+      kind: "external";
+      key: string;
+      start: string;
+      end: string;
+      order: number;
+      /** From a subscribed calendar: read-only, never dragged or opened in the panel. */
+      external: ExternalEventRead;
+    };
+
+/** The dates and times an event or a subscribed calendar's event covers. */
+type Span = Pick<OccurrenceRead, "start_date" | "end_date" | "start_time" | "end_time">;
 
 export type EntryKind = Entry["kind"];
 
 /** A bar across the top of the day(s): an event over several days, or all day. */
 export function isBar(entry: Entry): boolean {
-  return (
-    entry.kind === "event" &&
-    (entry.event.start_date !== entry.event.end_date || entry.event.start_time === null)
-  );
+  const span =
+    entry.kind === "event" ? entry.event : entry.kind === "external" ? entry.external : null;
+  return span !== null && (span.start_date !== span.end_date || span.start_time === null);
 }
 
 /** "Fri 6 PM – Sun 3 PM", "All day · until Nov 15", "11 AM – 12:30 PM", "All day". */
-export function eventSpan(event: OccurrenceRead, time: (value: string) => string): string {
+export function eventSpan(event: Span, time: (value: string) => string): string {
   const start = event.start_time ? time(event.start_time) : null;
   const end = event.end_time ? time(event.end_time) : null;
   if (event.start_date === event.end_date) {
@@ -277,6 +289,24 @@ export function buildEntries(
           end: event.end_date,
           order: RANK.event * 1e6 + minutes(event.start_time),
           event,
+        });
+      }
+    }
+    if (show.events) {
+      // Subscribed calendars' events follow Events; they have no area or priority.
+      for (const external of day.external_events ?? []) {
+        const key = `external:${external.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const bar = external.start_date !== external.end_date || external.start_time === null;
+        if (!bar && weekend(external.start_date)) continue;
+        entries.push({
+          kind: "external",
+          key,
+          start: external.start_date,
+          end: external.end_date,
+          order: RANK.event * 1e6 + minutes(external.start_time) + 0.5,
+          external,
         });
       }
     }

@@ -6,7 +6,7 @@ import type {
   ProjectRead,
   RoutineStepDay,
 } from "../../client/types.gen";
-import { taskRead as task } from "../../test-utils";
+import { externalEvent, taskRead as task } from "../../test-utils";
 import {
   agendaDays,
   agendaTitle,
@@ -511,4 +511,26 @@ test("a dragged block moves its own start by as much as its span moved", () => {
   expect(shiftTime("09:00:00", "08:30:00", "09:00:00")).toBe("09:30:00");
   expect(shiftTime("23:00:00", "23:00:00", "23:30:00")).toBe("23:30:00");
   expect(shiftTime("01:00:00", "02:00:00", "00:30:00")).toBeNull();
+});
+
+// ---------------------------------------------------------------- subscribed calendars
+
+test("subscribed calendars' events are read-only entries that follow the Events filter", () => {
+  const lunch = externalEvent({ start_time: "12:00:00", end_time: "13:00:00" });
+  const trip = externalEvent({ id: "x2", start_date: TODAY, end_date: "2026-11-16" });
+  const days = [
+    day(TODAY, { external_events: [lunch, trip] }),
+    day("2026-11-15", { external_events: [trip] }),
+  ];
+
+  const entries = buildEntries(days, [], filters());
+
+  expect(keys(entries)).toEqual(["external:x1", "external:x2"]);
+  const [timed, bar] = entries;
+  expect(canMove(timed)).toBe(false);
+  expect(canMove(bar)).toBe(false);
+  expect(bar).toMatchObject({ start: TODAY, end: "2026-11-16" });
+  // Hidden areas don't hide them (they have none); hiding events does.
+  expect(buildEntries(days, [], filters({ hiddenAreas: ["none"] }))).toHaveLength(2);
+  expect(buildEntries(days, [], filters({}, { events: false }))).toEqual([]);
 });

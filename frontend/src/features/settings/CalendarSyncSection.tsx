@@ -1,21 +1,41 @@
 import { Button, Switch } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { CircleAlert, Plus } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import {
+  createCalendarSubscriptionMutation,
+  deleteCalendarSubscriptionMutation,
   getCalendarFeedOptions,
   getCalendarFeedQueryKey,
+  listCalendarSubscriptionsOptions,
   listLifeAreasOptions,
+  refreshCalendarSubscriptionMutation,
   regenerateCalendarFeedMutation,
   turnOffCalendarFeedMutation,
   updateCalendarFeedMutation,
+  updateCalendarSubscriptionMutation,
 } from "../../client/@tanstack/react-query.gen";
 import { exportEventsIcs, importIcs } from "../../client/sdk.gen";
-import type { CalendarFeedRead, CalendarFeedUpdate } from "../../client/types.gen";
+import type {
+  CalendarFeedRead,
+  CalendarFeedUpdate,
+  ExternalCalendarRead,
+} from "../../client/types.gen";
+import { errorMessage } from "../../errors";
 import { useChangeToast } from "../../stores/changeToastStore";
+import { useRefreshExternal } from "../calendar/subscriptions";
 import { ConfirmDialog } from "../confirming/ConfirmDialog";
+import { AREA_PALETTES, areaDataAttribute } from "../life-areas/palette";
 import { SECONDARY_BUTTON, SelectMenu, SettingRow } from "./controls";
 import { FileButton, useDownload } from "./ImportExportSection";
-import { feedUrl, icsImportMessage } from "./settings";
+import { feedUrl, icsImportMessage, updatedLabel } from "./settings";
+
+const FIELD =
+  "h-7 min-w-0 rounded-(--radius-6) border border-(--border-default) bg-(--bg-surface) px-2 type-body text-(--text-primary) outline-none focus:border-(--color-brand-600) placeholder:text-(--text-tertiary)";
+const PALETTE_KEYS: string[] = AREA_PALETTES.map((palette) => palette.key);
+const PALETTE_NAMES = new Map<string, string>(
+  AREA_PALETTES.map((palette) => [palette.key, palette.name]),
+);
 
 type Flag = keyof CalendarFeedUpdate;
 
@@ -47,7 +67,187 @@ export function CalendarSyncSection() {
       ) : null}
       <ImportIcsRow />
       <ExportIcsRow />
+      <SubscriptionsGroup />
     </>
+  );
+}
+
+/** Other calendars shown read-only on the Calendar and Home, fetched by the server. */
+function SubscriptionsGroup() {
+  const calendars = useQuery(listCalendarSubscriptionsOptions()).data ?? [];
+  return (
+    <section aria-label="Subscribed calendars" className="border-t border-(--border-default)/50">
+      <div className="flex flex-col gap-0.5 pt-2.5">
+        <span className="type-body font-medium text-(--text-primary)">Subscribed calendars</span>
+        <span className="type-meta text-(--text-tertiary)">
+          Show another calendar's events here, read-only, by its https:// or webcal:// address. They
+          refresh every 15 to 30 minutes.
+        </span>
+      </div>
+      {calendars.length > 0 && (
+        <ul aria-label="Your subscribed calendars" className="flex flex-col">
+          {calendars.map((calendar) => (
+            <SubscriptionRow key={calendar.id} calendar={calendar} />
+          ))}
+        </ul>
+      )}
+      <NewSubscriptionForm />
+    </section>
+  );
+}
+
+function NewSubscriptionForm() {
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const refreshExternal = useRefreshExternal();
+  const show = useChangeToast((state) => state.show);
+  const create = useMutation({
+    ...createCalendarSubscriptionMutation(),
+    onSuccess: async (made) => {
+      setName("");
+      setUrl("");
+      show(
+        made.last_error
+          ? `Subscribed to “${made.name}”, but it couldn't be fetched yet`
+          : `Subscribed to “${made.name}” · ${made.event_count} events`,
+        null,
+      );
+      await refreshExternal();
+    },
+  });
+  const ready = name.trim() !== "" && url.trim() !== "";
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (ready && !create.isPending) create.mutate({ body: { name: name.trim(), url: url.trim() } });
+  };
+  return (
+    <form
+      onSubmit={submit}
+      aria-label="Subscribe to a calendar"
+      className="flex flex-wrap items-center gap-2 py-2.5"
+    >
+      <input
+        aria-label="Calendar name"
+        placeholder="Name, such as Work"
+        value={name}
+        maxLength={100}
+        onChange={(event) => setName(event.target.value)}
+        className={`${FIELD} w-40`}
+      />
+      <input
+        aria-label="Calendar address"
+        placeholder="https://… or webcal://… address"
+        value={url}
+        maxLength={2000}
+        inputMode="url"
+        onChange={(event) => setUrl(event.target.value)}
+        className={`${FIELD} min-w-48 flex-1`}
+      />
+      <Button
+        type="submit"
+        className={SECONDARY_BUTTON}
+        isDisabled={!ready}
+        isPending={create.isPending}
+      >
+        <Plus aria-hidden />
+        Subscribe
+      </Button>
+      {create.isError && (
+        <span role="alert" className="basis-full type-meta text-(--text-danger)">
+          {errorMessage(create.error) || "Couldn't subscribe to it."}
+        </span>
+      )}
+    </form>
+  );
+}
+
+function SubscriptionRow({ calendar }: { calendar: ExternalCalendarRead }) {
+  const refreshExternal = useRefreshExternal();
+  const fail = useChangeToast((state) => state.fail);
+  const [removing, setRemoving] = useState(false);
+  const path = { subscription_id: calendar.id };
+  const update = useMutation({
+    ...updateCalendarSubscriptionMutation(),
+    onSuccess: () => refreshExternal(),
+    onError: (error) => fail("Couldn't save that.", error),
+  });
+  const refresh = useMutation({
+    ...refreshCalendarSubscriptionMutation(),
+    onSuccess: () => refreshExternal(),
+    onError: (error) => fail("Couldn't refresh it.", error),
+  });
+  const remove = useMutation(deleteCalendarSubscriptionMutation());
+  const status = calendar.last_error
+    ? calendar.last_error
+    : `${calendar.event_count} events · ${updatedLabel(calendar.last_fetched_at, new Date())}`;
+  return (
+    <li
+      aria-label={calendar.name}
+      data-area={areaDataAttribute(calendar.color)}
+      className="flex min-h-[52px] min-w-0 flex-wrap items-center gap-3 border-t border-(--border-default)/50 py-2.5"
+    >
+      <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] bg-(--area-solid)" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate type-body font-medium text-(--text-primary)">
+          {calendar.name}
+        </span>
+        <span className="truncate type-meta text-(--text-tertiary)" title={calendar.url}>
+          {calendar.url}
+        </span>
+        <span
+          className={`flex min-w-0 items-center gap-1 type-meta ${calendar.last_error ? "text-(--text-danger)" : "text-(--text-tertiary)"}`}
+        >
+          {calendar.last_error && (
+            <CircleAlert role="img" aria-label="Couldn't refresh" className="size-3 shrink-0" />
+          )}
+          <span className="truncate">{status}</span>
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <SelectMenu
+          label={`${calendar.name} colour`}
+          value={calendar.color}
+          options={PALETTE_KEYS}
+          format={(key) => PALETTE_NAMES.get(key) ?? key}
+          onChange={(color) => update.mutate({ path, body: { color } })}
+        />
+        <FeedSwitch
+          label={`Show ${calendar.name}`}
+          isSelected={calendar.visible}
+          isDisabled={update.isPending}
+          onChange={(visible) => update.mutate({ path, body: { visible } })}
+        />
+        <Button
+          className={SECONDARY_BUTTON}
+          isPending={refresh.isPending}
+          onPress={() => refresh.mutate({ path })}
+        >
+          Refresh
+        </Button>
+        <Button className={SECONDARY_BUTTON} onPress={() => setRemoving(true)}>
+          Remove…
+        </Button>
+      </div>
+      {removing && (
+        <ConfirmDialog
+          title={`Unsubscribe from “${calendar.name}”?`}
+          action="Unsubscribe"
+          tone="plain"
+          groups={[]}
+          choice={
+            <p className="type-body text-(--text-secondary)">
+              Its events disappear from your Calendar and Home. The calendar itself isn't changed.
+            </p>
+          }
+          onConfirm={async () => {
+            await remove.mutateAsync({ path });
+            setRemoving(false);
+            await refreshExternal();
+          }}
+          onClose={() => setRemoving(false)}
+        />
+      )}
+    </li>
   );
 }
 

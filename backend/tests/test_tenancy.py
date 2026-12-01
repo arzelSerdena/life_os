@@ -116,7 +116,14 @@ def world(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
     _ok(client.put(upload["url"], content=b"hi", headers=upload["headers"]))
     attachment = post(f"/api/attachments/{started['attachment']['id']}/confirm")["id"]
 
+    # Subscribed with the network off in tests, so it holds an error and no events.
+    subscription = post(
+        "/api/calendar/subscriptions",
+        {"name": f"{SECRET} calendar", "url": "https://calendar.example.com/a.ics"},
+    )["id"]
+
     ids = {
+        "subscription_id": subscription,
         "attachment_id": attachment,
         "life_area_id": area,
         "project_id": project,

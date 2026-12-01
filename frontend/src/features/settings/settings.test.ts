@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { attachmentName, hourLabel, layoutChanges, sizeLabel } from "./settings";
+import { attachmentName, hourLabel, layoutChanges, sizeLabel, updatedLabel } from "./settings";
 
 test("hours follow the time format, 12 AM included", () => {
   expect([0, 3].map((hour) => hourLabel(hour, "12h"))).toEqual(["12 AM", "3 AM"]);
@@ -29,4 +29,14 @@ test("the export's file name comes from its header", () => {
     "life-os-2026-11-18.zip",
   );
   expect(attachmentName(null, "x.zip")).toBe("x.zip");
+});
+
+test("a subscribed calendar says when it was last updated", () => {
+  const now = new Date("2026-11-14T12:00:00Z");
+
+  expect(updatedLabel(null, now)).toBe("Not fetched yet");
+  expect(updatedLabel("2026-11-14T11:59:40Z", now)).toBe("Updated just now");
+  expect(updatedLabel("2026-11-14T11:55:00Z", now)).toBe("Updated 5 min ago");
+  expect(updatedLabel("2026-11-14T09:00:00Z", now)).toBe("Updated 3 h ago");
+  expect(updatedLabel("2026-11-10T09:00:00Z", now)).toMatch(/^Updated /);
 });

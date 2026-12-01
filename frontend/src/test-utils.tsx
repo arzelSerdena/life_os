@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { App } from "./App";
 import type {
   AreaPageRead,
+  ExternalEventRead,
   HomeRead,
   LifeAreaRead,
   OverviewRead,
@@ -209,4 +210,23 @@ export async function chooseNew(
 ) {
   await user.click(await screen.findByRole("button", { name: /^New$/ }));
   await user.click(await screen.findByRole("menuitem", { name: item }));
+}
+
+/** An event from a subscribed calendar, on 2026-11-14 unless told otherwise. */
+export function externalEvent(overrides: Partial<ExternalEventRead> = {}): ExternalEventRead {
+  return {
+    id: "x1",
+    calendar_id: "c1",
+    calendar_name: "Team",
+    color: "teal",
+    title: "Team lunch",
+    location: null,
+    notes: null,
+    start_date: "2026-11-14",
+    end_date: overrides.start_date ?? "2026-11-14",
+    start_time: null,
+    end_time: null,
+    is_external: true,
+    ...overrides,
+  };
 }

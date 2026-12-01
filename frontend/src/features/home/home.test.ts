@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { LogMetricRead, OccurrenceRead, PushMetricRead } from "../../client/types.gen";
-import { emptyHome, taskRead } from "../../test-utils";
+import { emptyHome, externalEvent, taskRead } from "../../test-utils";
 import { formatTime } from "../tasks/format";
 import {
   behindLine,
@@ -249,4 +249,28 @@ test("log lines for ranges and metrics shown without a target", () => {
       target_max: null,
     }),
   ).toBe("No target");
+});
+
+test("subscribed calendars' events join today's schedule, Next and Coming up", () => {
+  const home = emptyHome({
+    events: [occurrence({ title: "Dentist", start_time: "09:00:00", end_time: "10:00:00" })],
+    external_events: [externalEvent({ start_time: "15:00:00", end_time: "16:00:00" })],
+    coming_up: {
+      range: { start: "2026-11-15", end: "2026-11-21" },
+      events: [],
+      external_events: [externalEvent({ id: "x9", title: "Offsite", start_date: "2026-11-17" })],
+      projects: [],
+      deadlines: [],
+    },
+  });
+
+  const items = scheduleItems(home, "12:00", time);
+
+  expect(items.map((item) => item.kind)).toEqual(["event", "now", "external"]);
+  expect(nextUp(home, "12:00", time)).toBe("Team lunch 3 PM");
+  expect(todaySubtitle(home)).toBe("2 events");
+  const coming = comingUpDays(home, time);
+  expect(coming.map((group) => [group.day, group.items.map((item) => item.key)])).toEqual([
+    ["2026-11-17", ["xx9"]],
+  ]);
 });

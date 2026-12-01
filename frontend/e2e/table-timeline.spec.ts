@@ -72,8 +72,20 @@ test("Tasks › All switches to the Table layout", async ({ page, request }) => 
   await page.goto("/tasks/all");
   await page.getByRole("radio", { name: "Table" }).click();
   const table = page.getByRole("table", { name: "Tasks" });
-  await expect(table.getByRole("row", { name: title })).toBeVisible();
-  await expect(table.getByRole("row", { name: title }).getByText(area.title)).toBeVisible();
+  const row = table.getByRole("row", { name: title });
+  // The tests share one database, so the list may pass 100 rows and render only those
+  // near the scroll position: scroll down until the new row is drawn.
+  await table.hover();
+  await expect
+    .poll(async () => {
+      if ((await row.count()) > 0) return true;
+      await page.mouse.wheel(0, 600);
+      return false;
+    })
+    .toBe(true);
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toBeVisible();
+  await expect(row.getByText(area.title)).toBeVisible();
 });
 
 test("Timeline bars move when dragged and stretch from an end", async ({ page, request }) => {

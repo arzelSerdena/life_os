@@ -95,3 +95,15 @@ export function icsImportMessage(result: IcsImportResult): string {
   if (result.warnings > 0) parts.push(`${result.warnings} couldn’t be read`);
   return parts.join(" · ");
 }
+
+/** "Updated just now", "Updated 5 min ago", "Updated 3 h ago", "Updated Nov 14". */
+export function updatedLabel(at: string | null, now: Date): string {
+  if (!at) return "Not fetched yet";
+  const then = new Date(at);
+  const minutes = Math.max(0, Math.round((now.getTime() - then.getTime()) / 60_000));
+  if (minutes < 1) return "Updated just now";
+  if (minutes < 60) return `Updated ${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Updated ${hours} h ago`;
+  return `Updated ${then.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}

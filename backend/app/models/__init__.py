@@ -17,6 +17,7 @@ from app.models.block import (
 )
 from app.models.calendar_feed import CalendarFeed
 from app.models.event import Event, EventException
+from app.models.external_calendar import ExternalCalendarEvent, ExternalCalendarFeed
 from app.models.life_area import LifeArea
 from app.models.metric import Metric, MetricEntry, MetricTarget
 from app.models.project import Project, ProjectSection
@@ -49,6 +50,8 @@ __all__ = [
     "Event",
     "EventException",
     "EventTag",
+    "ExternalCalendarEvent",
+    "ExternalCalendarFeed",
     "LifeArea",
     "Metric",
     "MetricEntry",

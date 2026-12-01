@@ -23,6 +23,7 @@ import { useNewTask } from "../../stores/newTaskStore";
 import { BlockContainerCard } from "../blocks/BlockContainerCard";
 import { blockMembers, eventsOutsideBlocks, outsideBlocks } from "../blocks/blockDay";
 import { EventRow, type RowContext, TaskRow } from "../calendar/AgendaRow";
+import { ExternalAgendaRow } from "../calendar/ExternalEvent";
 import { PanelLink } from "../detail-panel/PanelLink";
 import { areaDataAttribute } from "../life-areas/palette";
 import { formatValue } from "../metrics/format";
@@ -207,6 +208,8 @@ export function ScheduleRow({ item, context }: { item: ComingUpItem; context: Ro
           past={item.past}
         />
       );
+    case "external":
+      return <ExternalAgendaRow external={item.external} when={item.when} past={item.past} />;
     case "project":
       return (
         <DueRow

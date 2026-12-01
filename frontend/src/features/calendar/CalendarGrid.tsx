@@ -195,6 +195,21 @@ export function CalendarGrid(props: GridProps) {
                 extendedProps: { kind: entry.kind },
               };
             }
+            // A subscribed calendar's event is read-only: it never moves or resizes.
+            if (entry.kind === "external" && entry.external.start_time) {
+              return {
+                id: entry.key,
+                start: `${entry.start}T${entry.external.start_time}`,
+                end: entry.external.end_time
+                  ? `${entry.end}T${entry.external.end_time}`
+                  : undefined,
+                allDay: false,
+                order: entry.order,
+                startEditable: false,
+                durationEditable: false,
+                extendedProps: { kind: entry.kind },
+              };
+            }
             // A block shifts within its own day only, and its length comes from its items.
             if (entry.kind === "block" && entry.block.start_time) {
               return {

@@ -14,7 +14,15 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import Task
-from app.services import block_instances, events, rollover, routines, tasks, templates
+from app.services import (
+    block_instances,
+    events,
+    ics_inbound,
+    rollover,
+    routines,
+    tasks,
+    templates,
+)
 
 
 @dataclass(frozen=True)
@@ -24,6 +32,8 @@ class WeekFilters:
     include_cancelled: bool = False
     include_routines: bool = True
     include_blocks: bool = True
+    # Subscribed calendars' events; left out when filtered to an area or project.
+    include_external: bool = True
 
 
 @dataclass(frozen=True)
@@ -33,6 +43,7 @@ class Day:
     events: list[events.Occurrence]
     routine_steps: list[routines.StepDay]
     blocks: list[block_instances.BlockDay]
+    external_events: list[ics_inbound.ExternalOccurrence]
 
 
 @dataclass(frozen=True)
@@ -107,7 +118,13 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
         if filters.include_blocks
         else {day: [] for day in week_days}
     )
-    if filters.life_area_id is not None or filters.project_id is not None:
+    owned_only = filters.life_area_id is not None or filters.project_id is not None
+    external = (
+        ics_inbound.events_between(session, start, end)
+        if filters.include_external and not owned_only
+        else []
+    )
+    if owned_only:
         day_blocks = {
             day: [block for block in found if _holds_owned(block, filters)]
             for day, found in day_blocks.items()
@@ -124,6 +141,11 @@ def get_days(session: Session, start: date, count: int, filters: WeekFilters) ->
                 events=[o for o in occurrences if o.start_date <= day <= o.end_date],
                 routine_steps=due_steps[day],
                 blocks=day_blocks[day],
+                external_events=[
+                    found
+                    for found in external
+                    if found.event.start_date <= day <= found.event.end_date
+                ],
             )
         )
     return Week(start=start, end=end, today=clock.today(), unscheduled=unscheduled, days=days)

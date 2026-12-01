@@ -18,6 +18,7 @@ import { dayDate } from "../pickers/dates";
 import type { RoutineDay } from "../tasks/next7";
 import { EntryRow, ProjectSpanRow, type RowContext } from "./AgendaRow";
 import type { Entry } from "./calendar";
+import { ExternalPreview } from "./ExternalEvent";
 import type { ColorOf } from "./GridEntry";
 import type { LinearBar } from "./linear";
 import { canDragEntry } from "./linearDrag";
@@ -285,6 +286,9 @@ export function EntryPreviewPopover({
   const updateSubtask = useMutation(updateSubtaskMutation());
   // A block opens its day in the detail panel instead.
   if (entry.kind === "block") return null;
+  // A subscribed calendar's event has no panel: its card is all there is.
+  if (entry.kind === "external")
+    return <ExternalPreview external={entry.external} onClose={onClose} />;
 
   const title =
     entry.kind === "event"

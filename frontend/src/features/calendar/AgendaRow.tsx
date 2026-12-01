@@ -19,6 +19,7 @@ import { formatTime, useTimeFormat } from "../tasks/format";
 import type { RoutineDay } from "../tasks/next7";
 import { SubtaskRow } from "../tasks/TaskCard";
 import { type Entry, eventSpan, spanLabel } from "./calendar";
+import { ExternalAgendaRow, externalPast } from "./ExternalEvent";
 import type { ColorOf } from "./GridEntry";
 
 export type RowContext = {
@@ -99,6 +100,13 @@ export function EntryRow({
     case "block":
       return (
         <BlockContainerCard block={entry.block} colorOf={context.colorOf} className="mb-1.5" />
+      );
+    case "external":
+      return (
+        <ExternalAgendaRow
+          external={entry.external}
+          past={externalPast(entry.external, context.today)}
+        />
       );
   }
 }

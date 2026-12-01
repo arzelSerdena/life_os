@@ -339,6 +339,17 @@ function Mark({
         />
       );
     }
+    case "external": {
+      const { external } = entry;
+      const when = external.start_time ? time(external.start_time) : "All day";
+      return (
+        <i
+          data-area={areaDataAttribute(external.color)}
+          title={`${external.title} · ${when} · ${external.calendar_name}`}
+          className={`linear-mark is-external${entry.end < today ? " is-past" : ""}`}
+        />
+      );
+    }
     case "project":
       return (
         <i

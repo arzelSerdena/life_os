@@ -1,4 +1,5 @@
 import type {
+  ExternalEventRead,
   HomeDeadlineRead,
   HomeProjectRead,
   HomeRead,
@@ -55,8 +56,11 @@ function weekday(day: string): string {
   return WEEKDAY_NAMES[weekdayIndex(day)].slice(0, 3);
 }
 
+/** The dates and times an event covers: one of the user's, or a subscribed calendar's. */
+type Span = Pick<OccurrenceRead, "start_date" | "end_date" | "start_time" | "end_time">;
+
 /** Whether a timed single-day event is over at `now` ("HH:MM"): its end, or its start. */
-function isOverAt(event: OccurrenceRead, day: string, now: string): boolean {
+function isOverAt(event: Span, day: string, now: string): boolean {
   if (event.end_date < day) return true;
   if (event.end_date > day) return false;
   const last = event.end_time ?? (event.start_date === day ? event.start_time : null);
@@ -65,11 +69,7 @@ function isOverAt(event: OccurrenceRead, day: string, now: string): boolean {
 
 /** When an event happens, as seen on `day`: "5 – 6 PM", "All day", and "Until 3 PM" on a
  * multi-day event's last day. */
-export function eventWhen(
-  event: OccurrenceRead,
-  day: string,
-  time: (value: string) => string,
-): string {
+export function eventWhen(event: Span, day: string, time: (value: string) => string): string {
   const start = event.start_time ? time(event.start_time) : null;
   const end = event.end_time ? time(event.end_time) : null;
   if (event.start_date === event.end_date) {
@@ -85,6 +85,7 @@ export function eventWhen(
 
 export type ScheduleItem =
   | { kind: "event"; key: string; event: OccurrenceRead; when: string; past: boolean }
+  | { kind: "external"; key: string; external: ExternalEventRead; when: string; past: boolean }
   | { kind: "project"; key: string; project: HomeProjectRead }
   | { kind: "deadline"; key: string; deadline: HomeDeadlineRead }
   | { kind: "now"; key: string };
@@ -98,19 +99,15 @@ export function scheduleItems(
   time: (value: string) => string,
 ): ScheduleItem[] {
   const day = home.today;
-  const isTimed = (event: OccurrenceRead) =>
-    event.start_date === event.end_date && event.start_time !== null;
-  const asItem = (event: OccurrenceRead): ScheduleItem => ({
-    kind: "event",
-    key: `e${event.event_id}-${event.occurrence_date}`,
-    event,
-    when: eventWhen(event, day, time),
-    past: isOverAt(event, day, now),
-  });
-  const untimed = home.events.filter((event) => !isTimed(event)).map(asItem);
-  const timed = home.events
+  const isTimed = ({ span }: Source) =>
+    span.start_date === span.end_date && span.start_time !== null;
+  const asItem = ({ span, item }: Source): ScheduleItem =>
+    item(eventWhen(span, day, time), isOverAt(span, day, now));
+  const sources = todaysEvents(home);
+  const untimed = sources.filter((source) => !isTimed(source)).map(asItem);
+  const timed = sources
     .filter(isTimed)
-    .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));
+    .sort((a, b) => (a.span.start_time ?? "").localeCompare(b.span.start_time ?? ""));
   const items: ScheduleItem[] = [
     ...untimed,
     ...home.projects_due.map(
@@ -121,10 +118,38 @@ export function scheduleItems(
     ),
   ];
   if (timed.length === 0) return items;
-  const upcoming = timed.findIndex((event) => (event.start_time ?? "").slice(0, 5) > now);
+  const upcoming = timed.findIndex(({ span }) => (span.start_time ?? "").slice(0, 5) > now);
   const before = upcoming === -1 ? timed : timed.slice(0, upcoming);
   const after = upcoming === -1 ? [] : timed.slice(upcoming);
   return [...items, ...before.map(asItem), { kind: "now", key: "now" }, ...after.map(asItem)];
+}
+
+type Source = { span: Span; title: string; item: (when: string, past: boolean) => ScheduleItem };
+
+/** Today's events and subscribed calendars' events, as one list. */
+function todaysEvents(home: HomeRead): Source[] {
+  return [
+    ...home.events.map(
+      (event): Source => ({
+        span: event,
+        title: event.title,
+        item: (when, past) => ({
+          kind: "event",
+          key: `e${event.event_id}-${event.occurrence_date}`,
+          event,
+          when,
+          past,
+        }),
+      }),
+    ),
+    ...(home.external_events ?? []).map(
+      (external): Source => ({
+        span: external,
+        title: external.title,
+        item: (when, past) => ({ kind: "external", key: `x${external.id}`, external, when, past }),
+      }),
+    ),
+  ];
 }
 
 /** The header's "Next: …": today's next timed event, or, when today holds nothing at all,
@@ -134,30 +159,36 @@ export function nextUp(
   now: string,
   time: (value: string) => string,
 ): string | null {
-  const today = home.events
+  const sources = todaysEvents(home);
+  const today = sources
     .filter(
-      (event) =>
-        event.start_date === home.today &&
-        event.start_time !== null &&
-        event.start_time.slice(0, 5) > now,
+      ({ span }) =>
+        span.start_date === home.today &&
+        span.start_time !== null &&
+        span.start_time.slice(0, 5) > now,
     )
-    .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));
-  if (today[0]?.start_time) return `${today[0].title} ${time(today[0].start_time)}`;
+    .sort((a, b) => (a.span.start_time ?? "").localeCompare(b.span.start_time ?? ""));
+  if (today[0]?.span.start_time) return `${today[0].title} ${time(today[0].span.start_time)}`;
   const { total } = doneCount(home);
   const hasToday =
-    total > 0 || home.events.length + home.projects_due.length + home.deadlines.length > 0;
+    total > 0 || sources.length + home.projects_due.length + home.deadlines.length > 0;
   if (hasToday) return null;
+  const startsOn = (item: ComingUpItem, day: string) =>
+    item.kind === "event"
+      ? item.event.start_date === day
+      : item.kind === "external"
+        ? item.external.start_date === day
+        : true;
   const first = comingUpDays(home, time).find((group) =>
-    group.items.some((item) => item.kind !== "event" || item.event.start_date === group.day),
+    group.items.some((item) => startsOn(item, group.day)),
   );
-  const item = first?.items.find(
-    (entry) => entry.kind !== "event" || entry.event.start_date === first.day,
-  );
+  const item = first?.items.find((entry) => startsOn(entry, first.day));
   if (!first || !item) return null;
   const on = `${weekday(first.day)}, ${shortDate(first.day)}`;
-  if (item.kind === "event") {
-    const at = item.event.start_time ? ` ${time(item.event.start_time)}` : "";
-    return `${on} · ${item.event.title}${at}`;
+  if (item.kind === "event" || item.kind === "external") {
+    const span = item.kind === "event" ? item.event : item.external;
+    const at = span.start_time ? ` ${time(span.start_time)}` : "";
+    return `${on} · ${span.title}${at}`;
   }
   return `${on} · ${item.kind === "project" ? item.project.title : item.deadline.title} due`;
 }
@@ -185,6 +216,22 @@ export function comingUpDays(home: HomeRead, time: (value: string) => string): C
       kind: "event",
       key: `e${event.event_id}-${event.occurrence_date}`,
       event,
+      when: eventWhen(event, day, time),
+      past: false,
+    });
+  }
+  const external = [...(home.coming_up.external_events ?? [])].sort(
+    (a, b) =>
+      a.start_date.localeCompare(b.start_date) ||
+      (a.start_time ?? "").localeCompare(b.start_time ?? "") ||
+      a.title.localeCompare(b.title),
+  );
+  for (const event of external) {
+    const day = [event.start_date, range.start].sort()[1];
+    put(day, {
+      kind: "external",
+      key: `x${event.id}`,
+      external: event,
       when: eventWhen(event, day, time),
       past: false,
     });
@@ -221,7 +268,7 @@ export function todaySubtitle(home: HomeRead): string {
   const tasks = home.overdue.length + home.tasks.length + home.completed.length;
   const parts = [
     tasks > 0 && plural(tasks, "task"),
-    home.events.length > 0 && plural(home.events.length, "event"),
+    todaysEvents(home).length > 0 && plural(todaysEvents(home).length, "event"),
   ];
   const blocks = (home.blocks ?? []).filter((block) => !block.is_cancelled).length;
   if (blocks > 0) parts.unshift(plural(blocks, "block"));

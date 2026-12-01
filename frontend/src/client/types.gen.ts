@@ -1190,6 +1190,10 @@ export type ComingUpRead = {
      */
     events: Array<OccurrenceRead>;
     /**
+     * External Events
+     */
+    external_events?: Array<ExternalEventRead>;
+    /**
      * Projects
      */
     projects: Array<HomeProjectRead>;
@@ -1440,6 +1444,10 @@ export type DayRead = {
      * Blocks
      */
     blocks?: Array<BlockDayRead>;
+    /**
+     * External Events
+     */
+    external_events?: Array<ExternalEventRead>;
 };
 
 /**
@@ -2036,6 +2044,144 @@ export type EventUpdate = {
 };
 
 /**
+ * ExternalCalendarCreate
+ */
+export type ExternalCalendarCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Color
+     */
+    color?: string;
+};
+
+/**
+ * ExternalCalendarRead
+ *
+ * A subscribed calendar. `last_error` says why the last refresh failed (None when it
+ * worked); `last_fetched_at` is the last refresh that worked.
+ */
+export type ExternalCalendarRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Color
+     */
+    color: string;
+    /**
+     * Visible
+     */
+    visible: boolean;
+    /**
+     * Last Error
+     */
+    last_error: string | null;
+    /**
+     * Last Fetched At
+     */
+    last_fetched_at: string | null;
+    /**
+     * Event Count
+     */
+    event_count: number;
+};
+
+/**
+ * ExternalCalendarUpdate
+ */
+export type ExternalCalendarUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Color
+     */
+    color?: string | null;
+    /**
+     * Visible
+     */
+    visible?: boolean | null;
+};
+
+/**
+ * ExternalEventRead
+ *
+ * An occurrence from a subscribed calendar: read-only, shown in its calendar's colour.
+ * Times are local, like events'; `end_date` is the last day it covers.
+ */
+export type ExternalEventRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Calendar Id
+     */
+    calendar_id: string;
+    /**
+     * Calendar Name
+     */
+    calendar_name: string;
+    /**
+     * Color
+     */
+    color: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Location
+     */
+    location: string | null;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Start Time
+     */
+    start_time: string | null;
+    /**
+     * End Time
+     */
+    end_time: string | null;
+    /**
+     * Is External
+     */
+    is_external?: true;
+};
+
+/**
  * FinishedProjectRead
  */
 export type FinishedProjectRead = {
@@ -2205,6 +2351,10 @@ export type HomeRead = {
      * Events
      */
     events: Array<OccurrenceRead>;
+    /**
+     * External Events
+     */
+    external_events?: Array<ExternalEventRead>;
     /**
      * Blocks
      */
@@ -8163,6 +8313,139 @@ export type RegenerateCalendarFeedResponses = {
 
 export type RegenerateCalendarFeedResponse = RegenerateCalendarFeedResponses[keyof RegenerateCalendarFeedResponses];
 
+export type ListCalendarSubscriptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/subscriptions';
+};
+
+export type ListCalendarSubscriptionsResponses = {
+    /**
+     * Response List Calendar Subscriptions
+     *
+     * Successful Response
+     */
+    200: Array<ExternalCalendarRead>;
+};
+
+export type ListCalendarSubscriptionsResponse = ListCalendarSubscriptionsResponses[keyof ListCalendarSubscriptionsResponses];
+
+export type CreateCalendarSubscriptionData = {
+    body: ExternalCalendarCreate;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/subscriptions';
+};
+
+export type CreateCalendarSubscriptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCalendarSubscriptionError = CreateCalendarSubscriptionErrors[keyof CreateCalendarSubscriptionErrors];
+
+export type CreateCalendarSubscriptionResponses = {
+    /**
+     * Successful Response
+     */
+    201: ExternalCalendarRead;
+};
+
+export type CreateCalendarSubscriptionResponse = CreateCalendarSubscriptionResponses[keyof CreateCalendarSubscriptionResponses];
+
+export type DeleteCalendarSubscriptionData = {
+    body?: never;
+    path: {
+        /**
+         * Subscription Id
+         */
+        subscription_id: string;
+    };
+    query?: never;
+    url: '/api/calendar/subscriptions/{subscription_id}';
+};
+
+export type DeleteCalendarSubscriptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCalendarSubscriptionError = DeleteCalendarSubscriptionErrors[keyof DeleteCalendarSubscriptionErrors];
+
+export type DeleteCalendarSubscriptionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCalendarSubscriptionResponse = DeleteCalendarSubscriptionResponses[keyof DeleteCalendarSubscriptionResponses];
+
+export type UpdateCalendarSubscriptionData = {
+    body: ExternalCalendarUpdate;
+    path: {
+        /**
+         * Subscription Id
+         */
+        subscription_id: string;
+    };
+    query?: never;
+    url: '/api/calendar/subscriptions/{subscription_id}';
+};
+
+export type UpdateCalendarSubscriptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateCalendarSubscriptionError = UpdateCalendarSubscriptionErrors[keyof UpdateCalendarSubscriptionErrors];
+
+export type UpdateCalendarSubscriptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExternalCalendarRead;
+};
+
+export type UpdateCalendarSubscriptionResponse = UpdateCalendarSubscriptionResponses[keyof UpdateCalendarSubscriptionResponses];
+
+export type RefreshCalendarSubscriptionData = {
+    body?: never;
+    path: {
+        /**
+         * Subscription Id
+         */
+        subscription_id: string;
+    };
+    query?: never;
+    url: '/api/calendar/subscriptions/{subscription_id}/refresh';
+};
+
+export type RefreshCalendarSubscriptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RefreshCalendarSubscriptionError = RefreshCalendarSubscriptionErrors[keyof RefreshCalendarSubscriptionErrors];
+
+export type RefreshCalendarSubscriptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExternalCalendarRead;
+};
+
+export type RefreshCalendarSubscriptionResponse = RefreshCalendarSubscriptionResponses[keyof RefreshCalendarSubscriptionResponses];
+
 export type ExportDataData = {
     body?: never;
     path?: never;
@@ -12023,6 +12306,10 @@ export type GetDaysData = {
          * Include Blocks
          */
         include_blocks?: boolean;
+        /**
+         * Include External
+         */
+        include_external?: boolean;
     };
     url: '/api/days';
 };

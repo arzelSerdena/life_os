@@ -385,6 +385,12 @@
 .linear-mark.is-event.is-past {
   background: var(--area-border);
 }
+.linear-mark.is-external {
+  border: 1.5px dashed var(--area-solid);
+}
+.linear-mark.is-external.is-past {
+  border-color: var(--area-border);
+}
 .linear-mark.is-task {
   border: 1.5px solid var(--checkbox-area-todo);
 }
