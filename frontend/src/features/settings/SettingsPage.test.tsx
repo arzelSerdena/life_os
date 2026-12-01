@@ -25,6 +25,10 @@ beforeEach(() => {
     time_format: "12h",
     day_ends_at: 0,
     theme: "system",
+    timezone: "UTC",
+    week_starts_on: 0,
+    enabled_modules: {},
+    onboarding_seeded: false,
     updated_at: "2026-11-18T00:00:00Z",
   };
   vi.stubGlobal(

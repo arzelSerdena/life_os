@@ -85,13 +85,19 @@ The full rules are in `docs/DOMAIN.md`; these are the ones easiest to get wrong.
 ### Database setup (PostgreSQL)
 
 - Use `create_db_engine` in `app/db.py`: it accepts only PostgreSQL and runs every connection in UTC, so `func.now()` matches the naive UTC `_at` columns.
-- Ids are native `UUID`s made in Python as UUIDv7 (`new_id` in `app/models/base.py`), so they sort by creation time; the frontend sees them as strings (`src/ids.ts`). Only `settings` keeps an integer key (its single row, `id = 1`).
+- Ids are native `UUID`s made in Python as UUIDv7 (`new_id` in `app/models/base.py`), so they sort by creation time; the frontend sees them as strings (`src/ids.ts`). Only `settings` has no `id`: it is one row per user, keyed by `user_id`.
 - Partial indexes need `postgresql_where=` (keep `sqlite_where=` beside it only where it already is). Booleans are real booleans in CHECKs (`NOT alarm_enabled`, never `= 0`).
 - Migrations start from `0001_initial_postgres_uuidv7.py`; `direct_database_url`, when set, is what Alembic uses.
 - Tests run on `test_database_url` (`evern_test`), each inside a rolled-back transaction; Playwright uses a fresh `evern_e2e`. `backend/data/life_os.db` is the old SQLite data, kept as a backup; `app/legacy_import.py` copied it into `evern_dev`.
 - The base mixin sets `updated_at` with `onupdate=func.now()`; the DB default only covers inserts.
 - Deliberate exceptions to the timestamp convention: `routine_logs` has only `created_at`, and `status_changes` has only `changed_at`.
 - The models must carry over the CHECKs, composite FKs, unique and partial unique indexes from `schema.sql`, not just the columns. Alembic's autogenerate misses some of these, so check each migration.
+
+### Tenancy and time zones
+
+- Every table has `user_id` (`TenantMixin`, which `BaseMixin` includes; a new table without `BaseMixin` must add `TenantMixin`). `app/tenancy.py` scopes every ORM query to the session's user, stamps `user_id` on new rows and refuses keys to another user's rows, so services never filter or set `user_id` by hand. Core statements on plain tables (`table.select()`, as the export uses) are not covered: filter `user_id` yourself. Another user's id must read exactly like a missing one (404, never 403); `tests/test_tenancy.py` walks every operation in the OpenAPI schema, so a new endpoint is covered automatically, but one with a required body needs an entry in its `_BODIES`.
+- Until Clerk (4.4) every request is `dev_user_1`; outside production, `X-Dev-User-Id` picks another user (the tests' `client` fixture follows it). Sessions made outside a request need `bind_user(session, user_id)`.
+- `clock.today()`, `now()` and `local_date()` read the user's zone and `day_ends_at` from ContextVars that the async `_apply_settings` dependency in `main.py` sets per request. Never set them in a sync dependency (it runs in a copied context, so the value is lost). With no settings the clock is in UTC.
 
 ### Ownership
 

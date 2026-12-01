@@ -5,7 +5,9 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import text
+from starlette.concurrency import run_in_threadpool
 
+from app import clock
 from app.db import SessionDep
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.frontend import add_frontend_route
@@ -27,7 +29,7 @@ from app.routers import (
     undo,
     week,
 )
-from app.services.app_settings import apply_day_ends_at
+from app.services.app_settings import apply_user_settings
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -35,9 +37,18 @@ def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
-def _apply_settings(session: SessionDep) -> None:
-    """Every request sees today as the `day_ends_at` setting defines it."""
-    apply_day_ends_at(session)
+async def _apply_settings(request: Request, session: SessionDep) -> None:
+    """Every request reads "today" and "now" in its user's time zone and `day_ends_at`,
+    and a user's first request makes their settings row.
+
+    Async on purpose: a ContextVar set here, in the request's own context, is seen by the
+    endpoint, which runs in a copy of it. Set inside a sync dependency's worker thread, it
+    would be lost. The database work still runs in the thread pool.
+    """
+    timezone, day_ends_at, week_starts_on = await run_in_threadpool(
+        apply_user_settings, session, request.headers.get("x-timezone")
+    )
+    clock.use_settings(timezone=timezone, day_ends_at=day_ends_at, week_starts_on=week_starts_on)
 
 
 app = FastAPI(

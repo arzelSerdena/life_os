@@ -4,6 +4,13 @@
 
 **Done**
 
+- **Slice 4.3 (Multi-tenancy & personal time zones)** on `feat/multi-tenancy-timezones`:
+  - Migration `0003_multi_tenancy.py`: indexed `user_id TEXT NOT NULL` on all 27 tables (existing rows → `dev_user_1`), `settings` keyed by `user_id` with `timezone`, `week_starts_on`, `enabled_modules`, `onboarding_seeded`, and the `(user_id, deleted_at, scheduled_date|status)` and `(user_id, project_id, deleted_at)` task indexes deferred from 4.2. Round-trips up/down/up.
+  - `app/tenancy.py`: one session filter scopes every ORM read, bulk update and delete to the request's user, stamps new rows, refuses keys to another user's rows (404) and fails closed for a session with no user. `app/auth.py` `get_user_id` (`dev_user_1`, or `X-Dev-User-Id` outside production; 401 in production until Clerk). No service had to change; the export filters its plain-table reads itself.
+  - `app/clock.py`: time zone, `day_ends_at` and `week_starts_on` in ContextVars, set per request by an async dependency. Settings are made on a user's first request from the `X-Timezone` header, which the frontend now sends (`src/apiClient.ts`); a row still on UTC adopts the browser's zone.
+  - `tests/test_tenancy.py` (21 tests): every operation with an id in its path reads another user's id exactly like a missing one (checked against the real lookup, with a valid body where one is needed); lists, pages, search and the export show nothing of another user even with their ids as filters; another user's parents can't be used; their rows are unchanged column for column afterwards. Turning the filter off fails 15 of them.
+  - Checks: pytest 728 (new `test_tenancy.py`; `test_settings.py` covers zones), Vitest 398, Playwright 87 (the two Home toast tests failed once in the full run, the known ordering flake, and pass on their own).
+
 - **Slice 4.2 (Domain v2 & 30-day Trash)** on `feat/domain-v2-and-trash`:
   - Migration `0002_domain_v2_and_trash.py` (CHECKs and partial indexes written by hand, round-tripped up/down/up on a scratch DB): tasks and projects lose `archived_at` (archived open ones would become cancelled; your data had none), projects gain `on_hold`, subtasks are `todo`/`done` only, projects/events/routine steps may have no life area, plain FKs on `project_id` and `parent_project_id`, `deleted_at` on 8 tables with partial indexes, `tasks.estimate_minutes`, `task_templates.paused_until` and `rollover_if_missed`. It also renames the subtask CHECKs 0001 had named `ck_tasks_*`.
   - **Trash** (`services/trash.py`, `routers/trash.py`): deleting now moves items to the Trash; `soft_delete.py` hides them from every query. `GET /api/trash` (search, `expires_in_days`), restore (`restore_with_parent` / `restore_to_inbox`; a purged parent means it comes back without it), `DELETE /api/trash/{kind}/{id}` (Delete forever), `DELETE /api/trash` (Empty trash), and `purge_older_than` for the 30-day clean-up (its cron endpoint is 4.5). Undo restores a delete's exact batch.
@@ -18,8 +25,8 @@
 
 **Next**
 
-- Slice `4.3` (`feat/multi-tenancy-timezones`): `user_id` on every table, request-scoped timezones, `test_tenancy.py`, and the `(user_id, …)` composite indexes deferred from 4.2. (Backups were retired in 4.1.)
-- Run `just migrate` (or `just app`) to apply `0002` to `evern_dev`.
+- Slice `4.4` (`feat/clerk-auth-account`): Clerk sign-in replaces `get_user_id`'s dev user (keep `X-Dev-User-Id` behind `DEV_AUTH_BYPASS`), `DELETE /api/account`, the profile popover, and the timezone mismatch prompt (which replaces "a UTC row adopts the browser's zone").
+- Run `just migrate` (or `just app`) to apply `0002` and `0003` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 
 ## 2026-11-30
 

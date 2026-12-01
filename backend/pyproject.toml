@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings>=2.16.2",
     "python-dateutil>=4.0.0",
     "sqlalchemy>=2.0",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.54.0",
 ]
 

@@ -10,17 +10,20 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from app import clock
+from app.auth import DEFAULT_USER_ID, UserIdDep
 from app.config import get_settings
 from app.db import create_db_engine, get_session
 from app.main import app
 from app.models import Base
+from app.tenancy import bind_user
 
 
 @pytest.fixture(autouse=True)
-def reset_day_ends_at() -> Iterator[None]:
-    """The setting lives in the clock module, so keep one test's value out of the next."""
+def reset_clock() -> Iterator[None]:
+    """Tests set the clock's ContextVars directly, so keep one test's values out of the
+    next."""
     yield
-    clock.set_day_ends_at(0)
+    clock.use_settings(timezone=clock.DEFAULT_TIMEZONE, day_ends_at=0, week_starts_on=0)
 
 
 @pytest.fixture(scope="session")
@@ -52,6 +55,7 @@ def session(engine: Engine) -> Iterator[Session]:
             expire_on_commit=False,
             join_transaction_mode="create_savepoint",
         ) as session:
+            bind_user(session, DEFAULT_USER_ID)
             yield session
         transaction.rollback()
 
@@ -83,9 +87,30 @@ class JsonClient(TestClient):
         return response
 
 
+def _use_user(session: Session, user_id: str) -> None:
+    """Point the shared test session at another user. Rows loaded for the last user leave
+    the identity map, or `session.get` would hand them out without asking the database."""
+    if session.info.get("user_id") != user_id:
+        session.expunge_all()
+        bind_user(session, user_id)
+
+
 @pytest.fixture
 def client(session: Session) -> Iterator[TestClient]:
-    app.dependency_overrides[get_session] = lambda: session
+    """Requests share the test's session. `X-Dev-User-Id` makes one request another user's;
+    the session goes back to the default user afterwards, for the test's own checks."""
+
+    def shared_session(user_id: UserIdDep) -> Iterator[Session]:
+        _use_user(session, user_id)
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            _use_user(session, DEFAULT_USER_ID)
+
+    app.dependency_overrides[get_session] = shared_session
     with JsonClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

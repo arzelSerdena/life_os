@@ -7,7 +7,9 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.auth import UserIdDep
 from app.config import get_settings
+from app.tenancy import bind_user
 
 
 def create_db_engine(url: str, **kwargs: Any) -> Engine:
@@ -35,8 +37,10 @@ def get_session_factory() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
 
 
-def get_session() -> Iterator[Session]:
+def get_session(user_id: UserIdDep) -> Iterator[Session]:
+    """A session that only sees and writes the signed-in user's rows (`app.tenancy`)."""
     with get_session_factory()() as session:
+        bind_user(session, user_id)
         yield session
 
 

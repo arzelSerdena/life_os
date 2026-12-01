@@ -4563,6 +4563,24 @@ export type SettingsRead = {
      */
     theme: 'system' | 'light' | 'dark';
     /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Week Starts On
+     */
+    week_starts_on: number;
+    /**
+     * Enabled Modules
+     */
+    enabled_modules: {
+        [key: string]: boolean;
+    };
+    /**
+     * Onboarding Seeded
+     */
+    onboarding_seeded: boolean;
+    /**
      * Updated At
      */
     updated_at: string;
@@ -4590,6 +4608,20 @@ export type SettingsUpdate = {
      * Theme
      */
     theme?: 'system' | 'light' | 'dark' | null;
+    /**
+     * Timezone
+     */
+    timezone?: string | null;
+    /**
+     * Week Starts On
+     */
+    week_starts_on?: number | null;
+    /**
+     * Enabled Modules
+     */
+    enabled_modules?: {
+        [key: string]: unknown | boolean;
+    } | null;
 };
 
 /**

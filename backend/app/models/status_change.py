@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, DateTime, Index, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, new_id
+from app.models.base import Base, TenantMixin, new_id
 
 ENTITY_TYPES = (
     "life_area",
@@ -26,7 +26,7 @@ ENTITY_TYPES = (
 )
 
 
-class StatusChange(Base):
+class StatusChange(TenantMixin, Base):
     """One field change, so a whole batch can be undone.
 
     No foreign keys on purpose: it records rows from many tables. Has only changed_at.

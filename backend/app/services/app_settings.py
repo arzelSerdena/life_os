@@ -1,36 +1,53 @@
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import clock
 from app.models import AppSettings
 from app.schemas.app_settings import SettingsUpdate
+from app.tenancy import current_user_id
 
-SETTINGS_ID = 1
+
+def ensure_settings(session: Session, browser_timezone: str | None = None) -> AppSettings:
+    """The user's settings row, made with the defaults on their first request.
+
+    Safe when two first requests race: the insert does nothing if the row already exists.
+    The browser's zone (the `X-Timezone` header) becomes the user's zone when the row is
+    made, and also while it is still the "UTC" default, which is where rows from before
+    time zones start.
+    """
+    user_id = current_user_id(session)
+    zone = browser_timezone if clock.is_timezone(browser_timezone) else None
+    settings = session.get(AppSettings, user_id)
+    if settings is None:
+        session.execute(
+            insert(AppSettings)
+            .values(user_id=user_id, timezone=zone or clock.DEFAULT_TIMEZONE)
+            .on_conflict_do_nothing(index_elements=[AppSettings.user_id])
+        )
+        session.commit()
+        settings = session.get(AppSettings, user_id)
+        assert settings is not None
+    elif zone and settings.timezone == clock.DEFAULT_TIMEZONE and zone != settings.timezone:
+        settings.timezone = zone
+        session.commit()
+    return settings
 
 
 def get_settings(session: Session) -> AppSettings:
-    """The settings row, created with the defaults on first read."""
-    settings = session.get(AppSettings, SETTINGS_ID)
-    if settings is None:
-        settings = AppSettings(id=SETTINGS_ID)
-        session.add(settings)
-        session.commit()
-        session.refresh(settings)
-    return settings
+    return ensure_settings(session)
 
 
 def update_settings(session: Session, data: SettingsUpdate) -> AppSettings:
-    settings = get_settings(session)
-    changes = data.model_dump(exclude_unset=True)
-    for field, value in changes.items():
+    settings = ensure_settings(session)
+    for field, value in data.model_dump(exclude_unset=True).items():
         setattr(settings, field, value)
     session.commit()
     session.refresh(settings)
-    clock.set_day_ends_at(settings.day_ends_at)
     return settings
 
 
-def apply_day_ends_at(session: Session) -> None:
-    """Make `clock.today()` follow the stored setting. Runs before every request; it only
-    reads, so a GET never writes the settings row."""
-    settings = session.get(AppSettings, SETTINGS_ID)
-    clock.set_day_ends_at(settings.day_ends_at if settings else 0)
+def apply_user_settings(session: Session, browser_timezone: str | None) -> tuple[str, int, int]:
+    """The (timezone, day_ends_at, week_starts_on) this request's clock should follow,
+    provisioning the user's settings on their first request."""
+    settings = ensure_settings(session, browser_timezone)
+    return settings.timezone, settings.day_ends_at, settings.week_starts_on

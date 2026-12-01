@@ -23,6 +23,7 @@ from uuid import UUID
 from sqlalchemy import Boolean, Column, Date, DateTime, Engine, Table, Time, Uuid, func, select
 from sqlalchemy.engine import Connection
 
+from app.auth import DEFAULT_USER_ID
 from app.db import get_engine
 from app.models import Base
 from app.models.base import new_id
@@ -118,8 +119,9 @@ def _target_is_empty(connection: Connection, tables: Iterable[Table]) -> bool:
     )
 
 
-def import_sqlite(source: Path, engine: Engine) -> ImportReport:
-    """Copy every row of `source` into the (empty) database behind `engine`."""
+def import_sqlite(source: Path, engine: Engine, user_id: str = DEFAULT_USER_ID) -> ImportReport:
+    """Copy every row of `source` into the (empty) database behind `engine`, as `user_id`'s
+    data (the SQLite app had one user)."""
     report = ImportReport()
     with _open_read_only(source) as legacy:
         legacy_tables = {
@@ -143,7 +145,7 @@ def import_sqlite(source: Path, engine: Engine) -> ImportReport:
     # New ids for every row first, in old-id order, so any foreign key can be rewritten.
     ids: dict[str, dict[int, UUID]] = {}
     for table in tables:
-        if isinstance(table.c.id.type, Uuid):
+        if "id" in table.c and isinstance(table.c.id.type, Uuid):
             ids[table.name] = {row["id"]: new_id() for row in rows[table.name]}
 
     with engine.begin() as connection:
@@ -158,7 +160,7 @@ def import_sqlite(source: Path, engine: Engine) -> ImportReport:
                 report.dropped_columns[table.name] = dropped
             convert = {c.name: _converter(c, ids) for c in columns}
             values = [
-                {name: convert[name](row[name]) for name in convert}
+                {name: convert[name](row[name]) for name in convert} | {"user_id": user_id}
                 for row in _parents_first(table, table_rows)
             ]
             if values:
