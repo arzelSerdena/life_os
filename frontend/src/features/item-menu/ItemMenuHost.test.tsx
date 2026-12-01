@@ -94,6 +94,7 @@ test("right-clicking a row opens its item's ⋯ menu, whose actions work", async
     "Schedule",
     "Move to…",
     "Promote to project",
+    "Start focus (25m)",
     "Complete task",
     "Delete task",
   ]);

@@ -80,3 +80,17 @@ export function isEmptySlot(item: BlockDayItemRead): boolean {
     !item.rolled_out
   );
 }
+
+/** The block day's open tasks: what "Move N unfinished to Today" moves. */
+export function unfinishedTasks(block: BlockDayRead): BlockDayItemRead[] {
+  return block.items.filter(
+    (item) => !item.rolled_out && item.task !== null && item.task.status === "todo",
+  );
+}
+
+/** Whether the block is over: a past day, or today after its end time. `now` is "HH:MM". */
+export function hasEnded(block: BlockDayRead, today: string, now: string): boolean {
+  if (block.is_cancelled) return false;
+  if (block.day < today) return true;
+  return block.day === today && block.end_time !== null && block.end_time.slice(0, 5) <= now;
+}

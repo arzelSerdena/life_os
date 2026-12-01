@@ -15,6 +15,7 @@ from app.schemas.block import (
     BlockAttach,
     BlockDayChange,
     BlockDayItemUpdate,
+    BlockDayMove,
     BlockDayRead,
     BlockDayUpdate,
     BlockHomeRef,
@@ -523,6 +524,16 @@ def attach_to_block_day(
         move=data.move,
     )
     return BlockDayRead.from_block_day(block_day)
+
+
+@router.post("/days/{schedule_id}/{day}/move-unfinished", responses=ALL_ERRORS)
+def move_unfinished_from_block_day(
+    session: SessionDep, schedule_id: UUID, day: date
+) -> BlockDayMove:
+    """Move the day's open tasks to today, out of the block, as all-day tasks; the block
+    keeps a dimmed ghost of each. 422 for a day after today. Not undoable."""
+    block_day, moved = days_service.move_unfinished(session, schedule_id, day)
+    return BlockDayMove(block_day=BlockDayRead.from_block_day(block_day), moved=moved)
 
 
 @router.post("/days/{schedule_id}/{day}/items/{position}/detach", responses=ALL_ERRORS)

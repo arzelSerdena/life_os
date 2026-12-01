@@ -1,18 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getBlockDayQueryKey } from "../../client/@tanstack/react-query.gen";
-import { updateBlockDayItem } from "../../client/sdk.gen";
+import { completeTask, updateBlockDayItem } from "../../client/sdk.gen";
 import type { BlockDayItemUpdate, BlockDayRead } from "../../client/types.gen";
+import { today } from "../../period";
 import { useBlockTimer } from "../../stores/blockTimerStore";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { askForNotifications, unlockAudio } from "./blockAlarms";
 import {
   extend,
+  isFocus,
   isRunning,
   markSaved,
   nextRunnable,
   pause,
   resume,
+  startFocus,
   startRun,
   type TimerRun,
   unsavedSeconds,
@@ -40,6 +43,7 @@ export function useBlockTimerActions() {
 
     /** Send the unsaved time (and `done`) for the run's item; returns the run as saved. */
     const save = (run: TimerRun, now: number, done = false): TimerRun => {
+      if (isFocus(run)) return run; // a focus session has no block day to save to
       const seconds = unsavedSeconds(run, now);
       const item = liveBlock(run)?.items[run.position];
       // A step, task or event can take time; an empty slot or a ghost can't.
@@ -85,6 +89,16 @@ export function useBlockTimerActions() {
         store().setRun(startRun(block, item, Date.now()));
       },
 
+      /** An ad-hoc focus session (25 minutes) on a task, or on nothing; a timer already
+       * running stops first. */
+      startFocus(task: { id: string; title: string } | null, minutes?: number) {
+        const running = store().run;
+        if (running) save(running, Date.now());
+        unlockAudio();
+        askForNotifications();
+        store().setRun(startFocus(task, today(), Date.now(), minutes));
+      },
+
       toggle() {
         const run = store().run;
         if (!run) return;
@@ -109,6 +123,19 @@ export function useBlockTimerActions() {
         const run = store().run;
         if (!run) return;
         const now = Date.now();
+        if (isFocus(run)) {
+          store().setRun(null);
+          const taskId = run.taskId;
+          if (done && taskId) {
+            void completeTask({ path: { task_id: taskId }, throwOnError: true })
+              .then(({ data }) => showToast(`Completed “${run.stepTitle}”`, data.batch_id ?? null))
+              .catch(() => failToast("Couldn't check off the task. Try again.", null))
+              .finally(() => void queryClient.invalidateQueries());
+          } else {
+            showToast("Focus session over", null);
+          }
+          return;
+        }
         const block = liveBlock(run);
         save(run, now, done);
         const next = block ? nextRunnable(block, run.position) : null;

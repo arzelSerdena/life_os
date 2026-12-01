@@ -438,6 +438,19 @@ export type BlockDayItemUpdate = {
 };
 
 /**
+ * BlockDayMove
+ *
+ * The block day after its open tasks moved to today, and how many moved.
+ */
+export type BlockDayMove = {
+    block_day: BlockDayRead;
+    /**
+     * Moved
+     */
+    moved: number;
+};
+
+/**
  * BlockDayRead
  *
  * A block on one day, expanded from its schedule. Its start is the day's shifted
@@ -1899,7 +1912,7 @@ export type HomeDeadlineRead = {
     /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
@@ -1911,11 +1924,15 @@ export type HomeDeadlineRead = {
     /**
      * Target Period
      */
-    target_period: 'day' | 'week' | 'month' | null;
+    target_period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Target Value
      */
     target_value: number;
+    /**
+     * Target Max
+     */
+    target_max?: number | null;
     /**
      * Day
      */
@@ -2211,9 +2228,11 @@ export type LifeAreaUpdate = {
 /**
  * LogMetricRead
  *
- * A manual metric with a per-day or per-week target and no entry today. value is the
- * week so far (per-week targets); days_met of days_counted are this week's days before
- * today that met a per-day target.
+ * A manual metric with no entry today and a per-day or per-week target, or shown in
+ * Log today by choice (then its target, if any, may be of any kind). value is the week
+ * so far (per-week targets); days_met of days_counted are this week's days before today
+ * that met a per-day target. recent holds the last 14 days' values, oldest first (None
+ * for a day with no entries), for the row's sparkline.
  */
 export type LogMetricRead = {
     /**
@@ -2243,7 +2262,7 @@ export type LogMetricRead = {
     /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
@@ -2251,15 +2270,19 @@ export type LogMetricRead = {
     /**
      * Target Kind
      */
-    target_kind: 'reach_by' | 'per_period';
+    target_kind: 'reach_by' | 'per_period' | null;
     /**
      * Target Period
      */
-    target_period: 'day' | 'week' | 'month' | null;
+    target_period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Target Value
      */
-    target_value: number;
+    target_value: number | null;
+    /**
+     * Target Max
+     */
+    target_max: number | null;
     /**
      * Value
      */
@@ -2272,6 +2295,10 @@ export type LogMetricRead = {
      * Days Counted
      */
     days_counted: number;
+    /**
+     * Recent
+     */
+    recent: Array<number | null>;
 };
 
 /**
@@ -2313,11 +2340,18 @@ export type MetricChange = {
  * unit depends on format: an optional suffix for a number ("km"), an ISO 4217 code for
  * currency (default PHP), and none for percent or duration.
  *
- * source 'routine_step' counts a routine step's days instead of typed entries: it needs
- * routine_step_id and aggregation 'sum' (days done) or 'average' (completion rate), and
- * its format and unit follow from that. The step's owner may differ from the metric's.
+ * Any source but 'manual' derives its entries instead of taking typed ones, and its
+ * format and unit follow from the source and aggregation ('count' is always days with
+ * a value):
+ * - 'routine_step' (needs routine_step_id) and 'routine' (needs routine_id) count days
+ * done ('sum') or a completion rate ('average'); the owners may differ.
+ * - 'block_time' is minutes spent in the block block_template_id, or in every block
+ * when it is left out.
+ * - 'task_count' counts tasks completed in the metric's owner; 'event_time' is minutes
+ * of timed events in it.
  *
- * current_value (manual only) logs the first entry, dated today.
+ * current_value (manual only) logs the first entry, dated today. show_in_log_today
+ * lists a manual metric in Home's Log today even without a per-day or per-week target.
  */
 export type MetricCreate = {
     /**
@@ -2339,7 +2373,7 @@ export type MetricCreate = {
     /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
@@ -2347,11 +2381,23 @@ export type MetricCreate = {
     /**
      * Source
      */
-    source?: 'manual' | 'routine_step';
+    source?: 'manual' | 'routine_step' | 'routine' | 'block_time' | 'task_count' | 'event_time';
     /**
      * Routine Step Id
      */
     routine_step_id?: string | null;
+    /**
+     * Routine Id
+     */
+    routine_id?: string | null;
+    /**
+     * Block Template Id
+     */
+    block_template_id?: string | null;
+    /**
+     * Show In Log Today
+     */
+    show_in_log_today?: boolean;
     /**
      * Current Value
      */
@@ -2420,19 +2466,31 @@ export type MetricRead = {
     /**
      * Source
      */
-    source: 'manual' | 'routine_step';
+    source: 'manual' | 'routine_step' | 'routine' | 'block_time' | 'task_count' | 'event_time';
     /**
      * Routine Step Id
      */
     routine_step_id: string | null;
     /**
+     * Routine Id
+     */
+    routine_id: string | null;
+    /**
+     * Block Template Id
+     */
+    block_template_id: string | null;
+    /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
     direction: 'higher' | 'lower';
+    /**
+     * Show In Log Today
+     */
+    show_in_log_today: boolean;
     /**
      * Sort Order
      */
@@ -2473,7 +2531,14 @@ export type MetricRef = {
  * MetricUpdate
  *
  * Changing format without a unit resets the unit to the new format's default.
- * Stored values are never converted. The source can't change.
+ *
+ * Stored values are converted only with convert_values, and only between units that
+ * convert (km and mi, kg and lb, g and kg, ml and L, m and km): every entry and target
+ * value is multiplied by the factor in the same transaction.
+ *
+ * The source can change, with the fields it needs (routine_step_id, routine_id,
+ * block_template_id); typed entries are kept while a derived source is in use and come
+ * back when it switches back to 'manual'.
  */
 export type MetricUpdate = {
     /**
@@ -2495,11 +2560,35 @@ export type MetricUpdate = {
     /**
      * Aggregation
      */
-    aggregation?: 'sum' | 'average' | 'latest' | null;
+    aggregation?: 'sum' | 'average' | 'latest' | 'count' | null;
     /**
      * Direction
      */
     direction?: 'higher' | 'lower' | null;
+    /**
+     * Source
+     */
+    source?: 'manual' | 'routine_step' | 'routine' | 'block_time' | 'task_count' | 'event_time' | null;
+    /**
+     * Routine Step Id
+     */
+    routine_step_id?: string | null;
+    /**
+     * Routine Id
+     */
+    routine_id?: string | null;
+    /**
+     * Block Template Id
+     */
+    block_template_id?: string | null;
+    /**
+     * Show In Log Today
+     */
+    show_in_log_today?: boolean | null;
+    /**
+     * Convert Values
+     */
+    convert_values?: boolean;
     /**
      * Sort Order
      */
@@ -2745,11 +2834,11 @@ export type OutcomeRead = {
     /**
      * Source
      */
-    source: 'manual' | 'routine_step';
+    source: 'manual' | 'routine_step' | 'routine' | 'block_time' | 'task_count' | 'event_time';
     /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
@@ -2804,7 +2893,7 @@ export type OutcomeTargetRead = {
     /**
      * Period
      */
-    period: 'day' | 'week' | 'month' | null;
+    period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Start Date
      */
@@ -3634,7 +3723,7 @@ export type PushMetricRead = {
     /**
      * Aggregation
      */
-    aggregation: 'sum' | 'average' | 'latest';
+    aggregation: 'sum' | 'average' | 'latest' | 'count';
     /**
      * Direction
      */
@@ -3646,11 +3735,15 @@ export type PushMetricRead = {
     /**
      * Target Period
      */
-    target_period: 'day' | 'week' | 'month' | null;
+    target_period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Target Value
      */
     target_value: number;
+    /**
+     * Target Max
+     */
+    target_max?: number | null;
     /**
      * Value
      */
@@ -5014,8 +5107,10 @@ export type TagUpdate = {
 /**
  * TargetCreate
  *
- * 'reach_by' needs end_date (the deadline). 'per_period' needs period; without
- * end_date it is ongoing. start_date defaults to today.
+ * 'reach_by' needs end_date (the deadline) and may take start_value, the baseline
+ * progress is measured from. 'per_period' needs period; without end_date it is
+ * ongoing. target_max makes a range: met between target_value and target_max.
+ * start_date defaults to today.
  */
 export type TargetCreate = {
     /**
@@ -5027,9 +5122,17 @@ export type TargetCreate = {
      */
     target_value: number;
     /**
+     * Target Max
+     */
+    target_max?: number | null;
+    /**
+     * Start Value
+     */
+    start_value?: number | null;
+    /**
      * Period
      */
-    period?: 'day' | 'week' | 'month' | null;
+    period?: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Start Date
      */
@@ -5063,9 +5166,17 @@ export type TargetRead = {
      */
     target_value: number;
     /**
+     * Target Max
+     */
+    target_max: number | null;
+    /**
+     * Start Value
+     */
+    start_value: number | null;
+    /**
      * Period
      */
-    period: 'day' | 'week' | 'month' | null;
+    period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Start Date
      */
@@ -5075,9 +5186,13 @@ export type TargetRead = {
      */
     end_date: string | null;
     /**
+     * Paused On
+     */
+    paused_on: string | null;
+    /**
      * State
      */
-    state: 'upcoming' | 'in_progress' | 'met' | 'missed' | 'ended';
+    state: 'upcoming' | 'in_progress' | 'met' | 'missed' | 'paused' | 'ended';
     /**
      * Value
      */
@@ -5109,9 +5224,17 @@ export type TargetReplace = {
      */
     target_value?: number | null;
     /**
+     * Target Max
+     */
+    target_max?: number | null;
+    /**
+     * Start Value
+     */
+    start_value?: number | null;
+    /**
      * Period
      */
-    period?: 'day' | 'week' | 'month' | null;
+    period?: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * End Date
      */
@@ -5885,7 +6008,7 @@ export type WinRead = {
     /**
      * Period
      */
-    period: 'day' | 'week' | 'month' | null;
+    period: 'day' | 'week' | 'month' | 'quarter' | 'year' | null;
     /**
      * Times
      */
@@ -7515,6 +7638,48 @@ export type AttachToBlockDayResponses = {
 };
 
 export type AttachToBlockDayResponse = AttachToBlockDayResponses[keyof AttachToBlockDayResponses];
+
+export type MoveUnfinishedFromBlockDayData = {
+    body?: never;
+    path: {
+        /**
+         * Schedule Id
+         */
+        schedule_id: string;
+        /**
+         * Day
+         */
+        day: string;
+    };
+    query?: never;
+    url: '/api/blocks/days/{schedule_id}/{day}/move-unfinished';
+};
+
+export type MoveUnfinishedFromBlockDayErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+};
+
+export type MoveUnfinishedFromBlockDayError = MoveUnfinishedFromBlockDayErrors[keyof MoveUnfinishedFromBlockDayErrors];
+
+export type MoveUnfinishedFromBlockDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: BlockDayMove;
+};
+
+export type MoveUnfinishedFromBlockDayResponse = MoveUnfinishedFromBlockDayResponses[keyof MoveUnfinishedFromBlockDayResponses];
 
 export type DetachFromBlockDayData = {
     body?: never;
@@ -9340,6 +9505,82 @@ export type ReplaceMetricTargetResponses = {
 };
 
 export type ReplaceMetricTargetResponse = ReplaceMetricTargetResponses[keyof ReplaceMetricTargetResponses];
+
+export type PauseMetricTargetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/metric-targets/{target_id}/pause';
+};
+
+export type PauseMetricTargetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PauseMetricTargetError = PauseMetricTargetErrors[keyof PauseMetricTargetErrors];
+
+export type PauseMetricTargetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TargetRead;
+};
+
+export type PauseMetricTargetResponse = PauseMetricTargetResponses[keyof PauseMetricTargetResponses];
+
+export type ResumeMetricTargetData = {
+    body?: never;
+    path: {
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    query?: never;
+    url: '/api/metric-targets/{target_id}/resume';
+};
+
+export type ResumeMetricTargetErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResumeMetricTargetError = ResumeMetricTargetErrors[keyof ResumeMetricTargetErrors];
+
+export type ResumeMetricTargetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TargetRead;
+};
+
+export type ResumeMetricTargetResponse = ResumeMetricTargetResponses[keyof ResumeMetricTargetResponses];
 
 export type DeleteMetricTargetData = {
     body?: never;

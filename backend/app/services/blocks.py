@@ -25,6 +25,7 @@ from app.models import (
     BlockTemplateItem,
     DurationPreset,
     Event,
+    Metric,
     TaskTemplate,
 )
 from app.models.base import Base, utc_now
@@ -381,13 +382,23 @@ def unarchive_template(session: Session, template_id: UUID) -> tuple[BlockTempla
 
 def delete_template(session: Session, template_id: UUID) -> None:
     """Delete it with its items, schedules and stored days. Refused while another block
-    contains it as a child block."""
+    contains it as a child block, or a metric counts time in it."""
     template = get_template(session, template_id)
     parents = parents_of(session, [template.id])[template.id]
     if parents:
         raise ConflictError(
             f"{_names(parents)} {'contains' if len(parents) == 1 else 'contain'} this block. "
             "Remove it there first, or archive it."
+        )
+    fed = session.scalars(
+        select(Metric).where(Metric.block_template_id == template.id).order_by(Metric.id)
+    ).all()
+    if fed:
+        names = ", ".join(f'"{metric.title}"' for metric in fed)
+        raise ConflictError(
+            f"The metric{'s' if len(fed) > 1 else ''} {names} "
+            f"{'count' if len(fed) > 1 else 'counts'} time in this block. "
+            "Delete or change the metric first, or archive the block."
         )
     session.delete(template)
     session.commit()

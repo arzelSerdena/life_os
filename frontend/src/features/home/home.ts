@@ -228,9 +228,18 @@ export function todaySubtitle(home: HomeRead): string {
   return parts.filter(Boolean).join(" · ");
 }
 
-/** A target as one line: "8 glasses a day · 4 of 5 days met this week", "6 h of 10 h this week". */
+/** A target as one line: "8 glasses a day · 4 of 5 days met this week", "6 h of 10 h this
+ * week", "7 h – 9 h a day"; "No target" for a metric shown by choice without one. */
 export function logLine(metric: LogMetricRead): string {
-  const target = formatValue(metric.target_value, metric);
+  if (metric.target_value === null) return "No target";
+  const target =
+    metric.target_max === null
+      ? formatValue(metric.target_value, metric)
+      : `${formatValue(metric.target_value, metric)} – ${formatValue(metric.target_max, metric)}`;
+  if (metric.target_kind === "reach_by") return `Target ${target}`;
+  if (metric.target_period !== "day" && metric.target_period !== "week") {
+    return `${target} per ${metric.target_period}`;
+  }
   if (metric.target_period === "day") {
     const met =
       metric.days_counted > 0

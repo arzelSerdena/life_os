@@ -1,175 +1,132 @@
 import { Alert, Button, Input, Label, Modal, TextField, Tooltip } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   createMetricTargetMutation,
   deleteMetricTargetMutation,
+  pauseMetricTargetMutation,
   replaceMetricTargetMutation,
+  resumeMetricTargetMutation,
   updateMetricMutation,
 } from "../../client/@tanstack/react-query.gen";
-import type {
-  MetricRead,
-  MetricUpdate,
-  TargetCreate,
-  TargetRead,
-  TargetReplace,
-} from "../../client/types.gen";
+import type { MetricRead, MetricUpdate } from "../../client/types.gen";
 import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
 import { errorMessage } from "../../errors";
-import { periodRange, today } from "../../period";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
+import { shortDate } from "../life-areas/overview/format";
+import { unitFactor } from "./format";
 import {
-  Choice,
-  FIELD,
+  CombineFields,
+  displayBody,
   FIELD_LABEL,
-  MeasureAsMenu,
-  presetFor,
-  unitFor,
-  ValueInput,
-} from "../life-areas/area/NewMetricModal";
-import { DatePickerField } from "../pickers/DatePicker";
-import { currencySymbol, type Formatted, formatForInput, parseValue } from "./format";
-import { CURRENCIES, type Preset } from "./presets";
+  formProblem,
+  LogTodayField,
+  MeasureFields,
+  type MetricFormState,
+  SourceFields,
+  sourceBody,
+  TargetFields,
+  Toggle,
+  targetBody,
+  targetChanges,
+  useMetricForm,
+} from "./MetricForm";
+import { currentTarget } from "./targets";
 
-type TargetKind = "none" | "per_period" | "reach_by";
-type Aggregation = MetricRead["aggregation"];
+export { currentTarget };
 
-/** The target in force today, or the next one. */
-export function currentTarget(metric: MetricRead): TargetRead | undefined {
-  return (
-    metric.targets.find((t) => t.state === "in_progress") ??
-    metric.targets.find((t) => t.state === "upcoming")
-  );
+/** The target's fields as typed, to tell whether they were edited. */
+function targetFields(form: MetricFormState): string {
+  const { kind, value, isRange, max, startValue, period, startDate, endDate } = form;
+  return JSON.stringify([kind, value, isRange, max, startValue, period, startDate, endDate]);
 }
 
 /**
- * Edit all fields of an existing metric (name, format/unit for manual metrics,
- * aggregation, direction, and target). Source cannot change once created.
+ * Edit an existing metric: name, source, format and unit (converting stored values when
+ * the units allow), aggregation, direction, Log today and the target, which can also be
+ * paused and resumed here.
  */
 export function EditMetricModal({ metric, onClose }: { metric: MetricRead; onClose: () => void }) {
   const queryClient = useQueryClient();
   const existing = currentTarget(metric);
-  const initialPreset = presetFor(metric);
-  const [title, setTitle] = useState(metric.title);
-  const [preset, setPreset] = useState<Preset>(initialPreset);
-  const [unit, setUnit] = useState(metric.unit ?? initialPreset.unit ?? "");
-  const [aggregation, setAggregation] = useState<Aggregation>(metric.aggregation);
-  const [direction, setDirection] = useState<"higher" | "lower">(metric.direction);
-  const [kind, setKind] = useState<TargetKind>(existing?.kind ?? "none");
-  const [value, setValue] = useState(
-    existing ? formatForInput(existing.target_value, metric.format) : "",
-  );
-  const [period, setPeriod] = useState<"day" | "week" | "month">(existing?.period ?? "month");
-  const [startDate, setStartDate] = useState(
-    () => existing?.start_date ?? periodRange("month", today()).start,
-  );
-  const [endDate, setEndDate] = useState(existing?.end_date ?? "");
+  const form = useMetricForm(metric, existing);
+  const { form: f, set } = form;
+  const [convert, setConvert] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const snapshot = JSON.stringify([
-    title,
-    preset.id,
-    unit,
-    aggregation,
-    direction,
-    kind,
-    value,
-    period,
-    startDate,
-    endDate,
-  ]);
+  const snapshot = JSON.stringify([f, convert]);
   const initialSnapshot = useRef(snapshot);
+  const initialTarget = useRef(targetFields(f));
   const guard = useDiscardGuard(snapshot !== initialSnapshot.current, onClose);
 
   const updateMetric = useMutation(updateMetricMutation());
   const createTarget = useMutation(createMetricTargetMutation());
   const replaceTarget = useMutation(replaceMetricTargetMutation());
   const deleteTarget = useMutation(deleteMetricTargetMutation());
+  const pauseTarget = useMutation(pauseMetricTargetMutation());
+  const resumeTarget = useMutation(resumeMetricTargetMutation());
   const busy =
     updateMetric.isPending ||
     createTarget.isPending ||
     replaceTarget.isPending ||
-    deleteTarget.isPending;
+    deleteTarget.isPending ||
+    pauseTarget.isPending ||
+    resumeTarget.isPending;
 
-  const fromStep = metric.source === "routine_step";
-  const shown: Formatted = fromStep
-    ? aggregation === "average"
-      ? { format: "percent", unit: null }
-      : { format: "number", unit: "days" }
-    : { format: preset.format, unit: unitFor(preset, unit) };
-  const format = shown.format ?? "number";
-  const targetValue = parseValue(value, format);
-  const keepingSameTargetKind = existing !== undefined && existing.kind === kind;
-  const unchangedEndDate = keepingSameTargetKind && endDate === (existing.end_date ?? "");
-
-  const missing = !title.trim()
-    ? "Enter a name"
-    : kind !== "none" && targetValue === null
-      ? "Enter a target"
-      : kind === "reach_by" && !endDate
-        ? "Pick the date to reach it by"
-        : kind === "reach_by" && !unchangedEndDate && endDate < today()
-          ? "Pick a date from today on"
-          : kind === "per_period" && !keepingSameTargetKind && !startDate
-            ? "Pick the start date"
-            : null;
-
-  const choosePreset = (next: Preset) => {
-    setPreset(next);
-    setUnit(next.unit ?? "");
-  };
+  const isManual = f.source === "manual";
+  const keepingSameTargetKind = existing !== undefined && existing.kind === f.kind;
+  const deadlineChanged = !keepingSameTargetKind || f.endDate !== (existing?.end_date ?? "");
+  const missing = formProblem(form, { deadlineChanged });
+  const newUnit = isManual ? form.shown.unit : null;
+  const canConvert =
+    metric.source === "manual" && isManual && unitFactor(metric.unit, newUnit) !== null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (missing || busy) return;
     setError(null);
-    const body: MetricUpdate = fromStep
-      ? { title: title.trim(), aggregation, direction }
-      : {
-          title: title.trim(),
-          format: preset.format,
-          unit: shown.unit,
-          aggregation,
-          direction,
-        };
+    const body: MetricUpdate = {
+      title: f.title.trim(),
+      aggregation: f.aggregation,
+      direction: f.direction,
+      ...(f.source !== metric.source || !isManual ? sourceBody(f) : {}),
+      ...(isManual && displayBody(form)),
+      ...(isManual && { show_in_log_today: f.showInLog }),
+      ...(canConvert && convert && { convert_values: true }),
+    };
     try {
       await updateMetric.mutateAsync({ path: { metric_id: metric.id }, body });
-
-      if (existing && kind === "none") {
+      const target = targetBody(form);
+      if (existing && f.kind === "none") {
         await deleteTarget.mutateAsync({ path: { target_id: existing.id } });
-      } else if (!existing && kind !== "none" && targetValue !== null) {
-        const target: TargetCreate =
-          kind === "per_period"
-            ? { kind, target_value: targetValue, period, start_date: startDate }
-            : { kind, target_value: targetValue, start_date: today(), end_date: endDate };
+      } else if (target && (!existing || !keepingSameTargetKind)) {
+        if (existing) await deleteTarget.mutateAsync({ path: { target_id: existing.id } });
         await createTarget.mutateAsync({ path: { metric_id: metric.id }, body: target });
-      } else if (existing && kind !== "none" && targetValue !== null) {
-        if (kind !== existing.kind) {
-          await deleteTarget.mutateAsync({ path: { target_id: existing.id } });
-          const target: TargetCreate =
-            kind === "per_period"
-              ? { kind, target_value: targetValue, period, start_date: startDate }
-              : { kind, target_value: targetValue, start_date: today(), end_date: endDate };
-          await createTarget.mutateAsync({ path: { metric_id: metric.id }, body: target });
-        } else {
-          const changed =
-            targetValue !== existing.target_value ||
-            (kind === "per_period" && period !== existing.period) ||
-            (kind === "reach_by" && endDate !== existing.end_date);
-          if (changed) {
-            const replacement: TargetReplace =
-              kind === "per_period"
-                ? { target_value: targetValue, period }
-                : { target_value: targetValue, end_date: endDate };
-            await replaceTarget.mutateAsync({
-              path: { target_id: existing.id },
-              body: replacement,
-            });
-          }
+      } else if (existing && target) {
+        // Converting already moved the target: an untouched one keeps its converted values.
+        const untouched = targetFields(f) === initialTarget.current;
+        const changes = canConvert && convert && untouched ? null : targetChanges(form, existing);
+        if (changes) {
+          await replaceTarget.mutateAsync({ path: { target_id: existing.id }, body: changes });
         }
       }
+      await queryClient.invalidateQueries();
+      onClose();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
 
+  const togglePause = async () => {
+    if (!existing) return;
+    setError(null);
+    try {
+      if (existing.paused_on) {
+        await resumeTarget.mutateAsync({ path: { target_id: existing.id } });
+      } else {
+        await pauseTarget.mutateAsync({ path: { target_id: existing.id } });
+      }
       await queryClient.invalidateQueries();
       onClose();
     } catch (failure) {
@@ -197,168 +154,55 @@ export function EditMetricModal({ metric, onClose }: { metric: MetricRead; onClo
               className="flex min-h-0 flex-col"
             >
               <Modal.Body className="m-0 flex flex-col gap-4 px-5 py-4">
-                <TextField autoFocus value={title} onChange={setTitle} className="gap-1.5">
+                <TextField
+                  autoFocus
+                  value={f.title}
+                  onChange={(title) => set({ title })}
+                  className="gap-1.5"
+                >
                   <Label className={FIELD_LABEL}>Name</Label>
                   <Input className="h-8 type-body" />
                 </TextField>
 
-                {fromStep ? (
-                  <div className="flex gap-3">
-                    <Choice
-                      label="Each period shows"
-                      value={aggregation}
-                      onChange={setAggregation}
-                      options={[
-                        ["sum", "Days done"],
-                        ["average", "Completion rate"],
-                      ]}
-                    />
-                    <div className="w-[150px]">
-                      <Choice
-                        label="Better when"
-                        value={direction}
-                        onChange={setDirection}
-                        options={[
-                          ["higher", "Higher"],
-                          ["lower", "Lower"],
-                        ]}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex gap-3">
-                      <div className="flex flex-1 flex-col gap-1.5">
-                        <span className={FIELD_LABEL}>Measure as</span>
-                        <MeasureAsMenu value={preset} onChange={choosePreset} />
-                      </div>
-                      {preset.id === "number" && (
-                        <TextField value={unit} onChange={setUnit} className="w-[150px] gap-1.5">
-                          <Label className={FIELD_LABEL}>Unit</Label>
-                          <Input maxLength={20} placeholder="pieces" className="h-8 type-body" />
-                        </TextField>
-                      )}
-                      {preset.units && (
-                        <label className="flex w-[150px] flex-col gap-1.5">
-                          <span className={FIELD_LABEL}>Unit</span>
-                          <select
-                            value={unit}
-                            onChange={(e) => setUnit(e.target.value)}
-                            className={FIELD}
-                          >
-                            {preset.units.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-                      {preset.format === "currency" && (
-                        <label className="flex w-[150px] flex-col gap-1.5">
-                          <span className={FIELD_LABEL}>Currency</span>
-                          <select
-                            value={unit}
-                            onChange={(e) => setUnit(e.target.value)}
-                            className={FIELD}
-                          >
-                            {CURRENCIES.map((code) => (
-                              <option key={code} value={code}>
-                                {code} · {currencySymbol(code)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-                    </div>
-                    <div className="flex gap-3">
-                      <Choice
-                        label="Each period shows"
-                        value={aggregation}
-                        onChange={setAggregation}
-                        options={[
-                          ["sum", "Total"],
-                          ["average", "Average"],
-                          ["latest", "Latest"],
-                        ]}
-                      />
-                      <div className="w-[150px]">
-                        <Choice
-                          label="Better when"
-                          value={direction}
-                          onChange={setDirection}
-                          options={[
-                            ["higher", "Higher"],
-                            ["lower", "Lower"],
-                          ]}
-                        />
-                      </div>
-                    </div>
-                  </>
+                <SourceFields form={form} />
+                {f.source !== metric.source && metric.source === "manual" && (
+                  <p className="type-meta text-(--text-tertiary)">
+                    Typed entries are kept, and come back if you switch to manual entries again.
+                  </p>
                 )}
-
-                <div className="flex flex-col gap-3 rounded-(--radius-8) border border-(--border-default) p-3">
-                  <Choice
-                    label="Target"
-                    value={kind}
-                    onChange={setKind}
-                    options={[
-                      ["none", "No target"],
-                      ["per_period", "Every period"],
-                      ["reach_by", "Reach by a date"],
-                    ]}
+                {isManual && <MeasureFields form={form} />}
+                {canConvert && (
+                  <Toggle
+                    label={`Convert entries and targets from ${metric.unit} to ${newUnit}`}
+                    isSelected={convert}
+                    onChange={setConvert}
                   />
-                  {kind !== "none" && (
-                    <div className="flex flex-wrap items-center gap-2 type-body text-(--text-secondary)">
-                      <span className="w-[110px]">
-                        <ValueInput
-                          label="Target number"
-                          metric={shown}
-                          value={value}
-                          onChange={setValue}
-                        />
-                      </span>
-                      {kind === "per_period" ? (
-                        <>
-                          per
-                          <select
-                            aria-label="Period"
-                            value={period}
-                            onChange={(e) => setPeriod(e.target.value as typeof period)}
-                            className={FIELD}
-                          >
-                            <option value="day">day</option>
-                            <option value="week">week</option>
-                            <option value="month">month</option>
-                          </select>
-                          {!keepingSameTargetKind && (
-                            <>
-                              starting
-                              <span className="w-[150px]">
-                                <DatePickerField
-                                  label="Starting"
-                                  value={startDate}
-                                  onChange={setStartDate}
-                                />
-                              </span>
-                            </>
-                          )}
-                        </>
+                )}
+                <CombineFields form={form} />
+                <LogTodayField form={form} />
+
+                <TargetFields form={form} showStart={!keepingSameTargetKind} />
+                {existing && keepingSameTargetKind && (
+                  <div className="-mt-2 flex items-center gap-2 type-meta text-(--text-tertiary)">
+                    {existing.paused_on && (
+                      <span>Paused since {shortDate(existing.paused_on)}</span>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={busy}
+                      onPress={togglePause}
+                      className="h-7 gap-1 px-2 text-(--text-secondary)"
+                    >
+                      {existing.paused_on ? (
+                        <Play aria-hidden className="size-3.5" />
                       ) : (
-                        <>
-                          by
-                          <span className="w-[150px]">
-                            <DatePickerField
-                              label="Reach by"
-                              value={endDate}
-                              onChange={setEndDate}
-                            />
-                          </span>
-                        </>
+                        <Pause aria-hidden className="size-3.5" />
                       )}
-                    </div>
-                  )}
-                </div>
+                      {existing.paused_on ? "Resume target" : "Pause target"}
+                    </Button>
+                  </div>
+                )}
                 {error && (
                   <Alert status="danger">
                     <Alert.Indicator />

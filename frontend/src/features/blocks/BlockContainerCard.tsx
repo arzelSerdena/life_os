@@ -7,6 +7,7 @@ import { BlockDayItems, type ColorOf } from "./BlockDayItems";
 import { BlockPlayButton } from "./BlockPlayButton";
 import { blockTarget } from "./blockDay";
 import { formatMinutes, formatTimeRange } from "./blocks";
+import { MoveUnfinishedButton } from "./MoveUnfinishedButton";
 
 /**
  * A block on a day, as a container in lists and boards: chevron, the block icon, its title
@@ -60,6 +61,7 @@ export function BlockContainerCard({
           {block.title}
         </PanelLink>
         <BlockPlayButton block={block} />
+        <MoveUnfinishedButton block={block} />
         {when && (
           <span className="shrink-0 type-meta text-(--text-tertiary) tabular-nums">{when}</span>
         )}

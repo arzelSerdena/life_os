@@ -271,17 +271,16 @@ def _per_period_outcome(
     """One point per target period in the view that has started."""
     assert target.period is not None
     points: list[ChartPoint] = []
+    judged_until = targets.last_judged(target)
     start = targets.period_start(max(view.start, target.start_date), target.period)
     while start <= min(view.end, today):
         end = targets.period_end(start, target.period)
-        if target.end_date is not None and start > target.end_date:
+        if judged_until is not None and start > judged_until:
             break
         first = max(start, target.start_date)
-        last = end if target.end_date is None else min(end, target.end_date)
-        value = targets.combine(metric, _entries(metric, first, last))
-        if targets.reaches(metric, value, target.target_value) and (
-            end < today or metric.direction == "higher"
-        ):
+        last = end if judged_until is None else min(end, judged_until)
+        value = targets.period_value(metric, _entries(metric, first, min(last, today)))
+        if targets.meets(metric, value, target) and (end < today or metric.direction == "higher"):
             status = "met"
         elif end < today:
             status = "missed"
@@ -321,9 +320,9 @@ def _per_period_status(
     if current.status == "met":
         return "met"
     if metric.direction == "lower":
-        under = targets.reaches(metric, current.value, target.target_value)
+        under = targets.meets(metric, current.value, target)
         return "on_track" if under or current.value is None else "behind"
-    if metric.aggregation == "sum":
+    if metric.aggregation in targets.ZERO_WHEN_EMPTY:
         days = (current.end - current.start).days + 1
         elapsed = (today - current.start).days + 1
         expected = target.target_value * elapsed / days
@@ -363,15 +362,21 @@ def _reach_by_outcome(
 def _reach_by_status(metric: Metric, target: MetricTarget, state: str, today: date) -> str | None:
     if state in ("met", "missed"):
         return state
-    if state == "upcoming":
+    if state in ("upcoming", "paused"):
         return None
     assert target.end_date is not None
     entries = _entries(metric, target.start_date, today)
     value = targets.combine(metric, entries)
     if value is None:
         return "behind"
-    # Progress from where the target started: zero for a sum, the first entry otherwise.
-    baseline = 0.0 if metric.aggregation == "sum" else entries[0].value
+    # Progress from where the target started: its start value when it has one, else zero
+    # for a sum or count and the first entry otherwise.
+    if target.start_value is not None:
+        baseline = target.start_value
+    elif metric.aggregation in targets.ZERO_WHEN_EMPTY:
+        baseline = 0.0
+    else:
+        baseline = entries[0].value
     if target.target_value == baseline:
         return "on_track"
     progress = (value - baseline) / (target.target_value - baseline)
@@ -585,16 +590,17 @@ def _wins(
 def _periods_met(metric: Metric, target: MetricTarget, view: DateRange, today: date) -> Win | None:
     assert target.period is not None
     met: list[date] = []
+    judged_until = targets.last_judged(target)
     start = targets.period_start(max(view.start, target.start_date), target.period)
     while start <= view.end:
         end = targets.period_end(start, target.period)
-        if end >= today or (target.end_date is not None and start > target.end_date):
+        if end >= today or (judged_until is not None and start > judged_until):
             break
         if end in view:
             first = max(start, target.start_date)
-            last = end if target.end_date is None else min(end, target.end_date)
-            value = targets.combine(metric, _entries(metric, first, last))
-            if targets.reaches(metric, value, target.target_value):
+            last = end if judged_until is None else min(end, judged_until)
+            value = targets.period_value(metric, _entries(metric, first, last))
+            if targets.meets(metric, value, target):
                 met.append(end)
         start = end + timedelta(days=1)
     if not met:
@@ -619,9 +625,7 @@ def _target_reached(metric: Metric, target: MetricTarget, view: DateRange) -> Wi
     assert target.end_date is not None
     entries = _entries(metric, target.start_date, target.end_date)
     for index, entry in enumerate(entries):
-        if targets.reaches(
-            metric, targets.combine(metric, entries[: index + 1]), target.target_value
-        ):
+        if targets.meets(metric, targets.combine(metric, entries[: index + 1]), target):
             if entry.date not in view:
                 return None
             return Win(

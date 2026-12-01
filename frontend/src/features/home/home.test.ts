@@ -59,6 +59,8 @@ const metric = {
   aggregation: "sum",
   direction: "higher",
   target_kind: "per_period",
+  target_max: null,
+  recent: [] as Array<number | null>,
 } as const;
 
 test("first run lasts until there is an area and a task or a routine", () => {
@@ -222,4 +224,29 @@ test("a metric behind target says where it stands and how long is left", () => {
       TODAY,
     ),
   ).toBe("1 of 5 by Dec 31");
+});
+
+test("log lines for ranges and metrics shown without a target", () => {
+  const base = {
+    ...metric,
+    title: "Sleep",
+    format: "duration",
+    unit: null,
+    target_period: "day",
+    target_value: 420,
+    target_max: 540,
+    value: null,
+    days_met: 0,
+    days_counted: 0,
+  } satisfies LogMetricRead;
+  expect(logLine(base)).toBe("7 h – 9 h a day");
+  expect(
+    logLine({
+      ...base,
+      target_kind: null,
+      target_period: null,
+      target_value: null,
+      target_max: null,
+    }),
+  ).toBe("No target");
 });

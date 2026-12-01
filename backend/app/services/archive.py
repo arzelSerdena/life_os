@@ -147,7 +147,9 @@ def _routines(session: Session) -> list[RoutineRow]:
                 best_run=max((run.length for run in runs.values()), default=0),
                 feeds=[
                     metric.title
-                    for metric in metrics_using(session, [step.id for step in routine.steps])
+                    for metric in metrics_using(
+                        session, [step.id for step in routine.steps], [routine.id]
+                    )
                 ],
             )
         )

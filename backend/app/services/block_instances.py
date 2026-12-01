@@ -20,6 +20,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import clock
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.models import (
     BlockInstance,
@@ -324,6 +325,44 @@ def record_time(
     row.actual_seconds_spent += seconds
     session.commit()
     return get_block_day(session, schedule_id, day)
+
+
+def move_unfinished(session: Session, schedule_id: UUID, day: date) -> tuple[BlockDay, int]:
+    """Move the block day's open tasks to today, out of the block: each lands as an
+    all-day task at the end of today's list and leaves a dimmed ghost in the block, as
+    rollover does. For a block that ended earlier today, its tasks stay on today and only
+    leave the block. Nothing is recorded for undo. Returns the day and how many moved."""
+    today = clock.today()
+    if day > today:
+        raise UnprocessableError("A block that hasn't happened yet has nothing to move.")
+    block_day = get_block_day(session, schedule_id, day)
+    if not any(_is_open_task(item) for item in block_day.items):
+        return block_day, 0
+    _materialize(session, block_day)
+    block_day = get_block_day(session, schedule_id, day)
+    position = next_position(session, today)
+    moved = 0
+    for item in block_day.items:
+        task = item.task
+        if task is None or not _is_open_task(item) or item.id is None:
+            continue
+        row = session.get(BlockInstanceItem, item.id)
+        assert row is not None
+        row.title = task.title[:200]
+        empty_item(session, row, rolled_out=True)
+        task.scheduled_time = None
+        task.scheduled_end_time = None
+        if task.scheduled_date != today:
+            task.scheduled_date = today
+            task.sort_order = position
+            position += 1
+        moved += 1
+    session.commit()
+    return get_block_day(session, schedule_id, day), moved
+
+
+def _is_open_task(item: DayItem) -> bool:
+    return item.task is not None and item.task.status == "todo" and not item.rolled_out
 
 
 def _is_empty_slot(item: DayItem) -> bool:

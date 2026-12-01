@@ -293,20 +293,29 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): th
 
 ## 7. Metrics
 
-- A metric belongs to a life area or a project. Its **aggregation** says how a period's entries combine: `sum` (distance), `average` (sleep) or `latest` (body weight). Its **direction** says whether higher or lower is better.
+- A metric belongs to a life area or a project. Its **aggregation** says how a period's entries combine: `sum` (distance), `average` (sleep), `latest` (body weight) or `count` (how many entries have a value other than 0: workouts logged; a manual count is a number, unit `times` by default). Its **direction** says whether higher or lower is better.
 - Entries are typed in, for today or an earlier day, never a future one. Several per day are allowed.
 - **Format** says how values are shown: `number` (the default), `currency`, `percent` or `duration`. What `unit` means depends on it:
   - number: an optional suffix of 1–20 characters ("km", "pages", "times");
   - currency: an ISO 4217 code, required, `PHP` by default;
   - percent and duration: no unit. A duration is stored in minutes, a percent from 0 to 100.
 - The API returns raw numbers with the format and unit; the screen formats them (`Intl.NumberFormat`): ₱1,500, ₱100K on tiles, 35%, 1 h 30 m.
-- The New metric form offers presets that only fill in format and unit: Number, Money, Percentage, Time, Distance (km/mi), Weight (kg/lb), Pages, Chapters, Times. Presets aren't stored.
-- Format and unit can change later. Changing the format without a unit resets the unit to that format's default. Stored values are never converted.
+- The New metric form offers presets that only fill in format and unit: Number, Money (any ISO 4217 currency), Percentage, Time, Distance (km/mi/m), Weight (kg/lb/g), Pages, Chapters, Times, Steps, Calories (kcal), Volume (ml/L), Rating (/10). Presets aren't stored.
+- A duration is typed with its unit (`30m`, `1.5h`, `1 h 30 m`, `1:30`): a bare number is refused, never read as hours (only `0` needs none).
+- Format and unit can change later. Changing the format without a unit resets the unit to that format's default. Stored values are converted only when asked (`convert_values`), and only between units that convert: km and mi, kg and lb, g and kg, ml and L, m and km. Every typed entry and every target's value, range top and start value is multiplied in the same transaction. The Edit metric form offers it (on by default) whenever the units convert.
+- **Show in Log today** (`show_in_log_today`, manual metrics) lists the metric in Home's Log today until it has an entry today, even without a per-day or per-week target.
 - **Current value**: a new manual metric may come with its current value, which becomes its first entry, dated today, in the same transaction.
+
+### Sources
+
+- A metric's **source** is `manual` (typed entries) or one that derives its entries on read and stores none: `routine_step`, `routine` (a whole routine), `block_time` (minutes spent in one block, or in every block when no block is named), `task_count` (tasks completed in the metric's owner; an area counts its projects' tasks) or `event_time` (minutes of timed events in the metric's owner, up to today, two years back; all-day events don't count). Typing an entry for a derived metric is refused (409).
+- A derived metric's format and unit follow from its source and aggregation: `count` is days with a value (number, `days`); the routine sources are days done (`sum`) or a completion rate (`average`, percent); block and event time are durations; tasks done are a number of `tasks`.
+- The source can change later (Dec 1, Slice 2B.4), with what it needs. Typed entries are kept while a derived source is in use and come back on switching to manual, which starts again from a plain number unless a format is given.
+- A whole-routine metric makes one entry per day any step was due: the share of due steps done (skipped ones left out) for an average, or 1 when every one was done for a sum. Today counts only once every due step is done.
+- A block, a routine or a routine step can't be deleted while a metric uses it (409, naming the metric). Purging a routine from the Trash turns its metrics manual.
 
 ### Routine-step metrics
 
-- A metric's **source** is `manual` (typed entries) or `routine_step`. It is set when the metric is created and can't change.
 - A routine-step metric stores no entries. They are derived on read from the step's logs, one per due day: done counts, a missed day counts as nothing, and skipped days, paused days and days that aren't due are left out. Today counts only once it's done. Typing an entry for it is refused (409).
 - Its aggregation is `sum` (days done; format number, unit `days`) or `average` (completion rate; format percent, 0–100). `latest` isn't allowed. A done day is worth 1 for a sum and 100 for an average.
 - Targets work as for any metric: "5 days per week", or "80% per month".
@@ -314,11 +323,17 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): th
 - Archiving the step (or its routine) keeps the metric's history but adds no new days. The archive day counts only if it was done.
 - Deleting the step, or its routine, is refused (409) while the metric uses it.
 - A habit like "run 3 times a week" is still a metric with a weekly target; it can now be fed by a routine step instead of typed entries.
-- A **reach-by** target has a deadline: "70 kg by June 1". It is in progress, met or missed. The value compared is the metric's entries from the target's start date, combined by its aggregation.
+### Targets
+
+- A **reach-by** target has a deadline: "70 kg by June 1". It is in progress, met or missed. The value compared is the metric's entries from the target's start date, combined by its aggregation. It may have a **start value**, the baseline its progress is measured from (else zero for a sum or count, the first entry otherwise).
 - A **per-period** target repeats: "20 km per week". It shows progress for the current period and met or missed for past ones. An empty end date means it is ongoing.
-- Periods are calendar periods. Weeks start on Monday.
+- A target can be a **range** (`target_max`): met while the value is between its two numbers, whatever the direction ("7–9 h of sleep a night").
+- Periods are calendar periods: day, week, month, quarter or year. Weeks start on Monday.
+- A period with no entries is worth zero for a sum or a count, so it meets a lower-is-better limit ("at most 2 per day") instead of being missed. An average or latest of nothing stays unknown.
+- A current period is met early only for higher-is-better targets; a lower-is-better one stays in progress until the period is over.
+- A target can be **paused** (`paused_on`): from that day nothing is judged, its state is **paused**, and it leaves Home's Log today and Needs a push. Resuming a per-period target that was paused after it started ends it the day before the pause and starts a copy today, so the paused periods are never judged; otherwise resuming just clears the pause.
 - Changing a target ends the old one yesterday and starts a new one today, so history is kept. A target that starts today or later is simply edited instead. A metric can't have two overlapping targets of the same kind, but it can have one of each.
-- A target's state is **upcoming** before its start date. A reach-by target is then **in progress**, **met** or **missed**. A per-period target reports its current period (met or in progress), its recent periods (met or missed), counts of each, and **ended** once its end date has passed.
+- A target's state is **upcoming** before its start date. A reach-by target is then **in progress**, **met**, **missed** or **paused**. A per-period target reports its current period (met or in progress), its recent periods (met or missed), counts of each, **paused** while paused and **ended** once its end date has passed.
 - Changing a metric's aggregation or direction changes how all its targets are judged, past ones included.
 
 ---
@@ -378,7 +393,7 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): th
 - **Home** (`GET /api/home`) covers today only, with no period:
   - **Today**: open tasks the placement rule puts on today, plus overdue tasks; events that cover today; project due dates and reach-by target deadlines that fall today; tasks completed today.
   - **Routines today**: routine steps due today with their status and step streak.
-  - **Log today**: manual metrics, from any owner, with a per-day or per-week target and no entry today, with the period's progress.
+  - **Log today**: manual metrics, from any owner, with no entry today and a running per-day or per-week target (not paused), or shown there by choice (`show_in_log_today`), with the period's progress and the last 14 days' values for the row's hover sparkline.
   - **Needs a push**: the Inbox count; projects due within 7 days, stalled (nothing done in 14 or more days) or with no next step (nothing scheduled in the next 7 days); metrics behind target.
   - **Coming up**: the next 7 days' events, project due dates and target deadlines.
   - **Header done count**: today's tasks (overdue included) plus today's due routine steps, with skipped steps left out of both counts.

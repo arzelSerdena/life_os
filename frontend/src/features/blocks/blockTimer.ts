@@ -6,6 +6,11 @@ import type { BlockDayItemRead, BlockDayRead } from "../../client/types.gen";
  * reload never makes it drift. Every function here is pure and takes `now` in ms.
  */
 export type TimerRun = {
+  /** A block's step, or an ad-hoc focus session (no block, time not saved). Runs saved
+   * before focus sessions existed have no kind: they are block runs. */
+  kind?: "block" | "focus";
+  /** The task a focus session is for, checked off by Done. */
+  taskId?: string | null;
   scheduleId: string;
   day: string;
   blockTitle: string;
@@ -60,6 +65,37 @@ export function startRun(block: BlockDayRead, item: BlockDayItemRead, now: numbe
     savedMs: 0,
     alarmed: false,
   };
+}
+
+export const FOCUS_MINUTES = 25;
+
+/** An ad-hoc focus session, already running: FOCUS_MINUTES on a task, or on nothing. */
+export function startFocus(
+  task: { id: string; title: string } | null,
+  day: string,
+  now: number,
+  minutes: number = FOCUS_MINUTES,
+): TimerRun {
+  return {
+    kind: "focus",
+    taskId: task?.id ?? null,
+    scheduleId: "",
+    day,
+    blockTitle: "Focus",
+    position: 0,
+    stepTitle: task?.title ?? "Focus",
+    durationLabel: `${minutes}m`,
+    plannedMs: minutes * 60_000,
+    extraMs: 0,
+    elapsedMs: 0,
+    runningSince: now,
+    savedMs: 0,
+    alarmed: false,
+  };
+}
+
+export function isFocus(run: TimerRun): boolean {
+  return run.kind === "focus";
 }
 
 export function isRunning(run: TimerRun): boolean {

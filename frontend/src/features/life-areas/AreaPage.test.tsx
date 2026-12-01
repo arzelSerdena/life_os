@@ -325,10 +325,12 @@ test("New metric creates the metric and its target", async () => {
     path: "/api/metrics",
     body: {
       title: "Job applications",
+      source: "manual",
       format: "number",
       unit: null,
       aggregation: "sum",
       direction: "higher",
+      show_in_log_today: false,
       life_area_id: "1",
     },
   });
@@ -368,11 +370,13 @@ test("New metric's presets set the format and unit, and the current value is sen
     path: "/api/metrics",
     body: {
       title: "Freelance income",
+      source: "manual",
       format: "currency",
       unit: "PHP",
       aggregation: "sum",
       direction: "higher",
       current_value: 12500,
+      show_in_log_today: false,
       life_area_id: "1",
     },
   });
@@ -393,7 +397,8 @@ test("New metric can count a routine step's days, once a step is chosen", async 
   await user.click(await screen.findByRole("menuitem", { name: "Metric" }));
   const dialog = await screen.findByRole("dialog");
   await user.type(within(dialog).getByLabelText("Name"), "Daily job search");
-  await user.click(within(dialog).getByRole("radio", { name: "Routine step" }));
+  await user.click(within(dialog).getByRole("button", { name: "Source: Manual entries" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Routine step" }));
   expect(within(dialog).queryByLabelText("Current value")).not.toBeInTheDocument();
   const create = within(dialog).getByRole("button", { name: "Create metric" });
   expect(create).toBeDisabled();

@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Timer,
   Trash2,
   X,
 } from "lucide-react";
@@ -48,6 +49,8 @@ import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { usePeriodStore } from "../../stores/periodStore";
 import { restoredAreaMessage } from "../archive/archive";
+import { FOCUS_MINUTES } from "../blocks/blockTimer";
+import { useBlockTimerActions } from "../blocks/useBlockTimerActions";
 import {
   DeleteEventDialog,
   DeleteMetricDialog,
@@ -308,6 +311,7 @@ export function useTaskActions(
   const lifeAreas = useQuery({ ...listLifeAreasOptions(), enabled: task !== undefined });
   const projects = useQuery({ ...listProjectsOptions(), enabled: task !== undefined });
   const [isPromoting, setIsPromoting] = useState(false);
+  const timer = useBlockTimerActions();
   const recurring = useRecurringActions(
     task?.occurrence_date != null && task.status === "todo" ? task.template_id : null,
   );
@@ -387,10 +391,22 @@ export function useTaskActions(
           },
         ]
       : [];
+  const focus: PanelAction[] = isOpen
+    ? [
+        {
+          id: "focus",
+          label: `Start focus (${FOCUS_MINUTES}m)`,
+          icon: Timer,
+          group: "state",
+          onAction: () => timer.startFocus({ id: task.id, title: task.title }),
+        },
+      ]
+    : [];
   const actions: PanelAction[] = [
     ...triage,
     ...recurring.actions,
     ...promote,
+    ...focus,
     isDone
       ? {
           id: "reopen",

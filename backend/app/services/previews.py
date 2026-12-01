@@ -308,7 +308,7 @@ def routine_delete(session: Session, routine: Routine) -> RoutineDeletePreview:
     deleted.append(PreviewRow(kind="schedules", counts=_counts(schedules=len(routine.schedules))))
     return RoutineDeletePreview(
         groups=_groups({"deleted": deleted}),
-        metrics=_metric_refs(session, [step.id for step in steps]),
+        metrics=_metric_refs(session, [step.id for step in steps], [routine.id]),
     )
 
 
@@ -319,9 +319,12 @@ def step_delete(session: Session, step: RoutineStep) -> RoutineDeletePreview:
     )
 
 
-def _metric_refs(session: Session, step_ids: list[UUID]) -> list[MetricRef]:
+def _metric_refs(
+    session: Session, step_ids: list[UUID], routine_ids: list[UUID] | None = None
+) -> list[MetricRef]:
     return [
-        MetricRef(id=metric.id, title=metric.title) for metric in metrics_using(session, step_ids)
+        MetricRef(id=metric.id, title=metric.title)
+        for metric in metrics_using(session, step_ids, routine_ids or [])
     ]
 
 

@@ -309,7 +309,7 @@ def test_a_period_only_counts_entries_from_the_targets_start(
     )
 
     assert target["current_period"]["start"] == "2026-11-01"
-    assert target["current_period"]["value"] is None
+    assert target["current_period"]["value"] == 0  # an empty sum is zero
 
 
 def test_daily_average_target(client: TestClient, area: UUID) -> None:
@@ -353,6 +353,10 @@ def test_a_finished_per_period_target_has_ended(client: TestClient, area: UUID) 
         ("2026-12-15", "month", "2026-12-01", "2026-12-31"),
         ("2028-02-10", "month", "2028-02-01", "2028-02-29"),
         ("2026-11-18", "day", "2026-11-18", "2026-11-18"),
+        ("2026-11-18", "quarter", "2026-10-01", "2026-12-31"),
+        ("2027-02-10", "quarter", "2027-01-01", "2027-03-31"),
+        ("2027-05-31", "quarter", "2027-04-01", "2027-06-30"),
+        ("2026-11-18", "year", "2026-01-01", "2026-12-31"),
     ],
 )
 def test_calendar_periods(day: str, period: str, start: str, end: str) -> None:
@@ -374,7 +378,7 @@ def test_calendar_periods(day: str, period: str, start: str, end: str) -> None:
             {"kind": "per_period", "target_value": 10, "period": "week", "end_date": "2026-11-01"},
             422,
         ),
-        ({"kind": "per_period", "target_value": 10, "period": "year"}, 422),
+        ({"kind": "per_period", "target_value": 10, "period": "fortnight"}, 422),
     ],
 )
 def test_target_rules(

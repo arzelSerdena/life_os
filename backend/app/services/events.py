@@ -370,6 +370,12 @@ def restore_occurrence(session: Session, event_id: UUID, day: date) -> Event:
 # ---------- Helpers ----------
 
 
+def occurrences_between(event: Event, first: date, last: date) -> list[Occurrence]:
+    """The event's occurrences near first..last (multi-day ones that started earlier and
+    single occurrences moved in from elsewhere included); callers filter on dates."""
+    return _occurrences_near(event, first, last)
+
+
 def _occurrences_near(event: Event, first: date, last: date) -> list[Occurrence]:
     if event.rrule is None:
         return [_build(event, event.start_date, None)]

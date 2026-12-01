@@ -5,7 +5,9 @@ import {
   formatValue,
   inputAffixes,
   parseValue,
+  unitFactor,
   valueParts,
+  valueProblem,
 } from "./format";
 
 const money = { format: "currency", unit: "PHP" } as const;
@@ -49,7 +51,8 @@ test("typed values are read into the stored unit", () => {
   expect(parseValue("12,500", "currency")).toBe(12500);
   expect(parseValue("₱1,500", "currency")).toBe(1500);
   expect(parseValue("35%", "percent")).toBe(35);
-  expect(parseValue("1.5", "duration")).toBe(90);
+  expect(parseValue("1.5h", "duration")).toBe(90);
+  expect(parseValue("90 min", "duration")).toBe(90);
   expect(parseValue("1:30", "duration")).toBe(90);
   expect(parseValue("1 h 30 m", "duration")).toBe(90);
   expect(parseValue("45m", "duration")).toBe(45);
@@ -63,4 +66,20 @@ test("formatForInput formats stored values back into editable text", () => {
   expect(formatForInput(45, "duration")).toBe("0:45");
   expect(formatForInput(1500, "currency")).toBe("1500");
   expect(formatForInput(12.5, "number")).toBe("12.5");
+});
+
+test("a bare number is never read as a duration", () => {
+  expect(parseValue("30", "duration")).toBeNull();
+  expect(parseValue("1.5", "duration")).toBeNull();
+  expect(parseValue("0", "duration")).toBe(0);
+  expect(valueProblem("30", "duration")).toBe("Add a unit: 30m, 1.5h or 1:30.");
+  expect(valueProblem("30m", "duration")).toBeNull();
+  expect(valueProblem("abc", "number")).toBe("Enter a number.");
+});
+
+test("units that convert", () => {
+  expect(unitFactor("km", "mi")).toBeCloseTo(0.6214, 4);
+  expect(unitFactor("L", "ml")).toBe(1000);
+  expect(unitFactor("pages", "km")).toBeNull();
+  expect(unitFactor("km", "km")).toBeNull();
 });

@@ -10,7 +10,14 @@ import { today } from "../../period";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
 import { DatePickerField } from "../pickers/DatePicker";
-import { formatValue, inputAffixes, type MetricFormat, parseValue } from "./format";
+import {
+  formatValue,
+  inputAffixes,
+  inputPlaceholder,
+  type MetricFormat,
+  parseValue,
+  valueProblem,
+} from "./format";
 
 export type LoggableMetric = {
   id: string;
@@ -51,7 +58,7 @@ export function LogMetricModal({
   const maxDay = today();
   const missing =
     value === null
-      ? "Enter a number"
+      ? (valueProblem(text, metric.format) ?? "Enter a number")
       : !date
         ? "Pick a date"
         : date > maxDay
@@ -112,7 +119,7 @@ export function LogMetricModal({
                         aria-label="Value"
                         autoFocus
                         inputMode={metric.format === "duration" ? "text" : "decimal"}
-                        placeholder={metric.format === "duration" ? "1:30" : undefined}
+                        placeholder={inputPlaceholder(metric.format)}
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         className="w-full min-w-0 bg-transparent tabular-nums outline-none"

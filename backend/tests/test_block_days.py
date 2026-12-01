@@ -497,3 +497,51 @@ def test_blocks_never_roll_over_and_leave_a_ghost(
     assert (ghost["task"], ghost["rolled_out"], ghost["title"]) == (None, True, "Write")
     stored = _ok(client.get(f"/api/tasks/{task['id']}"))
     assert (stored["scheduled_date"], stored["scheduled_time"]) == (tomorrow.isoformat(), None)
+
+
+# ---------- Moving unfinished tasks to today ----------
+
+
+def test_move_unfinished_takes_open_tasks_out_of_an_ended_block(client: TestClient) -> None:
+    _, schedule = _learning(client)
+    task = _task(client, "Essay", scheduled_date=TODAY.isoformat())
+    _ok(_attach(client, schedule, task_id=task["id"]))
+    assert _ok(client.get(f"/api/tasks/{task['id']}"))["scheduled_time"] is not None
+
+    result = _ok(
+        client.post(f"/api/blocks/days/{schedule['id']}/{TODAY.isoformat()}/move-unfinished")
+    )
+
+    assert result["moved"] == 1
+    ghosts = [item["title"] for item in result["block_day"]["items"] if item["rolled_out"]]
+    assert ghosts == ["Essay"]
+    moved = _ok(client.get(f"/api/tasks/{task['id']}"))
+    assert (moved["scheduled_date"], moved["scheduled_time"]) == (TODAY.isoformat(), None)
+
+    again = _ok(
+        client.post(f"/api/blocks/days/{schedule['id']}/{TODAY.isoformat()}/move-unfinished")
+    )
+    assert again["moved"] == 0
+
+
+def test_move_unfinished_brings_a_past_days_tasks_to_today(client: TestClient) -> None:
+    yesterday = TODAY - timedelta(days=1)
+    _, schedule = _learning(client, starts_on=yesterday.isoformat())
+    task = _task(client, "Read", scheduled_date=yesterday.isoformat())
+    _ok(_attach(client, schedule, yesterday, task_id=task["id"]))
+
+    result = _ok(
+        client.post(f"/api/blocks/days/{schedule['id']}/{yesterday.isoformat()}/move-unfinished")
+    )
+
+    assert result["moved"] == 1
+    assert _ok(client.get(f"/api/tasks/{task['id']}"))["scheduled_date"] == TODAY.isoformat()
+
+
+def test_move_unfinished_refuses_a_day_still_to_come(client: TestClient) -> None:
+    _, schedule = _learning(client)
+    tomorrow = (TODAY + timedelta(days=1)).isoformat()
+
+    response = client.post(f"/api/blocks/days/{schedule['id']}/{tomorrow}/move-unfinished")
+
+    assert response.status_code == 422

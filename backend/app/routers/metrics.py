@@ -51,9 +51,12 @@ def _target(metric: Metric, target: MetricTarget) -> TargetRead:
         metric_id=target.metric_id,
         kind=target.kind,  # type: ignore[arg-type]
         target_value=target.target_value,
+        target_max=target.target_max,
+        start_value=target.start_value,
         period=target.period,  # type: ignore[arg-type]
         start_date=target.start_date,
         end_date=target.end_date,
+        paused_on=target.paused_on,
         state=state.state,  # type: ignore[arg-type]
         value=state.value,
         current_period=_period(state.current_period),
@@ -88,8 +91,11 @@ def _read(metric: Metric) -> MetricRead:
         unit=metric.unit,
         source=metric.source,  # type: ignore[arg-type]
         routine_step_id=metric.routine_step_id,
+        routine_id=metric.routine_id,
+        block_template_id=metric.block_template_id,
         aggregation=metric.aggregation,  # type: ignore[arg-type]
         direction=metric.direction,  # type: ignore[arg-type]
+        show_in_log_today=metric.show_in_log_today,
         sort_order=metric.sort_order,
         archived_at=metric.archived_at,
         created_at=metric.created_at,
@@ -170,7 +176,7 @@ def delete_metric(session: SessionDep, metric_id: UUID) -> None:
 def list_metric_entries(
     session: SessionDep, metric_id: UUID, first: date | None = None, last: date | None = None
 ) -> list[EntryRead]:
-    """Typed-in entries, or a routine-step metric's entries derived from its step."""
+    """Typed-in entries, or a derived metric's entries from its source."""
     entries = service.list_entries(session, metric_id, first, last)
     return [_entry(metric_id, entry) for entry in entries]
 
@@ -215,6 +221,21 @@ def create_metric_target(session: SessionDep, metric_id: UUID, data: TargetCreat
 def replace_metric_target(session: SessionDep, target_id: UUID, data: TargetReplace) -> TargetRead:
     """Change a target: it ends yesterday and the changed one starts today."""
     target = service.replace_target(session, target_id, data)
+    return _target(service.get_metric(session, target.metric_id), target)
+
+
+@router.post("/metric-targets/{target_id}/pause", responses={**NOT_FOUND, **CONFLICT})
+def pause_metric_target(session: SessionDep, target_id: UUID) -> TargetRead:
+    """Stop judging the target from today until it is resumed."""
+    target = service.pause_target(session, target_id)
+    return _target(service.get_metric(session, target.metric_id), target)
+
+
+@router.post("/metric-targets/{target_id}/resume", responses={**NOT_FOUND, **CONFLICT})
+def resume_metric_target(session: SessionDep, target_id: UUID) -> TargetRead:
+    """Judge the target again; returns the target now in use (a per-period target paused
+    after it started continues as a new target from today)."""
+    target = service.resume_target(session, target_id)
     return _target(service.get_metric(session, target.metric_id), target)
 
 
