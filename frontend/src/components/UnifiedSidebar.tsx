@@ -48,6 +48,7 @@ import { useNewTask } from "../stores/newTaskStore";
 import { isPendingDelete, usePendingDeletes } from "../stores/pendingDeleteStore";
 import { useSidebarStore } from "../stores/sidebarStore";
 import { IconButton } from "./IconButton";
+import { ProfileMenu } from "./ProfileMenu";
 import { Scroll } from "./Scroll";
 import { SIDEBAR_ROW, Sidebar, SidebarLink } from "./Sidebar";
 import { SidebarRoutines } from "./SidebarRoutines";
@@ -347,6 +348,7 @@ export function UnifiedSidebar({ drawer = false }: { drawer?: boolean }) {
             <Settings className={NAV_ICON} strokeWidth={1.75} />
             <span className="truncate">Settings</span>
           </SidebarLink>
+          <ProfileMenu />
         </div>
       </Sidebar>
 

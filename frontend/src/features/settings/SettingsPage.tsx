@@ -11,6 +11,7 @@ import { useChangeToast } from "../../stores/changeToastStore";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
 import { MODULES, useModules } from "../../stores/modulesStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
+import { AccountSection } from "./AccountSection";
 import { SECONDARY_BUTTON, SelectMenu, SettingRow, useUpdateSettings } from "./controls";
 import { DataSection } from "./DataSection";
 import {
@@ -50,6 +51,9 @@ export function SettingsPage() {
             </Section>
             <Section id="data" title="Data">
               <DataSection />
+            </Section>
+            <Section id="account" title="Account">
+              <AccountSection />
             </Section>
             <Section id="about" title="About">
               <AboutRows />

@@ -12,6 +12,7 @@ from app.db import SessionDep
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.frontend import add_frontend_route
 from app.routers import (
+    account,
     app_settings,
     archive,
     blocks,
@@ -56,6 +57,7 @@ app = FastAPI(
     generate_unique_id_function=_operation_id,
     dependencies=[Depends(_apply_settings)],
 )
+app.include_router(account.router)
 app.include_router(app_settings.router)
 app.include_router(archive.router)
 app.include_router(blocks.router)

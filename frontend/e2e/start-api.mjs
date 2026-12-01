@@ -16,7 +16,8 @@ const databaseUrl = reset.stdout.trim().split(/\r?\n/).at(-1);
 
 const api = spawn("uv", ["run", "uvicorn", "app.main:app", "--port", port], {
   cwd: backend,
-  env: { ...process.env, LIFE_OS_DATABASE_URL: databaseUrl },
+  // Browser tests run as the local developer, never through Clerk.
+  env: { ...process.env, LIFE_OS_DATABASE_URL: databaseUrl, LIFE_OS_DEV_AUTH_BYPASS: "true" },
   stdio: "inherit",
 });
 api.on("exit", (code) => process.exit(code ?? 0));

@@ -18,6 +18,7 @@ import { OfflineBanner } from "./OfflineBanner";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { MobileBottomNav, MobileTopBar, ShellStrip } from "./ShellBars";
 import { useSidebarShortcut, useSidebarVisibility } from "./Sidebar";
+import { TimeZonePrompt } from "./TimeZonePrompt";
 import { UnifiedSidebar } from "./UnifiedSidebar";
 
 // The panel brings the notes editor, so it loads the first time something is opened.
@@ -62,10 +63,13 @@ export function AppLayout() {
   }, [pathname, hasPanel, tier, setDrawerOpen]);
 
   const page = (
-    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-      <RouteErrorBoundary>
-        <Outlet />
-      </RouteErrorBoundary>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <TimeZonePrompt />
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <RouteErrorBoundary>
+          <Outlet />
+        </RouteErrorBoundary>
+      </div>
     </div>
   );
 

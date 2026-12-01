@@ -7,6 +7,7 @@ dependencies = [
     "fastapi>=0.162.2",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.16.2",
+    "pyjwt[crypto]>=2.15.1",
     "python-dateutil>=4.0.0",
     "sqlalchemy>=2.0",
     "tzdata>=2026.6",
@@ -35,6 +36,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "migrations/versions/*" = ["E501", "W291"]  # auto-generated, then cleaned by ruff format
+"tests/conftest.py" = ["E402"]  # sets the auth bypass before the app reads its settings
 
 [tool.pyright]
 include = ["app", "tests", "migrations"]
