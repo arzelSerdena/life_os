@@ -5,7 +5,6 @@ import {
   completeTaskMutation,
   moveTaskMutation,
   reopenTaskMutation,
-  updateTaskMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
@@ -17,6 +16,7 @@ import { MenuChip } from "../pickers/chips";
 import { DateChip } from "../pickers/DatePicker";
 import { OwnerCrumb } from "../pickers/OwnerPicker";
 import { isOverdue } from "./board";
+import { useTaskUpdate } from "./useTaskUpdate";
 
 /** How long a checked-off row stays, ticked and struck through, before it moves. */
 export const SETTLE_MS = 180;
@@ -58,7 +58,7 @@ export function TaskRow({
     onSuccess: (change) => showToast(`Completed “${task.title}”`, change.batch_id ?? null),
   });
   const reopen = useMutation(reopenTaskMutation());
-  const update = useMutation(updateTaskMutation());
+  const update = useTaskUpdate();
   const move = useMutation({
     ...moveTaskMutation(),
     onSuccess: (change) => change.batch_id && showToast(`Moved “${task.title}”`, change.batch_id),
@@ -199,7 +199,8 @@ export function TaskRow({
   );
 }
 
-function RenameField({ title, onDone }: { title: string; onDone: (title: string) => void }) {
+/** An in-place title input: Enter or leaving saves, Escape keeps the old title. */
+export function RenameField({ title, onDone }: { title: string; onDone: (title: string) => void }) {
   const [value, setValue] = useState(title);
   return (
     <input

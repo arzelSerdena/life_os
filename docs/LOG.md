@@ -4,6 +4,14 @@
 
 **Done**
 
+- **Slice 2B.1 (Table view, Timeline view & list virtualization)** on `feat/table-timeline-views` (frontend only):
+  - `features/tasks/TaskTableView.tsx`: sticky header and Title column, 36 px rows, sortable headers (`table.ts`: `sortRows`, `nextSort`), inline editing of title (double-click), status, priority, scheduled and due dates, estimate (`parseEstimate`) and area/project. On Tasks › All/Today/Completed/Cancelled (Layout › Table, which was a placeholder) and the project page (`ProjectTaskTable`).
+  - `features/projects/ProjectTimelineView.tsx` + `timeline.ts`: Gantt-style bars from scheduled to due date, Week/Month/Quarter zoom, drag to move, drag an end to resize, arrow keys on a focused bar, click an empty track to schedule, Today hairline, opens on today.
+  - `features/tasks/useTaskUpdate.ts`: optimistic task edits across every cached task list with rollback; `TaskRow` uses it too.
+  - `features/tasks/SectionedRows.tsx`: List rows (Tasks and project List) virtualized with `@tanstack/react-virtual` from 100 rows; the Table likewise.
+  - Project header: parent progress includes sub-projects (`rollup.ts`), with an Include sub-projects checkbox; the period switch shows only on Overview.
+  - Checks: Vitest (new `table.test.ts`, `timeline.test.ts`, `rollup.test.ts`, `useTaskUpdate.test.ts`, Table/Timeline/rollup tests in `ProjectPage.test.tsx`), Playwright (new `e2e/table-timeline.spec.ts`: Table sort and edits, Tasks › All Table, Timeline drag and resize, 120-row virtualization).
+
 - **Slice 4.5 (Storage, cron endpoints & security/perf guardrails)** on `feat/storage-cron-security`:
   - `app/storage.py`: one `Storage` interface (`sign_upload`, `sign_download`, `size`, `delete`, `delete_prefix`) with `LocalStorage` (writes under `backend/data/uploads/`, HMAC-signed URLs served by `routers/local_storage.py`) and `R2Storage`. Keys are `users/{user_id}/{attachment_id}/{filename}` with sanitized names; 10 MB per file; downloads are always `Content-Disposition: attachment`. `app/s3.py` is a small standard-library SigV4 client (presigned PUT/GET, HEAD, ListObjectsV2, DeleteObjects), checked against AWS's published signature example: boto3 can't be installed alongside `python-dateutil` 4.
   - `DELETE /api/account` also deletes the user's files (`users/{user_id}/`); a storage failure is a 502 that can be retried.
@@ -42,7 +50,7 @@
 
 **Next**
 
-- Slice `2B.1` (`feat/table-timeline-views`), then 2B.2–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
+- Slice `2B.2` (`feat/tags-fts-inbox`; add a Tags column to the Table), then 2B.3–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
 - Production: set `LIFE_OS_CRON_SECRET` and schedule the two cron calls daily; set `LIFE_OS_STORAGE_BACKEND=r2` with the four `LIFE_OS_R2_*` values; run uvicorn with `--proxy-headers` behind the host's proxy so per-address limits see the real client.
 - To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
 - Run `just migrate` (or `just app`) to apply `0002` and `0003` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.

@@ -32,6 +32,7 @@ let page: ProjectPageRead;
 let listTasks: TaskRead[];
 let posts: string[];
 let deletes: string[];
+let patches: { path: string; body: unknown }[];
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -43,6 +44,7 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   posts = [];
   deletes = [];
+  patches = [];
   listTasks = [];
   page = emptyProjectPage(career, project(), { pace: 26 / 41, pace_status: "on_pace" });
   vi.stubGlobal(
@@ -52,6 +54,12 @@ beforeEach(() => {
       if (request.method === "POST") {
         posts.push(url.pathname);
         return json({ title: "Portfolio", id: "4", project_id: "7", sort_order: 1 }, 201);
+      }
+      if (request.method === "PATCH") {
+        const body = await request.json();
+        patches.push({ path: url.pathname, body });
+        listTasks = listTasks.map((t) => (url.pathname.endsWith(t.id) ? { ...t, ...body } : t));
+        return json(listTasks.find((t) => url.pathname.endsWith(t.id)));
       }
       if (request.method === "DELETE") {
         deletes.push(url.pathname);
@@ -238,8 +246,89 @@ test("List shows open tasks by section, then done ones", async () => {
   ).toBeInTheDocument();
 });
 
-test("Table and Timeline say they are coming", async () => {
+test("Table sorts by a header and edits a cell in place", async () => {
+  const user = userEvent.setup();
+  listTasks = [
+    taskRead({ title: "Later", project_id: "7", life_area_id: "1", due_date: "2026-11-28" }),
+    taskRead({ title: "Sooner", project_id: "7", life_area_id: "1", due_date: "2026-11-20" }),
+  ];
+  renderApp("/projects/7?view=table");
+
+  const table = await screen.findByRole("table", { name: "Tasks" });
+  const titles = () =>
+    within(table)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent);
+  expect(titles()).toEqual(["Later", "Sooner"]);
+
+  const due = within(table).getByRole("columnheader", { name: "Due" });
+  await user.click(within(due).getByRole("button", { name: "Due" }));
+  expect(titles()).toEqual(["Sooner", "Later"]);
+  expect(due).toHaveAttribute("aria-sort", "ascending");
+
+  const later = within(table).getByRole("row", { name: "Later" });
+  await user.click(within(later).getByRole("button", { name: "Set estimate" }));
+  await user.type(within(later).getByRole("textbox", { name: "Estimate" }), "1h 30m{Enter}");
+  expect(await within(later).findByRole("button", { name: "Estimate 1h 30m" })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(patches).toEqual([
+      { path: `/api/tasks/${listTasks[0]?.id}`, body: { estimate_minutes: 90 } },
+    ]),
+  );
+});
+
+test("Timeline draws dated tasks as bars and moves them with the arrow keys", async () => {
+  const user = userEvent.setup();
+  listTasks = [
+    taskRead({
+      title: "Draft",
+      project_id: "7",
+      life_area_id: "1",
+      scheduled_date: "2026-11-16",
+      due_date: "2026-11-18",
+    }),
+    taskRead({ title: "Someday", project_id: "7", life_area_id: "1" }),
+  ];
   renderApp("/projects/7?view=timeline");
 
-  expect(await screen.findByText(/The Timeline view is coming soon/)).toBeInTheDocument();
+  const bar = await screen.findByRole("button", { name: "Draft, Nov 16 – Nov 18" });
+  const zoom = screen.getByRole("radiogroup", { name: "Zoom" });
+  expect(within(zoom).getByRole("radio", { name: "Month" })).toBeChecked();
+  expect(screen.getByTestId("timeline-today")).toBeInTheDocument();
+  // A task with no dates is listed with an empty track.
+  expect(screen.getByRole("button", { name: "Someday" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Someday,/ })).not.toBeInTheDocument();
+
+  bar.focus();
+  await user.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(patches[0]?.body).toEqual({ scheduled_date: "2026-11-17", due_date: "2026-11-19" }),
+  );
+  await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+  await waitFor(() =>
+    expect(patches[1]?.body).toEqual({ scheduled_date: "2026-11-17", due_date: "2026-11-20" }),
+  );
+});
+
+test("a parent's progress can include its sub-projects", async () => {
+  const user = userEvent.setup();
+  page = emptyProjectPage(career, project(), {
+    sub_projects: [
+      {
+        id: "8",
+        title: "Cover letter",
+        status: "active",
+        start: "2026-10-20",
+        due_date: null,
+        completed_on: null,
+        done: 1,
+        total: 5,
+      },
+    ],
+  });
+  renderApp("/projects/7");
+
+  expect(await screen.findByText(/40% · 4 of 10 tasks/)).toBeInTheDocument();
+  await user.click(screen.getByRole("checkbox", { name: "Include sub-projects" }));
+  expect(screen.getByText(/60% · 3 of 5 tasks/)).toBeInTheDocument();
 });
