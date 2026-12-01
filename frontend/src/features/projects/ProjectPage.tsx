@@ -55,8 +55,10 @@ import { NewProjectModal } from "./NewProjectModal";
 import { NewSectionModal } from "./NewSectionModal";
 import { ProjectBoard } from "./ProjectBoard";
 import { type ProjectChange, ProjectChangeDialog } from "./ProjectChangeDialog";
-import { ProjectTaskList } from "./ProjectTaskList";
+import { ProjectTaskList, ProjectTaskTable } from "./ProjectTaskList";
+import { ProjectTimelineView } from "./ProjectTimelineView";
 import { projectPath } from "./paths";
+import { rollupProgress } from "./rollup";
 import { isOpenProject, PROJECT_STATUS } from "./status";
 
 /** One project's page over the selected period: the area page's cards for its own items. */
@@ -205,7 +207,7 @@ export function ProjectPage() {
               sections={project.sections}
             />
           ) : (
-            <PeriodSwitch />
+            view === "overview" && <PeriodSwitch />
           )}
           <ProjectMenu
             project={project}
@@ -240,12 +242,10 @@ export function ProjectPage() {
         <ProjectBoard project={project} area={area} today={shown.today} canAdd={canAdd} />
       ) : view === "list" ? (
         <ProjectTaskList project={project} area={area} today={shown.today} />
-      ) : view === "table" || view === "timeline" ? (
-        <div className="px-(--page-gutter) pt-6">
-          <p className="type-body text-(--text-tertiary)">
-            The {VIEW_LABELS[view]} view is coming soon. Use List or Board for now.
-          </p>
-        </div>
+      ) : view === "table" ? (
+        <ProjectTaskTable project={project} area={area} today={shown.today} />
+      ) : view === "timeline" ? (
+        <ProjectTimelineView project={project} today={shown.today} />
       ) : (
         <Scroll
           direction="both"
@@ -335,7 +335,10 @@ const PACE = { on_pace: "on pace", ahead: "ahead of pace", behind: "behind pace"
 function HeaderFacts({ page }: { page: ProjectPageRead }) {
   const { project } = page;
   const start = project.start_date ?? project.created_at.slice(0, 10);
-  const { done, total } = project.progress;
+  const includeSubprojects = useTaskBoard((state) => state.includeSubprojects);
+  const setIncludeSubprojects = useTaskBoard((state) => state.setIncludeSubprojects);
+  const hasSubprojects = (page.sub_projects ?? []).length > 0;
+  const { done, total } = rollupProgress(page, includeSubprojects);
   const share = total ? Math.round((done / total) * 100) : 0;
   const isActive = isOpenProject(project);
 
@@ -396,6 +399,17 @@ function HeaderFacts({ page }: { page: ProjectPageRead }) {
             {isActive && page.pace_status ? ` · ${PACE[page.pace_status]}` : ""}
           </span>
         </span>
+      )}
+      {hasSubprojects && (
+        <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
+          <input
+            type="checkbox"
+            checked={includeSubprojects}
+            onChange={(event) => setIncludeSubprojects(event.target.checked)}
+            className="size-3.5 accent-(--color-brand-700)"
+          />
+          Include sub-projects
+        </label>
       )}
     </div>
   );

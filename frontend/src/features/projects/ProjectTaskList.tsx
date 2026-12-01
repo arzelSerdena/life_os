@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ListChecks } from "lucide-react";
+import { useState } from "react";
 import { listTasksOptions } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { EmptyState } from "../../components/EmptyState";
@@ -8,8 +9,9 @@ import { Scroll } from "../../components/Scroll";
 import { SkeletonRows } from "../../components/Skeleton";
 import { compareIds } from "../../ids";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
-import { onListKey } from "../tasks/TaskList";
+import { SectionedRows } from "../tasks/SectionedRows";
 import { TaskRow } from "../tasks/TaskRow";
+import { TaskTableView } from "../tasks/TaskTableView";
 
 type Group = { key: string; title: string; tasks: TaskRead[] };
 
@@ -52,56 +54,90 @@ export function ProjectTaskList({
   area: LifeAreaRead | null;
   today: string;
 }) {
-  const tasks = useQuery(listTasksOptions({ query: { project_id: project.id } }));
-  const pending = usePendingDeletes((state) => state.pending);
+  const tasks = useProjectTasks(project.id);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
 
-  if (tasks.isError) {
-    return (
-      <div className="px-(--page-gutter) pt-4">
-        <QueryError error={tasks.error} onRetry={tasks.refetch} />
-      </div>
-    );
-  }
-  if (!tasks.data) {
-    return (
-      <div className="max-w-3xl px-(--page-gutter) pt-4">
-        <SkeletonRows label="Loading tasks" />
-      </div>
-    );
-  }
-  const visible = tasks.data.filter((task) => !isPendingDelete(pending, "task", task.id));
-  const groups = listGroups(project, visible);
+  if (tasks.isError) return <TasksError error={tasks.error} onRetry={tasks.refetch} />;
+  if (!tasks.visible) return <TasksLoading />;
+  const groups = listGroups(project, tasks.visible);
 
   return (
-    <Scroll className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
+    <Scroll ref={setScroller} className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
       {groups.length === 0 ? (
         <EmptyState icon={ListChecks} title="No tasks in this project yet." />
       ) : (
-        // biome-ignore lint/a11y/noStaticElementInteractions: keys move between the rows inside
-        <div onKeyDown={onListKey} className="flex max-w-3xl flex-col gap-5">
-          {groups.map((group) => (
-            <section key={group.key} aria-label={group.title}>
-              <h2 className="mb-1 flex items-center gap-2 px-2 type-meta font-semibold text-(--text-tertiary)">
-                {group.title}
-                <span className="tabular-nums">{group.tasks.length}</span>
-              </h2>
-              <ul className="flex flex-col border-t border-(--border-default)/70">
-                {group.tasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    today={today}
-                    areaColor={area?.color ?? null}
-                    lifeAreas={area ? [area] : []}
-                    projects={[project]}
-                    showOwner={false}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <SectionedRows
+          sections={groups.map((group) => ({ ...group, count: group.tasks.length }))}
+          scroller={scroller}
+          renderRow={(task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              today={today}
+              areaColor={area?.color ?? null}
+              lifeAreas={area ? [area] : []}
+              projects={[project]}
+              showOwner={false}
+            />
+          )}
+        />
       )}
     </Scroll>
+  );
+}
+
+/** A project's tasks as the Table: open ones first in board order, then done ones. */
+export function ProjectTaskTable({
+  project,
+  area,
+  today,
+}: {
+  project: ProjectRead;
+  area: LifeAreaRead | null;
+  today: string;
+}) {
+  const tasks = useProjectTasks(project.id);
+  if (tasks.isError) return <TasksError error={tasks.error} onRetry={tasks.refetch} />;
+  if (!tasks.visible) return <TasksLoading />;
+  const rows = listGroups(project, tasks.visible).flatMap((group) => group.tasks);
+  if (rows.length === 0) {
+    return (
+      <div className="px-(--page-gutter) pt-4">
+        <EmptyState icon={ListChecks} title="No tasks in this project yet." />
+      </div>
+    );
+  }
+  return (
+    <TaskTableView
+      tasks={rows}
+      today={today}
+      lifeAreas={area ? [area] : []}
+      projects={[project]}
+      showOwner={false}
+    />
+  );
+}
+
+/** The project's own tasks, without the ones waiting to be deleted. */
+export function useProjectTasks(projectId: string) {
+  const tasks = useQuery(listTasksOptions({ query: { project_id: projectId } }));
+  const pending = usePendingDeletes((state) => state.pending);
+  const visible = tasks.data?.filter((task) => !isPendingDelete(pending, "task", task.id));
+  return { ...tasks, visible };
+}
+
+function TasksError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <div className="px-(--page-gutter) pt-4">
+      <QueryError error={error} onRetry={onRetry} />
+    </div>
+  );
+}
+
+function TasksLoading() {
+  return (
+    <div className="max-w-3xl px-(--page-gutter) pt-4">
+      <SkeletonRows label="Loading tasks" />
+    </div>
   );
 }

@@ -18,6 +18,7 @@ import { usePageSpot } from "./newTaskShortcut";
 import { Board } from "./TaskBoard";
 import { TaskList } from "./TaskList";
 import { type TasksData, useTasksContext } from "./TasksLayout";
+import { TaskTableView } from "./TaskTableView";
 
 const TITLES: Record<TaskView, string> = {
   all: "All",
@@ -170,9 +171,14 @@ export function TasksPage() {
           <FilterPills view={filterView} filters={filters} lifeAreas={data.lifeAreas} />
           {todayBlocks.length > 0 && <BlocksStrip blocks={todayBlocks} data={data} />}
           {layout === "table" ? (
-            <p className="px-(--page-gutter) pt-6 type-body text-(--text-tertiary)">
-              The Table view is coming soon. Use List or Board for now.
-            </p>
+            tasks.length > 0 && (
+              <TaskTableView
+                tasks={tasks}
+                today={data.today}
+                lifeAreas={data.lifeAreas}
+                projects={data.projects}
+              />
+            )
           ) : layout === "list" ? (
             <TaskList
               columns={columns}

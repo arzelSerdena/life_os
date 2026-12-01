@@ -1,9 +1,10 @@
 import { Plus } from "lucide-react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
 import { canUsePageKey } from "../../keyboard";
 import type { Column } from "./board";
+import { type RowSection, SectionedRows } from "./SectionedRows";
 import { TaskRow } from "./TaskRow";
 
 /** Moves focus between rows, and runs a row's own controls, from the keyboard. */
@@ -59,45 +60,40 @@ export function TaskList({
   onAdd?: (columnKey: string, subgroupKey: string | null) => void;
   footer?: ReactNode;
 }) {
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const sections: RowSection[] = columns.map((column) => ({
+    key: column.key,
+    title: column.title,
+    count: column.count,
+    tasks: column.subgroups.flatMap((subgroup) => subgroup.tasks),
+    footer: onAdd && (
+      <button
+        type="button"
+        onClick={() => onAdd(column.key, column.subgroups[0]?.key ?? null)}
+        className="mt-1 flex h-8 items-center gap-1.5 rounded-(--radius-6) px-2 type-meta text-(--text-tertiary) outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+      >
+        <Plus aria-hidden className="size-3.5" />
+        Add task
+      </button>
+    ),
+  }));
   return (
-    <Scroll className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: keys move between the rows inside */}
-      <div onKeyDown={onListKey} className="flex max-w-3xl flex-col gap-5">
-        {columns.map((column) => {
-          const tasks = column.subgroups.flatMap((subgroup) => subgroup.tasks);
-          return (
-            <section key={column.key} aria-label={column.title}>
-              <h2 className="mb-1 flex items-center gap-2 px-2 type-meta font-semibold text-(--text-tertiary)">
-                {column.title}
-                <span className="tabular-nums">{column.count}</span>
-              </h2>
-              <ul className="flex flex-col border-t border-(--border-default)/70">
-                {tasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    today={today}
-                    areaColor={areaColor(task.life_area_id)}
-                    lifeAreas={lifeAreas}
-                    projects={projects}
-                  />
-                ))}
-              </ul>
-              {onAdd && (
-                <button
-                  type="button"
-                  onClick={() => onAdd(column.key, column.subgroups[0]?.key ?? null)}
-                  className="mt-1 flex h-8 items-center gap-1.5 rounded-(--radius-6) px-2 type-meta text-(--text-tertiary) outline-none hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
-                >
-                  <Plus aria-hidden className="size-3.5" />
-                  Add task
-                </button>
-              )}
-            </section>
-          );
-        })}
-        {footer}
-      </div>
+    <Scroll ref={setScroller} className="min-h-0 flex-1 px-(--page-gutter) pt-4 pb-(--page-gutter)">
+      <SectionedRows
+        sections={sections}
+        scroller={scroller}
+        after={footer}
+        renderRow={(task) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            today={today}
+            areaColor={areaColor(task.life_area_id)}
+            lifeAreas={lifeAreas}
+            projects={projects}
+          />
+        )}
+      />
     </Scroll>
   );
 }

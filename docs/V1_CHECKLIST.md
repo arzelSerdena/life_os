@@ -58,7 +58,7 @@ This is the single active roadmap for getting Life OS ready to launch commercial
   - **Wide Desktop (`≥ 1280px`):** Full 240px Sidebar + Main Canvas + optional 420px Detail Panel.
   - **Laptop / Split-Screen (`768px – 1279px`):** Sidebar collapses to a drawer (or auto-collapses when Detail Panel opens); Detail Panel overlays cleanly; Home reflows 3 → 2 columns; Calendar's right panel defaults to collapsed.
   - **Mobile Web (`< 768px`):** Compact top bar + slide-over Sidebar drawer + bottom nav bar (`Home`, `Inbox`, `Today`, `Calendar`, `+` capture); full-screen Detail Panel sheet; 1-column Home; Tasks defaults to List (horizontal snap on Board); Calendar defaults to Day/Agenda view; touch-friendly `40–44px` tap targets.
-- [ ] **Core v1 Power Features & UI Surfaces:**
+- [ ] **Core v1 Power Features & UI Surfaces:** *(2B.1 done: Table view (Tasks and project pages) and the project Timeline with Week/Month/Quarter zoom, draggable and resizable bars and a Today hairline. Tags in the Table wait for 2B.2.)*
   - **Table & Interactive Timeline Views:** Table with sticky header + sticky Title column, sortable headers, 36px density, and inline cell editing; Timeline with `Week | Month | Quarter` zoom, draggable date bars, and a vertical Today hairline.
   - **Smart Typing:** Live token highlighting on titles with a 1-click **Keep as text** / `Backspace` escape hatch so literal dates/words aren't hijacked.
   - **Tags:** Muted tinted pills (max 2 on cards + `+N`), `#tag` inline autocomplete, case-insensitive unique tag names, and a **Manage Tags** list in Settings (rename, recolor, merge into…, delete).
@@ -66,7 +66,7 @@ This is the single active roadmap for getting Life OS ready to launch commercial
   - **Browser Reminders:** Prompt for notification permission only when enabling reminders in Settings or setting a first timed reminder (never on first load); in-app toast with **Snooze 10m** / **Open** when active.
   - **Auth & Account Surfaces:** Calm Sign-in/Sign-up matching the 90/10 canvas, sidebar footer Profile popover (`Free`/`Pro` badge, Settings, Sign out), and quiet upgrade prompts only on gated features.
   - **Expanded Keyboard Shortcuts** (`?` cheat-sheet modal), **Inbox `Needs details` tab**, and **Full-Text Search** (titles, notes, subtasks, tags).
-- [ ] **Frontend Optimizations & Guardrails:**
+- [ ] **Frontend Optimizations & Guardrails:** *(2B.1 done: optimistic task edits with rollback (`useTaskUpdate`), `100+`-row virtualization on List and Table. Left: lazy loading and asset caching (2B.5), Notes flush-on-switch.)*
   - Route-based code splitting / lazy loading (Calendar, Timeline, Settings, Metrics), TanStack Query optimistic updates (`cancelQueries` + rollback + `onSettled` badge sync), fixed-height virtualization for `100+`-row List/Table views (keep Board standard DOM), and Notes `entityId`-keyed flush-on-switch + "Unsaved / Retry" resilience.
   - Centralized keyboard-shortcut guard (ignore inputs/open modals), `250ms` touch DnD delay on mobile, and slice-based execution (**2A:** Shell, `/projects/:id`, Responsive, Detail Panel & Menus → **2B:** Table/Timeline, Tags, R2 Attachments, Smart Typing & Polish).
 

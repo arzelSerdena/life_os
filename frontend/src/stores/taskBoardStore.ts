@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ProjectGroup } from "../features/projects/boardRules";
+import type { TimelineZoom } from "../features/projects/timeline";
 import type { BoardGroup } from "../features/tasks/board";
 import type { FilterView, StoredFilters } from "../features/tasks/filters";
 
@@ -24,6 +25,12 @@ type TaskBoardState = {
   filters: Partial<Record<FilterView, StoredFilters>>;
   /** Each view's List, Board or Table choice; missing ones follow the window (List on a phone). */
   layouts: Partial<Record<string, TaskLayout>>;
+  /** A project page's Timeline zoom (one choice for every project). */
+  timelineZoom: TimelineZoom;
+  /** Whether a parent project's progress counts its sub-projects' tasks too. */
+  includeSubprojects: boolean;
+  setTimelineZoom: (zoom: TimelineZoom) => void;
+  setIncludeSubprojects: (include: boolean) => void;
   setLayout: (view: string, layout: TaskLayout) => void;
   setFilters: (view: FilterView, change: (current: StoredFilters) => StoredFilters) => void;
   setInboxPanel: (panel: InboxPanel) => void;
@@ -42,6 +49,10 @@ export const useTaskBoard = create<TaskBoardState>()(
       inboxPanel: "areas",
       filters: {},
       layouts: {},
+      timelineZoom: "month",
+      includeSubprojects: true,
+      setTimelineZoom: (timelineZoom) => set({ timelineZoom }),
+      setIncludeSubprojects: (includeSubprojects) => set({ includeSubprojects }),
       setLayout: (view, layout) =>
         set((state) => ({ layouts: { ...state.layouts, [view]: layout } })),
       setFilters: (view, change) =>
