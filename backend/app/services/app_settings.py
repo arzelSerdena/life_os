@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app import clock
 from app.models import AppSettings
 from app.schemas.app_settings import SettingsUpdate
+from app.services import ics_inbound
 from app.tenancy import current_user_id
 
 
@@ -36,8 +37,12 @@ def get_settings(session: Session) -> AppSettings:
 
 def update_settings(session: Session, data: SettingsUpdate) -> AppSettings:
     settings = ensure_settings(session)
+    before = settings.timezone
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(settings, field, value)
+    if settings.timezone != before:
+        # Subscribed calendars' cached times are local: read them again in the new zone.
+        ics_inbound.forget_etags(session)
     session.commit()
     session.refresh(settings)
     return settings

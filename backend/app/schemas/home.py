@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.models import Metric, MetricTarget, Project
 from app.schemas.block import BlockDayRead
+from app.schemas.calendar_sync import ExternalEventRead
 from app.schemas.event import OccurrenceRead
 from app.schemas.metric import Aggregation, Direction, Format, Period, TargetKind
 from app.schemas.overview import DateRangeRead
@@ -153,6 +154,8 @@ class HomeRoutineRead(BaseModel):
 class ComingUpRead(BaseModel):
     range: DateRangeRead
     events: list[OccurrenceRead]
+    # Subscribed calendars' events starting in the range (read-only).
+    external_events: list[ExternalEventRead] = []
     projects: list[HomeProjectRead]
     deadlines: list[HomeDeadlineRead]
 
@@ -169,6 +172,8 @@ class HomeRead(BaseModel):
     tasks: list[TaskRead]
     completed: list[TaskRead]
     events: list[OccurrenceRead]
+    # Subscribed calendars' events covering today (read-only).
+    external_events: list[ExternalEventRead] = []
     # Today's blocks by start time; their tasks and events are inside them.
     blocks: list[BlockDayRead]
     projects_due: list[HomeProjectRead]
@@ -199,6 +204,7 @@ class HomeRead(BaseModel):
             tasks=tasks(home.tasks),
             completed=tasks(home.completed),
             events=[OccurrenceRead.from_occurrence(item) for item in home.events],
+            external_events=[ExternalEventRead.of(item) for item in home.external_events],
             blocks=[BlockDayRead.from_block_day(block) for block in home.blocks],
             projects_due=[HomeProjectRead.of(project) for project in home.projects_due],
             deadlines=[deadline(item) for item in home.deadlines],
@@ -262,6 +268,9 @@ class HomeRead(BaseModel):
             coming_up=ComingUpRead(
                 range=DateRangeRead(start=home.coming_up.start, end=home.coming_up.end),
                 events=[OccurrenceRead.from_occurrence(item) for item in home.coming_events],
+                external_events=[
+                    ExternalEventRead.of(item) for item in home.coming_external_events
+                ],
                 projects=[HomeProjectRead.of(project) for project in home.coming_projects],
                 deadlines=[deadline(item) for item in home.coming_deadlines],
             ),

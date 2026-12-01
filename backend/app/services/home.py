@@ -13,7 +13,14 @@ from sqlalchemy.orm import Session, selectinload
 from app import clock
 from app.clock import local_date
 from app.models import LifeArea, Metric, MetricTarget, Project, Routine, Task
-from app.services import block_instances, projects_overview, rollover, routines, templates
+from app.services import (
+    block_instances,
+    ics_inbound,
+    projects_overview,
+    rollover,
+    routines,
+    templates,
+)
 from app.services import metric_targets as targets
 from app.services.events import Occurrence, OccurrenceFilters, list_occurrences
 from app.services.metric_entries import Entry, entries_of
@@ -96,6 +103,7 @@ class Home:
     tasks: Sequence[Task] = field(default_factory=list)
     completed: Sequence[Task] = field(default_factory=list)
     events: list[Occurrence] = field(default_factory=list)
+    external_events: list[ics_inbound.ExternalOccurrence] = field(default_factory=list)
     blocks: list[block_instances.BlockDay] = field(default_factory=list)
     projects_due: list[Project] = field(default_factory=list)
     deadlines: list[Deadline] = field(default_factory=list)
@@ -106,6 +114,7 @@ class Home:
     push_metrics: list[PushMetric] = field(default_factory=list)
     coming_up: DateRange | None = None
     coming_events: list[Occurrence] = field(default_factory=list)
+    coming_external_events: list[ics_inbound.ExternalOccurrence] = field(default_factory=list)
     coming_projects: list[Project] = field(default_factory=list)
     coming_deadlines: list[Deadline] = field(default_factory=list)
 
@@ -142,6 +151,13 @@ def get_home(session: Session) -> Home:
     home.coming_events = list_occurrences(
         session, home.coming_up.start, home.coming_up.end, OccurrenceFilters()
     )
+    home.external_events = ics_inbound.events_between(session, today, today)
+    # Coming up lists each on its first day; one already under way today isn't repeated.
+    home.coming_external_events = [
+        found
+        for found in ics_inbound.events_between(session, home.coming_up.start, home.coming_up.end)
+        if found.event.start_date >= home.coming_up.start
+    ]
     projects = _active_projects(session)
     home.projects_due = [project for project in projects if project.due_date == today]
     home.coming_projects = sorted(

@@ -21,6 +21,7 @@ from app.db import create_db_engine, get_session, get_system_session
 from app.main import app
 from app.models import Base
 from app.rate_limit import limiter
+from app.services import ics_inbound
 from app.storage import get_storage
 from app.tenancy import bind_user
 
@@ -31,6 +32,17 @@ def reset_clock() -> Iterator[None]:
     next."""
     yield
     clock.use_settings(timezone=clock.DEFAULT_TIMEZONE, day_ends_at=0, week_starts_on=0)
+
+
+@pytest.fixture(autouse=True)
+def no_calendar_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Subscribed calendars never reach the internet in tests: every host fails to
+    resolve unless a test stubs `ics_inbound.download` or passes its own resolver."""
+
+    def offline(host: str, port: int) -> list[str]:
+        raise ics_inbound.FeedError("Couldn't find that calendar's server.")
+
+    monkeypatch.setattr(ics_inbound, "resolve", offline)
 
 
 @pytest.fixture(autouse=True)

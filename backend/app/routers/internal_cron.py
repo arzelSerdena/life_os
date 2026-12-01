@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.db import SystemSessionDep
 from app.models.base import utc_now
 from app.rate_limit import rate_limit_by_ip
-from app.services import attachments, trash
+from app.services import attachments, ics_inbound, trash
 
 # Uploads never confirmed after this long are abandoned.
 PENDING_UPLOAD_HOURS = 24
@@ -62,6 +62,7 @@ def purge_trash(session: SystemSessionDep) -> PurgeTrashResult:
 
 
 @router.post("/refresh-ics")
-def refresh_ics() -> RefreshIcsResult:
-    """Refresh subscribed calendar feeds. Nothing to do until inbound feeds exist."""
-    return RefreshIcsResult(refreshed=0)
+def refresh_ics(session: SystemSessionDep) -> RefreshIcsResult:
+    """Refresh subscribed calendars not tried in the last 15 minutes, every user's, up to
+    50 a call (run it every 15 to 30 minutes)."""
+    return RefreshIcsResult(refreshed=ics_inbound.refresh_due(session))

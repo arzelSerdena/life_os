@@ -7,6 +7,7 @@ token in its path. It sits outside the per-user API and the generated client.
 import hashlib
 from dataclasses import asdict
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Response, status
 
@@ -17,10 +18,13 @@ from app.rate_limit import rate_limit, rate_limit_by_ip
 from app.schemas.calendar_sync import (
     CalendarFeedRead,
     CalendarFeedUpdate,
+    ExternalCalendarCreate,
+    ExternalCalendarRead,
+    ExternalCalendarUpdate,
     IcsImportRequest,
     IcsImportResult,
 )
-from app.services import calendar_feed, ics_export, ics_import
+from app.services import calendar_feed, ics_export, ics_import, ics_inbound
 from app.tenancy import bind_user
 
 router = APIRouter(prefix="/api", tags=["calendar sync"])
@@ -91,6 +95,74 @@ def regenerate_calendar_feed(session: SessionDep) -> CalendarFeedRead:
 @router.delete("/calendar/feed", status_code=status.HTTP_204_NO_CONTENT)
 def turn_off_calendar_feed(session: SessionDep) -> None:
     calendar_feed.turn_off(session)
+
+
+def _calendar(found: ics_inbound.FeedSummary) -> ExternalCalendarRead:
+    feed = found.feed
+    return ExternalCalendarRead(
+        id=feed.id,
+        name=feed.name,
+        url=feed.url,
+        color=feed.color,
+        visible=feed.visible,
+        last_error=feed.last_error,
+        last_fetched_at=feed.last_fetched_at,
+        event_count=found.event_count,
+    )
+
+
+@router.get("/calendar/subscriptions")
+def list_calendar_subscriptions(session: SessionDep) -> list[ExternalCalendarRead]:
+    """The calendars the user subscribes to, oldest first."""
+    return [_calendar(found) for found in ics_inbound.list_feeds(session)]
+
+
+@router.post(
+    "/calendar/subscriptions",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[rate_limit("calendar-subscribe", 10)],
+)
+def create_calendar_subscription(
+    session: SessionDep, data: ExternalCalendarCreate
+) -> ExternalCalendarRead:
+    """Subscribe to an https:// or webcal:// calendar and fetch it at once. A fetch that
+    fails still subscribes; `last_error` says why, and the cron job tries again."""
+    feed = ics_inbound.create_feed(session, name=data.name, url=data.url, color=data.color)
+    return _calendar(ics_inbound.summary(session, feed))
+
+
+@router.patch("/calendar/subscriptions/{subscription_id}")
+def update_calendar_subscription(
+    session: SessionDep, subscription_id: UUID, data: ExternalCalendarUpdate
+) -> ExternalCalendarRead:
+    """Rename, recolour, show or hide a calendar. A new address replaces its events."""
+    feed = ics_inbound.update_feed(
+        session,
+        subscription_id,
+        ics_inbound.FeedChanges(
+            name=data.name, url=data.url, color=data.color, visible=data.visible
+        ),
+    )
+    return _calendar(ics_inbound.summary(session, feed))
+
+
+@router.post(
+    "/calendar/subscriptions/{subscription_id}/refresh",
+    dependencies=[rate_limit("calendar-refresh", 20)],
+)
+def refresh_calendar_subscription(
+    session: SessionDep, subscription_id: UUID
+) -> ExternalCalendarRead:
+    """Fetch the calendar again now, even if its server says it hasn't changed."""
+    feed = ics_inbound.get_feed(session, subscription_id)
+    ics_inbound.refresh(session, feed, force=True)
+    return _calendar(ics_inbound.summary(session, feed))
+
+
+@router.delete("/calendar/subscriptions/{subscription_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_calendar_subscription(session: SessionDep, subscription_id: UUID) -> None:
+    """Unsubscribe: the calendar's events go with it."""
+    ics_inbound.delete_feed(session, subscription_id)
 
 
 public_router = APIRouter(prefix="/api/calendar/feed", include_in_schema=False)

@@ -199,13 +199,6 @@ def test_purge_trash_clears_old_trash_of_every_user(client: TestClient, session:
     ]
 
 
-@pytest.mark.usefixtures("cron_secret")
-def test_refresh_ics_is_a_placeholder(client: TestClient) -> None:
-    response = client.post("/api/internal/cron/refresh-ics", headers=CRON)
-
-    assert response.json() == {"refreshed": 0}
-
-
 # ---------- log scrubbing
 
 

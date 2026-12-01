@@ -1,12 +1,19 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Flag, Inbox, List } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  listCalendarSubscriptionsOptions,
+  updateCalendarSubscriptionMutation,
+} from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
 import { PageSidebar, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from "../../components/Sidebar";
 import { type CalendarPanel, useCalendarStore } from "../../stores/calendarStore";
+import { useChangeToast } from "../../stores/changeToastStore";
 import { areaDataAttribute } from "../life-areas/palette";
 import type { Priority } from "../tasks/board";
 import { type CalendarFilters, type CalendarView, isLinear, type ShowKey } from "./calendar";
+import { useRefreshExternal } from "./subscriptions";
 
 /** SHOW follows the view: Quarter and Year have no routines, and projects show as bars. */
 function showOptions(view: CalendarView): { key: ShowKey; label: string }[] {
@@ -139,6 +146,7 @@ export function CalendarSidebar({
             />
           ))}
         </Group>
+        <SubscribedGroup />
         <Divider />
         <Group title="Priority">
           {PRIORITIES.map(({ key, label, flag }) => (
@@ -154,6 +162,57 @@ export function CalendarSidebar({
         </Group>
       </Scroll>
     </PageSidebar>
+  );
+}
+
+/**
+ * Subscribed calendars (Settings › Calendar sync), each shown or hidden. Unlike the other
+ * filters this is saved on the server, so Home follows it too. Nothing when there are none.
+ */
+function SubscribedGroup() {
+  const calendars = useQuery(listCalendarSubscriptionsOptions()).data ?? [];
+  const refreshExternal = useRefreshExternal();
+  const fail = useChangeToast((state) => state.fail);
+  const update = useMutation({
+    ...updateCalendarSubscriptionMutation(),
+    onError: (error) => fail("Couldn't change that calendar.", error),
+  });
+  if (calendars.length === 0) return null;
+  const show = async (changes: { id: string; visible: boolean }[]) => {
+    await Promise.all(
+      changes.map(({ id, visible }) =>
+        update.mutateAsync({ path: { subscription_id: id }, body: { visible } }),
+      ),
+    );
+    await refreshExternal();
+  };
+  const solo = (id: string) => {
+    const alreadySolo = calendars.every((calendar) => calendar.visible === (calendar.id === id));
+    void show(
+      calendars
+        .map((calendar) => ({
+          id: calendar.id,
+          visible: alreadySolo ? true : calendar.id === id,
+        }))
+        .filter((change, index) => calendars[index].visible !== change.visible),
+    );
+  };
+  return (
+    <>
+      <Divider />
+      <Group title="Subscribed">
+        {calendars.map((calendar) => (
+          <FilterRow
+            key={calendar.id}
+            label={calendar.name}
+            color={calendar.color}
+            checked={calendar.visible}
+            onChange={() => void show([{ id: calendar.id, visible: !calendar.visible }])}
+            onSolo={() => solo(calendar.id)}
+          />
+        ))}
+      </Group>
+    </>
   );
 }
 

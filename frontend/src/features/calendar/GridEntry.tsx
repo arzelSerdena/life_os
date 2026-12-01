@@ -18,6 +18,7 @@ import { formatTime, useTimeFormat } from "../tasks/format";
 import type { RoutineDay } from "../tasks/next7";
 import { SubtaskRow } from "../tasks/TaskCard";
 import { type Entry, eventSpan } from "./calendar";
+import { ExternalGridEntry, externalPast } from "./ExternalEvent";
 
 export type ColorOf = (lifeAreaId: string | null) => string | null;
 
@@ -100,6 +101,16 @@ export function GridEntry({
       );
     case "block":
       return <BlockEntry block={entry.block} past={entry.start < today} timed={timed} />;
+    case "external":
+      return (
+        <ExternalGridEntry
+          external={entry.external}
+          past={externalPast(entry.external, today)}
+          timed={timed}
+          segment={segment}
+          onInspect={inspect}
+        />
+      );
   }
 }
 
