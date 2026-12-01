@@ -12,6 +12,9 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // The same zone everywhere (CI runs in UTC), so the browser's zone matches the
+    // mocked settings and the time-zone prompt only shows where a test asks for it.
+    env: { TZ: "UTC" },
     setupFiles: "./src/test-setup.ts",
     // Browser tests in e2e/ run with Playwright (pnpm e2e).
     include: ["src/**/*.test.{ts,tsx}"],

@@ -15,6 +15,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: WEB_URL,
+    // The zone CI runs in, whatever the machine's: the API's settings start on UTC, so the
+    // browser matches them and the time-zone prompt stays away unless a test asks for it.
+    timezoneId: "UTC",
     trace: "retain-on-failure",
   },
   projects: [

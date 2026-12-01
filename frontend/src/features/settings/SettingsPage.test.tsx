@@ -43,6 +43,9 @@ beforeEach(() => {
         settings = { ...settings, ...(requests.at(-1)?.body as Partial<SettingsRead>) };
         return json(settings);
       }
+      if (path === "/api/account" && request.method === "DELETE") {
+        return new Response(null, { status: 204 });
+      }
       switch (path) {
         case "/api/settings":
           return json(settings);
@@ -68,7 +71,7 @@ test("the sidebar opens Settings: one column of sections", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-  ).toEqual(["General", "Modules", "Data", "About"]);
+  ).toEqual(["General", "Modules", "Data", "Account", "About"]);
   expect(screen.queryByRole("complementary", { name: "Settings" })).not.toBeInTheDocument();
 });
 
@@ -130,4 +133,84 @@ test("opening the app goes where Open on start says", async () => {
   await waitFor(() =>
     expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute("aria-current", "page"),
   );
+});
+
+test("Delete my account asks for the word, then deletes everything", async () => {
+  const user = userEvent.setup();
+  renderApp("/settings");
+
+  await user.click(
+    within(await row("Delete my account")).getByRole("button", { name: "Delete account…" }),
+  );
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete your account?" });
+  const confirm = within(dialog).getByRole("button", { name: "Delete account" });
+  expect(confirm).toBeDisabled();
+
+  await user.type(
+    within(dialog).getByRole("textbox", { name: "Type DELETE to confirm" }),
+    "delete",
+  );
+  expect(confirm).toBeDisabled();
+  await user.clear(within(dialog).getByRole("textbox"));
+  await user.type(within(dialog).getByRole("textbox"), "DELETE");
+  await user.click(confirm);
+
+  await waitFor(() =>
+    expect(requests).toContainEqual({ method: "DELETE", path: "/api/account", body: null }),
+  );
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+});
+
+test("the sidebar's profile menu shows the plan and opens Settings", async () => {
+  const user = userEvent.setup();
+  renderApp("/areas");
+
+  await user.click(await screen.findByRole("button", { name: "Account: Local user" }));
+  const menu = await screen.findByRole("dialog", { name: "Account" });
+  expect(within(menu).getByText("Free")).toBeInTheDocument();
+  expect(within(menu).queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+
+  await user.click(within(menu).getByRole("button", { name: "Settings" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+});
+
+test("a device in another time zone is offered a switch to it", async () => {
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+    timeZone: "Asia/Manila",
+  } as Intl.ResolvedDateTimeFormatOptions);
+  localStorage.clear();
+  const user = userEvent.setup();
+  renderApp("/settings");
+
+  const prompt = await screen.findByRole("region", { name: "Time zone" });
+  expect(prompt).toHaveTextContent("This device is on Manila time; Evern uses UTC.");
+  await user.click(within(prompt).getByRole("button", { name: "Use Manila" }));
+
+  await waitFor(() =>
+    expect(requests).toContainEqual({
+      method: "PATCH",
+      path: "/api/settings",
+      body: { timezone: "Asia/Manila" },
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: "Time zone" })).not.toBeInTheDocument(),
+  );
+  vi.restoreAllMocks();
+});
+
+test("Keep hides the time-zone prompt for that pair of zones", async () => {
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+    timeZone: "Europe/Paris",
+  } as Intl.ResolvedDateTimeFormatOptions);
+  localStorage.clear();
+  const user = userEvent.setup();
+  renderApp("/settings");
+
+  const prompt = await screen.findByRole("region", { name: "Time zone" });
+  await user.click(within(prompt).getByRole("button", { name: "Keep" }));
+
+  expect(screen.queryByRole("region", { name: "Time zone" })).not.toBeInTheDocument();
+  expect(requests.filter((request) => request.method === "PATCH")).toEqual([]);
+  vi.restoreAllMocks();
 });

@@ -27,7 +27,13 @@ class Settings(BaseSettings):
     # Migrations run against this when set (a direct, unpooled connection, as Neon needs).
     direct_database_url: str | None = None
     cors_origins: list[str] = []
+    # Clerk sign-in: the instance's public keys (https://<instance>/.well-known/jwks.json),
+    # the origins its tokens may come from (the `azp` claim; empty skips the check), and the
+    # secret key that lets account deletion remove the Clerk user too.
     clerk_jwks_url: str | None = None
+    clerk_authorized_parties: list[str] = []
+    clerk_secret_key: str | None = None
+    clerk_api_url: str = "https://api.clerk.com/v1"
     # Skips sign-in for local development and tests. Never allowed in production.
     dev_auth_bypass: bool = False
     storage_backend: Literal["local", "r2"] = "local"

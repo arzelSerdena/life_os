@@ -200,20 +200,16 @@ def test_an_unknown_browser_time_zone_is_ignored(client: TestClient) -> None:
     assert response.json()["timezone"] == "UTC"
 
 
-def test_a_row_still_on_utc_adopts_the_browsers_zone_once(
-    client: TestClient, session: Session
-) -> None:
-    """Rows from before time zones start on UTC; the next request from a browser fixes
-    them. A zone the user chose is never overwritten."""
+def test_a_saved_zone_is_never_changed_by_the_browser(client: TestClient, session: Session) -> None:
+    """Only the first request takes the browser's zone. After that the app offers the
+    browser's zone and the user decides, even for a row still on the UTC default."""
     session.add(AppSettings())
     session.commit()
 
-    assert client.get("/api/settings", headers={"X-Timezone": MANILA}).json()["timezone"] == (
-        MANILA
-    )
-    client.patch("/api/settings", json={"timezone": "Europe/Paris"})
-    later = client.get("/api/settings", headers={"X-Timezone": MANILA}).json()
-    assert later["timezone"] == "Europe/Paris"
+    assert client.get("/api/settings", headers={"X-Timezone": MANILA}).json()["timezone"] == "UTC"
+    client.patch("/api/settings", json={"timezone": MANILA})
+    later = client.get("/api/settings", headers={"X-Timezone": "Europe/Paris"}).json()
+    assert later["timezone"] == MANILA
 
 
 def test_settings_can_change_the_zone_week_start_and_modules(client: TestClient) -> None:

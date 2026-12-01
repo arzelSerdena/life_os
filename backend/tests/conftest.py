@@ -1,3 +1,8 @@
+import os
+
+# Tests sign in as `X-Dev-User-Id` (or the default user), never through Clerk.
+os.environ.setdefault("LIFE_OS_DEV_AUTH_BYPASS", "true")
+
 import re
 from collections.abc import Iterator
 from typing import Any

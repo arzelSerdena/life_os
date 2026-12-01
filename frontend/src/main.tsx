@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { configureApiClient } from "./apiClient";
+import { AuthProvider } from "./auth/AuthProvider";
 import { createQueryClient } from "./queryClient";
 import { applyTheme, readCachedTheme } from "./theme";
 import "./index.css";
@@ -22,7 +23,9 @@ createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <BrowserRouter>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </BrowserRouter>
       <ReactQueryDevtools />
     </QueryClientProvider>

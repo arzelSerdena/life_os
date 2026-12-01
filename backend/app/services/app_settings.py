@@ -12,8 +12,8 @@ def ensure_settings(session: Session, browser_timezone: str | None = None) -> Ap
 
     Safe when two first requests race: the insert does nothing if the row already exists.
     The browser's zone (the `X-Timezone` header) becomes the user's zone when the row is
-    made, and also while it is still the "UTC" default, which is where rows from before
-    time zones start.
+    made. After that the saved zone only changes when the user changes it: the app offers
+    the browser's zone when the two differ (a trip, or a row from before time zones).
     """
     user_id = current_user_id(session)
     zone = browser_timezone if clock.is_timezone(browser_timezone) else None
@@ -27,9 +27,6 @@ def ensure_settings(session: Session, browser_timezone: str | None = None) -> Ap
         session.commit()
         settings = session.get(AppSettings, user_id)
         assert settings is not None
-    elif zone and settings.timezone == clock.DEFAULT_TIMEZONE and zone != settings.timezone:
-        settings.timezone = zone
-        session.commit()
     return settings
 
 

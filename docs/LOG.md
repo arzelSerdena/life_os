@@ -4,6 +4,13 @@
 
 **Done**
 
+- **Slice 4.4 (Clerk sign-in & account deletion)** on `feat/clerk-auth-account`:
+  - `app/auth.py`: Clerk session tokens verified RS256 against the cached JWKS (`exp`/`iat`/`sub` required, `azp` checked when `LIFE_OS_CLERK_AUTHORIZED_PARTIES` is set); `LIFE_OS_DEV_AUTH_BYPASS=true` keeps `dev_user_1` / `X-Dev-User-Id` locally (never in production). Turned on in `backend/.env`, `.env.example`, `conftest.py`, the e2e API and CI.
+  - `DELETE /api/account` (`services/account.py`, `routers/account.py`): every row of the user in one transaction, then the Clerk user when `LIFE_OS_CLERK_SECRET_KEY` is set.
+  - Settings no longer adopt the browser's zone after the first request; `TimeZonePrompt` offers the switch instead.
+  - Frontend: `@clerk/react`, `src/auth/` (`AuthProvider`, `account.ts`, `session.ts` with the per-request token and one 401 retry), `features/auth/SignInPage.tsx`, `ProfileMenu` in the sidebar foot, Settings › Account (Sign out, Delete my account), `TimeZonePrompt` in `AppLayout`.
+  - Checks: pytest 745 (new `test_auth.py`; account deletion in `test_tenancy.py`), Vitest 407 (new `session.test.ts`; Settings tests for Account, the profile menu and the prompt), Playwright 87 (the browser tests now run in UTC, like CI; "Ctrl N and N open New task" failed once in a full local run and passes alone).
+
 - **Slice 4.3 (Multi-tenancy & personal time zones)** on `feat/multi-tenancy-timezones`:
   - Migration `0003_multi_tenancy.py`: indexed `user_id TEXT NOT NULL` on all 27 tables (existing rows → `dev_user_1`), `settings` keyed by `user_id` with `timezone`, `week_starts_on`, `enabled_modules`, `onboarding_seeded`, and the `(user_id, deleted_at, scheduled_date|status)` and `(user_id, project_id, deleted_at)` task indexes deferred from 4.2. Round-trips up/down/up.
   - `app/tenancy.py`: one session filter scopes every ORM read, bulk update and delete to the request's user, stamps new rows, refuses keys to another user's rows (404) and fails closed for a session with no user. `app/auth.py` `get_user_id` (`dev_user_1`, or `X-Dev-User-Id` outside production; 401 in production until Clerk). No service had to change; the export filters its plain-table reads itself.
@@ -25,7 +32,8 @@
 
 **Next**
 
-- Slice `4.4` (`feat/clerk-auth-account`): Clerk sign-in replaces `get_user_id`'s dev user (keep `X-Dev-User-Id` behind `DEV_AUTH_BYPASS`), `DELETE /api/account`, the profile popover, and the timezone mismatch prompt (which replaces "a UTC row adopts the browser's zone").
+- Slice `4.5` (`feat/storage-cron-security`): storage adapter, `CRON_SECRET` purge cron (`trash.purge_older_than` across users with `ALL_TENANTS`; storage objects also go in `services/account.py`), CORS, security headers, GZip, rate limits, log scrubbing, N+1 audit.
+- To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
 - Run `just migrate` (or `just app`) to apply `0002` and `0003` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 
 ## 2026-11-30

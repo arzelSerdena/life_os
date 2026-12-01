@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.auth import DEFAULT_USER_ID
+from app.config import get_settings
 from app.errors import NotFoundError
 from app.main import app
 from app.models import Base, LifeArea, Project, Task
@@ -510,3 +511,67 @@ def test_a_session_with_no_user_is_refused(session: Session) -> None:
     session.add(Task(title="Orphan"))
     with pytest.raises(NoTenantError):
         session.flush()
+
+
+# ---------- deleting an account
+
+
+def test_deleting_an_account_removes_every_row_of_that_user_only(
+    client: TestClient, session: Session, world: dict[str, str]
+) -> None:
+    _ok(client.post("/api/life-areas", json={"title": "B's area"}, headers=B))
+    trashed = _ok(client.post("/api/tasks", json={"title": "B's trashed"}, headers=B))["id"]
+    _ok(client.delete(f"/api/tasks/{trashed}", headers=B))
+    a_before = _snapshot(session, DEFAULT_USER_ID)
+
+    assert client.delete("/api/account", headers=B).status_code == 204
+
+    assert all(rows == [] for rows in _snapshot(session, "user_b").values())
+    assert _snapshot(session, DEFAULT_USER_ID) == a_before
+
+    assert client.delete("/api/account").status_code == 204
+    assert all(rows == [] for rows in _snapshot(session, DEFAULT_USER_ID).values())
+
+
+def test_deleting_an_account_removes_the_clerk_user_too(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import urllib.error
+
+    from app.services import account
+
+    settings = get_settings().model_copy(
+        update={"clerk_secret_key": "sk_test", "clerk_api_url": "https://clerk.test/v1"}
+    )
+    monkeypatch.setattr(account, "get_settings", lambda: settings)
+    calls: list[tuple[str, str, str | None]] = []
+    answer: dict[str, int] = {"code": 200}
+
+    class _Response(io.BytesIO):
+        def __enter__(self) -> _Response:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    def urlopen(request: Any, timeout: float) -> _Response:
+        calls.append((request.get_method(), request.full_url, request.get_header("Authorization")))
+        if answer["code"] != 200:
+            raise urllib.error.HTTPError(request.full_url, answer["code"], "no", {}, None)  # type: ignore[arg-type]
+        return _Response(b"{}")
+
+    monkeypatch.setattr(account.urllib.request, "urlopen", urlopen)
+    _ok(client.post("/api/life-areas", json={"title": "Mine"}))
+
+    assert client.delete("/api/account").status_code == 204
+    assert calls == [("DELETE", "https://clerk.test/v1/users/dev_user_1", "Bearer sk_test")]
+
+    answer["code"] = 404  # already gone from Clerk: a retry still succeeds
+    assert client.delete("/api/account").status_code == 204
+
+    answer["code"] = 500
+    _ok(client.post("/api/life-areas", json={"title": "Again"}))
+    response = client.delete("/api/account")
+    assert response.status_code == 502
+    assert "data is deleted" in response.json()["detail"]
+    assert session.scalars(select(LifeArea)).all() == []
