@@ -18,7 +18,7 @@ import {
   Rows3,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   getProjectPageOptions,
@@ -56,10 +56,14 @@ import { NewSectionModal } from "./NewSectionModal";
 import { ProjectBoard } from "./ProjectBoard";
 import { type ProjectChange, ProjectChangeDialog } from "./ProjectChangeDialog";
 import { ProjectTaskList, ProjectTaskTable } from "./ProjectTaskList";
-import { ProjectTimelineView } from "./ProjectTimelineView";
 import { projectPath } from "./paths";
 import { rollupProgress } from "./rollup";
 import { isOpenProject, PROJECT_STATUS } from "./status";
+
+// The Timeline brings its own date math and drag code; it loads when first chosen.
+const ProjectTimelineView = lazy(() =>
+  import("./ProjectTimelineView").then((module) => ({ default: module.ProjectTimelineView })),
+);
 
 /** One project's page over the selected period: the area page's cards for its own items. */
 export function ProjectPage() {
@@ -245,7 +249,9 @@ export function ProjectPage() {
       ) : view === "table" ? (
         <ProjectTaskTable project={project} area={area} today={shown.today} />
       ) : view === "timeline" ? (
-        <ProjectTimelineView project={project} today={shown.today} />
+        <Suspense fallback={null}>
+          <ProjectTimelineView project={project} today={shown.today} />
+        </Suspense>
       ) : (
         <Scroll
           direction="both"

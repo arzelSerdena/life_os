@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { SettingsRead } from "../../client/types.gen";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
+import { useModules } from "../../stores/modulesStore";
+import { useReminders } from "../../stores/remindersStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
 import { renderApp } from "../../test-utils";
 
@@ -71,7 +73,7 @@ test("the sidebar opens Settings: one column of sections", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
   expect(
     screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-  ).toEqual(["General", "Modules", "Tags", "Data", "Account", "About"]);
+  ).toEqual(["General", "Reminders", "Modules", "Tags", "Data", "Account", "About"]);
   expect(screen.queryByRole("complementary", { name: "Settings" })).not.toBeInTheDocument();
 });
 
@@ -213,4 +215,35 @@ test("Keep hides the time-zone prompt for that pair of zones", async () => {
   expect(screen.queryByRole("region", { name: "Time zone" })).not.toBeInTheDocument();
   expect(requests.filter((request) => request.method === "PATCH")).toEqual([]);
   vi.restoreAllMocks();
+});
+
+test("turning on Reminders is what asks for notifications, once", async () => {
+  const requestPermission = vi.fn(async () => "granted" as NotificationPermission);
+  vi.stubGlobal(
+    "Notification",
+    Object.assign(vi.fn(), { permission: "default", requestPermission }),
+  );
+  useReminders.setState({ enabled: false, leadMinutes: 10 });
+  const user = userEvent.setup();
+  renderApp("/settings");
+
+  const reminders = await row("Remind me about timed tasks and events");
+  expect(requestPermission).not.toHaveBeenCalled();
+  expect(within(await row("When")).getByRole("button", { name: "Remind me" })).toBeDisabled();
+
+  await user.click(within(reminders).getByRole("switch", { name: "Reminders" }));
+  expect(requestPermission).toHaveBeenCalledOnce();
+  expect(useReminders.getState().enabled).toBe(true);
+  expect(within(await row("When")).getByRole("button", { name: "Remind me" })).toBeEnabled();
+  vi.unstubAllGlobals();
+});
+
+test("a module switch turns the module off", async () => {
+  useModules.setState({ enabled: { routines: true, blocks: true, metrics: true } });
+  const user = userEvent.setup();
+  renderApp("/settings");
+
+  await user.click(within(await row("Routines")).getByRole("switch", { name: "Routines" }));
+  expect(useModules.getState().enabled.routines).toBe(false);
+  useModules.setState({ enabled: { routines: true, blocks: true, metrics: true } });
 });

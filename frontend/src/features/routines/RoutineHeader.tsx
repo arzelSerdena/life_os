@@ -13,6 +13,7 @@ import {
 import { changeRoutineSchedule } from "../../client/sdk.gen";
 import type { LifeAreaRead, RoutinePageRead, RoutineRead } from "../../client/types.gen";
 import { PeriodSwitch } from "../../components/PeriodSwitch";
+import { ProgressRing } from "../../components/ProgressRing";
 import { QueryError } from "../../components/QueryError";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { ConfirmDialog } from "../confirming/ConfirmDialog";
@@ -25,7 +26,6 @@ import { DateChip } from "../pickers/DatePicker";
 import { addDays } from "../pickers/dates";
 import { RepeatChip } from "../pickers/RepeatPicker";
 import { describeRepeat, parseRRule, toRRule } from "../pickers/repeat";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { RoutineTimeChip } from "./RoutineTimeChip";
 import { scheduleImpact, scheduleLabel, stepAreaIds, weekdayDate } from "./routine";
 

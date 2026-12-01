@@ -4,6 +4,7 @@ import { useState } from "react";
 import { completeTaskMutation, reopenTaskMutation } from "../../client/@tanstack/react-query.gen";
 import type { BlockDayRead, OccurrenceRead, TaskRead } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
+import { ProgressRing } from "../../components/ProgressRing";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteStore";
@@ -15,7 +16,6 @@ import { areaDataAttribute } from "../life-areas/palette";
 import { useRoutineDragGuard } from "../routines/useRoutineDragGuard";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import type { RoutineDay } from "../tasks/next7";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { SubtaskRow } from "../tasks/TaskCard";
 import { type Entry, eventSpan } from "./calendar";
 

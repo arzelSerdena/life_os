@@ -15,7 +15,8 @@
     "api:export": "uv run --directory ../backend python -m app.export_openapi ../frontend/openapi.json",
     "api:generate": "pnpm api:export && openapi-ts",
     "tokens": "node scripts/build-tokens.mjs",
-    "tokens:check": "node scripts/build-tokens.mjs --check"
+    "tokens:check": "node scripts/build-tokens.mjs --check",
+    "size": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
     "@clerk/react": "^6.19.7",

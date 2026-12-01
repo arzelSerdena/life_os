@@ -14,6 +14,7 @@ import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStor
 import { AccountSection } from "./AccountSection";
 import { SECONDARY_BUTTON, SelectMenu, SettingRow, useUpdateSettings } from "./controls";
 import { DataSection } from "./DataSection";
+import { RemindersSection } from "./RemindersSection";
 import {
   DAY_ENDS_AT,
   hourLabel,
@@ -46,6 +47,9 @@ export function SettingsPage() {
           <div className="mx-auto flex w-full max-w-[640px] flex-col divide-y divide-(--border-default)/60">
             <Section id="general" title="General">
               <GeneralRows settings={settings.data} />
+            </Section>
+            <Section id="reminders" title="Reminders">
+              <RemindersSection />
             </Section>
             <Section id="modules" title="Modules">
               <ModuleRows />
@@ -142,9 +146,11 @@ function ModuleRows() {
             isSelected={enabled[module.key]}
             onChange={(on) => setEnabled(module.key, on)}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
           </Switch>
         </SettingRow>
       ))}

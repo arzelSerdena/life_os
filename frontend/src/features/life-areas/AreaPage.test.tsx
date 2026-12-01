@@ -213,7 +213,7 @@ test("clicking a task opens it in the detail panel", async () => {
   );
   expect(within(panel).getByRole("button", { name: "Priority" })).toHaveTextContent("High");
   expect(within(panel).getByRole("region", { name: "Subtasks" })).toHaveTextContent("1/2");
-  expect(within(panel).getByText("Bring the PDF")).toBeInTheDocument();
+  expect(await within(panel).findByText("Bring the PDF")).toBeInTheDocument();
 
   await user.click(within(panel).getByRole("checkbox", { name: "Fix formatting" }));
   await user.click(within(panel).getByRole("checkbox", { name: "Mark Update resume done" }));

@@ -43,20 +43,36 @@ function notificationsAvailable(): boolean {
   return typeof window !== "undefined" && "Notification" in window;
 }
 
-/** Ask once, from a click; a refusal is kept by the browser and not asked again. */
-export function askForNotifications(): void {
-  if (notificationsAvailable() && Notification.permission === "default") {
-    void Notification.requestPermission().catch(() => {});
+/** Ask once, from a click; a refusal is kept by the browser and not asked again. Resolves
+ * with the answer (or the standing one). */
+export async function askForNotifications(): Promise<NotificationPermission | "unsupported"> {
+  if (!notificationsAvailable()) return "unsupported";
+  if (Notification.permission !== "default") return Notification.permission;
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return Notification.permission;
   }
 }
 
-/** A system notification, if allowed. Clicking it brings the app forward. */
-export function notify(title: string, body?: string): void {
+/** Whether system notifications are allowed, refused, not asked yet, or not supported. */
+export function notificationPermission(): NotificationPermission | "unsupported" {
+  return notificationsAvailable() ? Notification.permission : "unsupported";
+}
+
+/** A system notification, if allowed. Clicking it brings the app forward (and runs
+ * `onClick`). One `tag` shows once, so several open tabs don't stack copies. */
+export function notify(
+  title: string,
+  body?: string,
+  { tag = "life-os-block", onClick }: { tag?: string; onClick?: () => void } = {},
+): void {
   if (!notificationsAvailable() || Notification.permission !== "granted") return;
   try {
-    const notification = new Notification(title, { body, tag: "life-os-block", silent: true });
+    const notification = new Notification(title, { body, tag, silent: true });
     notification.onclick = () => {
       window.focus();
+      onClick?.();
       notification.close();
     };
   } catch {

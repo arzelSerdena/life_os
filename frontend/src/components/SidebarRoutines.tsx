@@ -7,8 +7,8 @@ import {
   reorderRoutinesMutation,
 } from "../client/@tanstack/react-query.gen";
 import type { RoutineHistoryRead, RoutinesHistoryRead } from "../client/types.gen";
-import { ProgressRing } from "../features/tasks/RoutinesPage";
 import { routineColumn } from "../features/tasks/routines";
+import { ProgressRing } from "./ProgressRing";
 import { SIDEBAR_ROW, SidebarLink } from "./Sidebar";
 import { SortableSidebarList } from "./SortableSidebarList";
 

@@ -636,7 +636,7 @@ function ScheduleRow({
               tone={schedule.alarm_enabled ? "default" : "ghost"}
               label={schedule.alarm_enabled ? "Turn the alarm off" : "Turn the alarm on"}
               onPress={() => {
-                if (!schedule.alarm_enabled) askForNotifications();
+                if (!schedule.alarm_enabled) void askForNotifications();
                 return schedule.start_time
                   ? update.mutate(
                       { path, body: { alarm_enabled: !schedule.alarm_enabled } },
@@ -747,7 +747,7 @@ function NewSchedule({ template, today }: { template: BlockTemplateRead; today: 
             tone={alarm ? "default" : "ghost"}
             label={alarm ? "Turn the alarm off" : "Turn the alarm on"}
             onPress={() => {
-              if (!alarm) askForNotifications();
+              if (!alarm) void askForNotifications();
               setAlarm(!alarm);
             }}
           >

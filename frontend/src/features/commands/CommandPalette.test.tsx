@@ -191,6 +191,7 @@ test("? lists the shortcuts, but not while typing", async () => {
   field.blur();
   await user.keyboard("?");
   const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-  expect(dialog).toHaveTextContent("Week, Month, Quarter, Year");
+  expect(dialog).toHaveTextContent("Go to Calendar");
+  expect(dialog).toHaveTextContent("Previous or next period");
   field.remove();
 });
