@@ -36,7 +36,10 @@ class AppSettings(TenantMixin, Base):
     enabled_modules: Mapped[dict[str, bool]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
+    # Whether the starter workspace was added (at most once).
     onboarding_seeded: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # When the welcome dialog was finished; NULL shows it on the next load.
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()

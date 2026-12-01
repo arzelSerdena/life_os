@@ -3229,6 +3229,29 @@ export type OccurrenceRead = {
 };
 
 /**
+ * OnboardingComplete
+ *
+ * The welcome dialog's answers. Finishing it again changes the settings sent but never
+ * adds the starter workspace a second time.
+ */
+export type OnboardingComplete = {
+    /**
+     * Timezone
+     */
+    timezone?: string | null;
+    /**
+     * Enabled Modules
+     */
+    enabled_modules?: {
+        [key: string]: unknown | boolean;
+    } | null;
+    /**
+     * Starter Workspace
+     */
+    starter_workspace?: boolean;
+};
+
+/**
  * OutcomeRead
  *
  * An area-owned metric over the period.
@@ -5209,6 +5232,10 @@ export type SettingsRead = {
      */
     onboarding_seeded: boolean;
     /**
+     * Onboarded At
+     */
+    onboarded_at: string | null;
+    /**
      * Updated At
      */
     updated_at: string;
@@ -6506,6 +6533,31 @@ export type UpdateSettingsResponses = {
 };
 
 export type UpdateSettingsResponse = UpdateSettingsResponses[keyof UpdateSettingsResponses];
+
+export type CompleteOnboardingData = {
+    body: OnboardingComplete;
+    path?: never;
+    query?: never;
+    url: '/api/settings/onboarding';
+};
+
+export type CompleteOnboardingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CompleteOnboardingError = CompleteOnboardingErrors[keyof CompleteOnboardingErrors];
+
+export type CompleteOnboardingResponses = {
+    /**
+     * Successful Response
+     */
+    200: SettingsRead;
+};
+
+export type CompleteOnboardingResponse = CompleteOnboardingResponses[keyof CompleteOnboardingResponses];
 
 export type PresignAttachmentData = {
     body: AttachmentPresign;

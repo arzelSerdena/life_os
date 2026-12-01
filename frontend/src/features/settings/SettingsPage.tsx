@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
+import { TimeZoneField } from "../../components/TimeZoneField";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelStore";
 import { MODULES, useModules } from "../../stores/modulesStore";
@@ -105,6 +106,13 @@ function GeneralRows({ settings }: { settings: SettingsRead }) {
           onChange={(theme) => save({ theme })}
         />
       </SettingRow>
+      <SettingRow label="Time zone" data="Today, reminders and the calendar follow it.">
+        <TimeZoneField
+          value={settings.timezone}
+          className="w-56"
+          onChange={(timezone) => save({ timezone })}
+        />
+      </SettingRow>
       <SettingRow label="Open on start">
         <SegmentSwitch
           label="Open on start"
@@ -140,6 +148,7 @@ function GeneralRows({ settings }: { settings: SettingsRead }) {
 function ModuleRows() {
   const enabled = useModules((state) => state.enabled);
   const setEnabled = useModules((state) => state.setEnabled);
+  const { save } = useUpdateSettings();
   return (
     <>
       {MODULES.map((module) => (
@@ -148,7 +157,10 @@ function ModuleRows() {
             size="sm"
             aria-label={module.label}
             isSelected={enabled[module.key]}
-            onChange={(on) => setEnabled(module.key, on)}
+            onChange={(on) => {
+              setEnabled(module.key, on);
+              save({ enabled_modules: { ...enabled, [module.key]: on } });
+            }}
           >
             <Switch.Content>
               <Switch.Control>

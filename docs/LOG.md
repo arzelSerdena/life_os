@@ -4,6 +4,14 @@
 
 **Done**
 
+- **Stage 6: welcome dialog and starter workspace** on `feat/onboarding-welcome`:
+  - Migration `0009_settings_onboarded_at.py`: `settings.onboarded_at` (NULL shows the welcome dialog; every existing row is marked onboarded by the migration).
+  - `POST /api/settings/onboarding` (`services/onboarding.py`, body `OnboardingComplete`: `timezone`, `enabled_modules`, `starter_workspace`, default true) saves the answers, stamps `onboarded_at` and, the first time only (`onboarding_seeded`, with the settings row locked `FOR UPDATE`), adds the starter workspace in one transaction: Personal, Work and Health areas, a "Get started with Evern" project in Personal with five tasks that point at the main features (two today, two tomorrow, one unscheduled), and a daily "Morning routine" with three steps when Routines is on. An account that already has a life area gets no starter rows.
+  - Frontend: `features/onboarding/WelcomeDialog.tsx` (`WelcomeHost` in `AppLayout`; can't be dismissed; time zone, the three modules, "An example workspace" switch, Get started), `components/TimeZoneField.tsx` (a HeroUI ComboBox over `Intl.supportedValuesOf("timeZone")`), also used by the new **Time zone** row in Settings › General. Modules are now saved on the server (`enabled_modules`): Settings › Modules PATCHes them, and `useModulesSync` applies the saved values to the browser's copy.
+  - E2E: a `setup` project (`e2e/welcome.setup.ts`) finishes the dialog once, starting empty, before every spec.
+  - Not done: week start. `week_starts_on` is still unused outside the clock (weeks start on Monday everywhere), so the dialog doesn't ask for it.
+  - Checks: pytest (new `test_onboarding.py`), Vitest (new `WelcomeDialog.test.tsx`), Playwright.
+
 - **Launch hardening** on `feat/launch-hardening`, after the Stop Gate review:
   - Scope decided with the user: Calendar slot-drag quick-create, property grids for non-task panels, the Design System consolidation and the rest of the animation polish move to **After v1** in `V1_CHECKLIST.md`. Order from here: hardening → Stage 6 onboarding, legal pages and feedback → Stage 5 launch assets → Stage 7 staging deploy → Stage 6 payments (Free vs. Pro decided then) → final test.
   - Notes XSS: no code change needed. Notes go through Tiptap's schema, which drops raw HTML (script, img, iframe, event handlers), and links already pass `isSafeLink`. A test in `NotesEditor.test.tsx` now proves it with hostile stored Markdown. Flush-on-switch was already done and tested (2A.3); the checklist was stale.
