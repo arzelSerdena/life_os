@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import DateTime, MetaData, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Migrations can only alter constraints that have predictable names.
@@ -28,7 +28,17 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-class BaseMixin:
+class TenantMixin:
+    """Rows that belong to one user: every table has it.
+
+    Nothing sets or filters `user_id` by hand. `app.tenancy` stamps it on new rows and adds
+    `user_id = <the request's user>` to every ORM SELECT, UPDATE and DELETE.
+    """
+
+    user_id: Mapped[str] = mapped_column(Text, index=True)
+
+
+class BaseMixin(TenantMixin):
     """Standard columns. Timestamps are naive UTC; every connection runs in UTC."""
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)

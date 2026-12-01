@@ -5,10 +5,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
+import { configureApiClient } from "./apiClient";
 import { createQueryClient } from "./queryClient";
 import { applyTheme, readCachedTheme } from "./theme";
 import "./index.css";
 
+configureApiClient();
 applyTheme(readCachedTheme(), false);
 
 const rootElement = document.getElementById("root");

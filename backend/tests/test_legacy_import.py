@@ -10,10 +10,12 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.auth import DEFAULT_USER_ID
 from app.config import BACKEND_DIR
 from app.db import create_db_engine
 from app.legacy_import import import_sqlite
 from app.models import AppSettings, LifeArea, Project, ProjectSection, Subtask, Task
+from app.tenancy import bind_user
 
 LEGACY_SCHEMA = """
 CREATE TABLE life_areas (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
@@ -120,9 +122,13 @@ def test_import_keeps_every_row_and_relationship(legacy_file: Path, target: Engi
         "subtasks": 1,
     }
     assert report.skipped_tables == {"status_changes": 1}
-    assert report.dropped_columns == {"settings": ["auto_backup", "backup_folder", "keep_backups"]}
+    # settings lost its integer key: it is one row per user now.
+    assert report.dropped_columns == {
+        "settings": ["auto_backup", "backup_folder", "id", "keep_backups"]
+    }
 
     with Session(target) as session:
+        bind_user(session, DEFAULT_USER_ID)
         health, career = session.scalars(select(LifeArea).order_by(LifeArea.id)).all()
         assert (health.title, career.title) == ("Health", "Career")  # old id order kept
         assert health.id.version == 7
@@ -151,13 +157,19 @@ def test_import_keeps_every_row_and_relationship(legacy_file: Path, target: Engi
         assert (thought.life_area_id, thought.project_id) == (None, None)
         assert session.scalars(select(Subtask)).one().task_id == sketch.id
 
-        settings = session.get(AppSettings, 1)
+        settings = session.get(AppSettings, DEFAULT_USER_ID)
         assert settings is not None
         assert (settings.open_on_start, settings.time_format, settings.theme) == (
             "tasks",
             "24h",
             "dark",
         )
+
+    # Everything belongs to the local developer, and nobody else sees it.
+    with Session(target) as other:
+        bind_user(other, "someone_else")
+        assert other.scalars(select(Task)).all() == []
+        assert other.get(AppSettings, DEFAULT_USER_ID) is None
 
 
 def test_import_refuses_a_database_with_data(legacy_file: Path, target: Engine) -> None:

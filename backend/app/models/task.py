@@ -71,6 +71,10 @@ class Task(SoftDeleteMixin, BaseMixin, Base):
         # Not partial on deleted_at: an occurrence in the Trash must never be made again.
         Index("uq_tasks_occurrence", "template_id", "occurrence_date", unique=True),
         Index("idx_tasks_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"),
+        # Every list is one user's live tasks, then by day, status or project.
+        Index("idx_tasks_user_scheduled", "user_id", "deleted_at", "scheduled_date"),
+        Index("idx_tasks_user_status", "user_id", "deleted_at", "status"),
+        Index("idx_tasks_user_project", "user_id", "project_id", "deleted_at"),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))

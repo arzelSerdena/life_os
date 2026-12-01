@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Text, Time, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, BaseMixin, SoftDeleteMixin, new_id
+from app.models.base import Base, BaseMixin, SoftDeleteMixin, TenantMixin, new_id
 from app.models.ownership import project_owner_keys
 
 
@@ -130,7 +130,7 @@ class RoutinePause(BaseMixin, Base):
         return self.starts_on <= day and (self.ends_on is None or day < self.ends_on)
 
 
-class RoutineLog(Base):
+class RoutineLog(TenantMixin, Base):
     """A step's state on one day: done or skipped. No row means to-do, or missed later.
 
     Has only created_at, on purpose.
