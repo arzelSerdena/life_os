@@ -106,7 +106,9 @@ def test_deleting_a_recurring_task_keeps_finished_occurrences_as_plain_tasks(
 ) -> None:
     _ok(client.delete(f"/api/task-templates/{series['id']}"), 204)
     # In the Trash, the open occurrences went with it; purging makes the rest plain tasks.
-    assert [task.status for task in session.scalars(select(Task))] == ["done", "cancelled", "todo"]
+    # No ORDER BY, so compare the statuses as a set of counts.
+    statuses = sorted(task.status for task in session.scalars(select(Task)))
+    assert statuses == ["cancelled", "done", "todo"]
     _ok(client.delete(f"/api/trash/task_template/{series['id']}"), 204)
 
     tasks = session.scalars(select(Task).order_by(Task.id)).all()
