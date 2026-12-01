@@ -21,8 +21,9 @@ from app.tenancy import current_user_id
 SCHEMA_VERSION = 1
 
 # Undo history is left out of the JSON backup: its batches describe the data as it was
-# then, and undoing one after a restore would rewrite rows from a different past.
-SKIPPED_TABLES = frozenset({"status_changes"})
+# then, and undoing one after a restore would rewrite rows from a different past. The
+# calendar feed's secret link stays with the account it was made for.
+SKIPPED_TABLES = frozenset({"status_changes", "calendar_feed_tokens"})
 
 
 def export_zip(session: Session) -> tuple[str, bytes]:

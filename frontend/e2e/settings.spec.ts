@@ -79,3 +79,53 @@ test("Import CSV previews the rows and adds them as tasks", async ({ page, reque
   expect(first).toMatchObject({ priority: "high", due_date: "2026-12-20" });
   expect(tasks.some((task) => task.title === `CSV second ${stamp}`)).toBe(true);
 });
+
+test("an imported .ics event shows in the calendar feed, whose link can be regenerated", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//e2e//EN",
+    "BEGIN:VEVENT",
+    `UID:e2e-${stamp}`,
+    `SUMMARY:Imported ${stamp}`,
+    "DTSTART;VALUE=DATE:20261220",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+  await page.goto("/settings");
+
+  await page.getByLabel("Import .ics…").setInputFiles({
+    name: "work.ics",
+    mimeType: "text/calendar",
+    buffer: Buffer.from(ics),
+  });
+  await expect(page.getByRole("status").filter({ hasText: "Imported 1 event" })).toBeVisible();
+
+  await page
+    .getByRole("group", { name: "Calendar feed" })
+    .locator('[data-slot="switch-control"]')
+    .click();
+  const link = page.getByRole("group", { name: "Feed link" });
+  await expect(link).toContainText("/api/calendar/feed/");
+  const url = (await link.getByText(/\/api\/calendar\/feed\//).textContent()) ?? "";
+  expect(await (await request.get(url)).text()).toContain(`Imported ${stamp}`);
+
+  await link.getByRole("button", { name: "Regenerate…" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Regenerate the feed link?" })
+    .getByRole("button", { name: "Regenerate", exact: true })
+    .click();
+  await expect(link).not.toContainText(url);
+  expect((await request.get(url)).status()).toBe(404);
+
+  await page
+    .getByRole("group", { name: "Calendar feed" })
+    .locator('[data-slot="switch-control"]')
+    .click();
+  await expect(page.getByRole("group", { name: "Feed link" })).toHaveCount(0);
+});

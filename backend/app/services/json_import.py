@@ -208,6 +208,8 @@ def _wipe(connection: Any, user_id: str, *, keep_settings: bool) -> list[str]:
     for table in reversed(Base.metadata.sorted_tables):
         if table.name == "settings" and keep_settings:
             continue
+        if table.name == "calendar_feed_tokens":
+            continue  # calendar apps keep their subscription through a restore
         connection.execute(delete(table).where(table.c.user_id == user_id))
     return keys
 

@@ -18,6 +18,7 @@ from app.routers import (
     archive,
     attachments,
     blocks,
+    calendar_sync,
     data,
     events,
     home,
@@ -72,6 +73,7 @@ for module in (
     attachments,
     archive,
     blocks,
+    calendar_sync,
     data,
     home,
     life_areas,
@@ -90,9 +92,11 @@ for module in (
 ):
     user_api.include_router(module.router)
 app.include_router(user_api)
-# Outside it, with their own checks: the cron secret, and signed storage URLs.
+# Outside it, with their own checks: the cron secret, signed storage URLs, and the
+# calendar feed's secret token.
 app.include_router(internal_cron.router)
 app.include_router(local_storage.router)
+app.include_router(calendar_sync.public_router)
 
 add_http_middleware(app, get_settings())
 

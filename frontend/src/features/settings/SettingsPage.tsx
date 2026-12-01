@@ -12,6 +12,7 @@ import { PANEL_DEFAULT_WIDTH, useDetailPanel } from "../../stores/detailPanelSto
 import { MODULES, useModules } from "../../stores/modulesStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
 import { AccountSection } from "./AccountSection";
+import { CalendarSyncSection } from "./CalendarSyncSection";
 import { SECONDARY_BUTTON, SelectMenu, SettingRow, useUpdateSettings } from "./controls";
 import { ImportExportSection } from "./ImportExportSection";
 import { RemindersSection } from "./RemindersSection";
@@ -59,6 +60,9 @@ export function SettingsPage() {
             </Section>
             <Section id="data" title="Data">
               <ImportExportSection />
+            </Section>
+            <Section id="calendar" title="Calendar sync">
+              <CalendarSyncSection />
             </Section>
             <Section id="account" title="Account">
               <AccountSection />

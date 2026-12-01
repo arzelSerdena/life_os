@@ -1101,6 +1101,60 @@ export type BlockTemplateUpdate = {
 };
 
 /**
+ * CalendarFeedRead
+ *
+ * The calendar feed. `path` is the secret link's path, None while the feed is off.
+ */
+export type CalendarFeedRead = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Path
+     */
+    path: string | null;
+    /**
+     * Include Events
+     */
+    include_events: boolean;
+    /**
+     * Include Timed Tasks
+     */
+    include_timed_tasks: boolean;
+    /**
+     * Include All Day Tasks
+     */
+    include_all_day_tasks: boolean;
+    /**
+     * Include Blocks
+     */
+    include_blocks: boolean;
+};
+
+/**
+ * CalendarFeedUpdate
+ */
+export type CalendarFeedUpdate = {
+    /**
+     * Include Events
+     */
+    include_events?: boolean | null;
+    /**
+     * Include Timed Tasks
+     */
+    include_timed_tasks?: boolean | null;
+    /**
+     * Include All Day Tasks
+     */
+    include_all_day_tasks?: boolean | null;
+    /**
+     * Include Blocks
+     */
+    include_blocks?: boolean | null;
+};
+
+/**
  * ChartPointRead
  */
 export type ChartPointRead = {
@@ -2254,6 +2308,44 @@ export type HomeStepRead = {
      */
     streak: number;
     metric: MetricRef | null;
+};
+
+/**
+ * IcsImportRequest
+ *
+ * The `.ics` file's text, and the life area its events go to (none: the Inbox).
+ */
+export type IcsImportRequest = {
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Life Area Id
+     */
+    life_area_id?: string | null;
+};
+
+/**
+ * IcsImportResult
+ */
+export type IcsImportResult = {
+    /**
+     * Imported
+     */
+    imported: number;
+    /**
+     * Duplicates
+     */
+    duplicates: number;
+    /**
+     * Warnings
+     */
+    warnings: number;
+    /**
+     * Messages
+     */
+    messages: Array<string>;
 };
 
 /**
@@ -7956,6 +8048,120 @@ export type UpdateBlockDayItemResponses = {
 };
 
 export type UpdateBlockDayItemResponse = UpdateBlockDayItemResponses[keyof UpdateBlockDayItemResponses];
+
+export type ExportEventsIcsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/export/events.ics';
+};
+
+export type ExportEventsIcsResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type ExportEventsIcsResponse = ExportEventsIcsResponses[keyof ExportEventsIcsResponses];
+
+export type ImportIcsData = {
+    body: IcsImportRequest;
+    path?: never;
+    query?: never;
+    url: '/api/import/ics';
+};
+
+export type ImportIcsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportIcsError = ImportIcsErrors[keyof ImportIcsErrors];
+
+export type ImportIcsResponses = {
+    /**
+     * Successful Response
+     */
+    200: IcsImportResult;
+};
+
+export type ImportIcsResponse = ImportIcsResponses[keyof ImportIcsResponses];
+
+export type TurnOffCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/feed';
+};
+
+export type TurnOffCalendarFeedResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type TurnOffCalendarFeedResponse = TurnOffCalendarFeedResponses[keyof TurnOffCalendarFeedResponses];
+
+export type GetCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/feed';
+};
+
+export type GetCalendarFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedRead;
+};
+
+export type GetCalendarFeedResponse = GetCalendarFeedResponses[keyof GetCalendarFeedResponses];
+
+export type UpdateCalendarFeedData = {
+    body: CalendarFeedUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/feed';
+};
+
+export type UpdateCalendarFeedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateCalendarFeedError = UpdateCalendarFeedErrors[keyof UpdateCalendarFeedErrors];
+
+export type UpdateCalendarFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedRead;
+};
+
+export type UpdateCalendarFeedResponse = UpdateCalendarFeedResponses[keyof UpdateCalendarFeedResponses];
+
+export type RegenerateCalendarFeedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/calendar/feed/regenerate';
+};
+
+export type RegenerateCalendarFeedResponses = {
+    /**
+     * Successful Response
+     */
+    200: CalendarFeedRead;
+};
+
+export type RegenerateCalendarFeedResponse = RegenerateCalendarFeedResponses[keyof RegenerateCalendarFeedResponses];
 
 export type ExportDataData = {
     body?: never;
