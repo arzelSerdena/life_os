@@ -57,7 +57,7 @@ ENTITY_TYPES = {model: name for name, model in ENTITY_MODELS.items()}
 # exception, a routine step's log for a day, or a metric entry). Its new_value holds a
 # snapshot, so undo only removes the row if nobody has changed it since.
 CREATED = "_created"
-SNAPSHOT_SKIP = {"id", "created_at", "updated_at"}
+SNAPSHOT_SKIP = {"id", "created_at", "updated_at", "search_vector"}
 
 
 def _dump(value: Any) -> str | None:

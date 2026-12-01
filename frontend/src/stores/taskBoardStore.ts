@@ -4,6 +4,7 @@ import type { ProjectGroup } from "../features/projects/boardRules";
 import type { TimelineZoom } from "../features/projects/timeline";
 import type { BoardGroup } from "../features/tasks/board";
 import type { FilterView, StoredFilters } from "../features/tasks/filters";
+import type { InboxTab } from "../features/tasks/inbox";
 
 /** The views with a Priority | Area switch. */
 export type GroupedView = "all" | "today";
@@ -21,6 +22,8 @@ type TaskBoardState = {
   collapsed: string[];
   /** The Inbox's right container: file by area, by date or by priority. */
   inboxPanel: InboxPanel;
+  /** The Inbox's tab: Unfiled, or Needs details. */
+  inboxTab: InboxTab;
   /** Each view's filter-and-sort choices; missing ones take the view's defaults. */
   filters: Partial<Record<FilterView, StoredFilters>>;
   /** Each view's List, Board or Table choice; missing ones follow the window (List on a phone). */
@@ -34,6 +37,7 @@ type TaskBoardState = {
   setLayout: (view: string, layout: TaskLayout) => void;
   setFilters: (view: FilterView, change: (current: StoredFilters) => StoredFilters) => void;
   setInboxPanel: (panel: InboxPanel) => void;
+  setInboxTab: (tab: InboxTab) => void;
   setGroup: (view: GroupedView, group: BoardGroup) => void;
   setProjectGroup: (group: ProjectGroup) => void;
   toggleCollapsed: (key: string) => void;
@@ -47,6 +51,7 @@ export const useTaskBoard = create<TaskBoardState>()(
       projectGroup: "priority",
       collapsed: [],
       inboxPanel: "areas",
+      inboxTab: "unfiled",
       filters: {},
       layouts: {},
       timelineZoom: "month",
@@ -60,6 +65,7 @@ export const useTaskBoard = create<TaskBoardState>()(
           filters: { ...state.filters, [view]: change(state.filters[view] ?? {}) },
         })),
       setInboxPanel: (inboxPanel) => set({ inboxPanel }),
+      setInboxTab: (inboxTab) => set({ inboxTab }),
       setGroup: (view, group) => set((state) => ({ groups: { ...state.groups, [view]: group } })),
       setProjectGroup: (projectGroup) => set({ projectGroup }),
       toggleCollapsed: (key) =>

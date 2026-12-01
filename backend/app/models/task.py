@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -17,6 +18,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import PRIORITY_CHECK, optional_owner_checks, project_owner_keys
+from app.models.search import search_column, search_index
+
+if TYPE_CHECKING:
+    from app.models.tag import Tag
 
 STATUS_CHECKS = (
     CheckConstraint("status IN ('todo', 'done', 'cancelled')", name="status_values"),
@@ -75,6 +80,7 @@ class Task(SoftDeleteMixin, BaseMixin, Base):
         Index("idx_tasks_user_scheduled", "user_id", "deleted_at", "scheduled_date"),
         Index("idx_tasks_user_status", "user_id", "deleted_at", "status"),
         Index("idx_tasks_user_project", "user_id", "project_id", "deleted_at"),
+        search_index("tasks"),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
@@ -97,11 +103,17 @@ class Task(SoftDeleteMixin, BaseMixin, Base):
     # A rough length; also how long the task is when dragged onto the Calendar.
     estimate_minutes: Mapped[int | None]
     rollover_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    search_vector = search_column("title", "notes")
 
     subtasks: Mapped[list[Subtask]] = relationship(
         order_by="(Subtask.sort_order, Subtask.id)",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    # Read-only: tags are set through `TaskTag` rows (services/tags.py). Every load of tasks
+    # fetches their tags in one more query.
+    tags: Mapped[list[Tag]] = relationship(
+        secondary="task_tags", viewonly=True, lazy="selectin", order_by="Tag.name"
     )
 
     @hybrid_property
@@ -123,6 +135,7 @@ class Subtask(BaseMixin, Base):
         CheckConstraint("length(title) BETWEEN 1 AND 200", name="title_length"),
         *SUBTASK_STATUS_CHECKS,
         Index("idx_subtasks_task", "task_id"),
+        search_index("subtasks"),
     )
 
     task_id: Mapped[UUID] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
@@ -130,3 +143,4 @@ class Subtask(BaseMixin, Base):
     status: Mapped[str] = mapped_column(Text, default="todo", server_default="todo")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
+    search_vector = search_column("title")

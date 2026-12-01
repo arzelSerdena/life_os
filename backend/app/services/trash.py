@@ -42,6 +42,7 @@ from app.models import (
 )
 from app.models.base import utc_now
 from app.models.soft_delete import INCLUDE_DELETED
+from app.services import tags
 from app.services.history import ENTITY_TYPES, ChangeRecorder
 
 RETENTION_DAYS = 30
@@ -402,6 +403,8 @@ def purge_older_than(session: Session, cutoff: datetime | None) -> int:
             query = query.where(column < cutoff)
         stamps.update(session.scalars(query.execution_options(**INCLUDE_DELETED)))
     count = _purge_groups(session, sorted(stamps))
+    # Deleted tags aren't listed in the Trash, but they leave with it.
+    tags.purge_deleted(session, cutoff)
     session.commit()
     session.expire_all()
     return count

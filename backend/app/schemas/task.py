@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.common import Notes, Title, UtcDatetime
+from app.schemas.tag import TagIds, TagRead
 
 Priority = Literal["high", "medium", "low", "none"]
 TaskStatus = Literal["todo", "done", "cancelled"]
@@ -90,6 +91,7 @@ class TaskRead(BaseModel):
     created_at: UtcDatetime
     updated_at: UtcDatetime
     subtasks: list[SubtaskRead]
+    tags: list[TagRead]
     # Filled in where tasks are listed rather than days: Tasks > All, project boards and
     # agendas (`services/block_refs.py`). None elsewhere.
     block_ref: BlockRef | None = None
@@ -114,6 +116,7 @@ class TaskCreate(BaseModel):
     project_id: UUID | None = None
     section_id: UUID | None = None
     subtasks: Annotated[list[Title], Field(max_length=100)] = []
+    tag_ids: TagIds = []
 
     @model_validator(mode="after")
     def _time_needs_date(self) -> Self:

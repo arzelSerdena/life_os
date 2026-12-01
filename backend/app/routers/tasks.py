@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query, status
 from app.db import SessionDep
 from app.models import Task
 from app.schemas.common import ErrorResponse
+from app.schemas.tag import ItemTags
 from app.schemas.task import (
     SubtaskCreate,
     SubtaskRead,
@@ -21,7 +22,7 @@ from app.schemas.task import (
     TaskUpdate,
 )
 from app.schemas.task_template import SeriesCancel, SeriesCancelResult, SeriesEdit, TaskTemplateRead
-from app.services import block_refs, templates
+from app.services import block_refs, tags, templates
 from app.services import tasks as service
 
 router = APIRouter(prefix="/api", tags=["tasks"])
@@ -98,6 +99,13 @@ def get_task(session: SessionDep, task_id: UUID) -> TaskRead:
 def update_task(session: SessionDep, task_id: UUID, data: TaskUpdate) -> TaskChange:
     """Change the fields sent. The batch undoes every change except to notes."""
     return _change(session, service.update_task(session, task_id, data))
+
+
+@router.put("/tasks/{task_id}/tags", responses=NOT_FOUND)
+def set_task_tags(session: SessionDep, task_id: UUID, data: ItemTags) -> TaskRead:
+    """Replace the task's tags with `tag_ids` (an empty list takes them all off)."""
+    task = tags.set_task_tags(session, service.get_task(session, task_id), data.tag_ids)
+    return _reads(session, [task])[0]
 
 
 @router.post("/tasks/{task_id}/move", responses={**NOT_FOUND, **CONFLICT})

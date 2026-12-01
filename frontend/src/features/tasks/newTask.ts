@@ -68,6 +68,8 @@ export type NewTaskValues = {
   dueDate: string | null;
   repeat: RepeatRule | null;
   subtasks: string[];
+  /** One-off tasks only: a recurring task's occurrences don't take tags yet. */
+  tagIds?: string[];
 };
 
 /** A recurring task's dates come from its scheduled date, else its due date, else today. */
@@ -123,6 +125,7 @@ export function createRequest(
         ...(values.scheduledTime ? { scheduled_time: values.scheduledTime } : {}),
         ...(values.scheduledEndTime ? { scheduled_end_time: values.scheduledEndTime } : {}),
         due_date: values.dueDate,
+        ...(values.tagIds?.length ? { tag_ids: values.tagIds } : {}),
       },
     };
   }

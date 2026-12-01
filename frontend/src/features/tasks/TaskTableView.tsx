@@ -1,12 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, CalendarDays, Flag, FolderInput } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   cancelTaskMutation,
   completeTaskMutation,
+  listTagsOptions,
   moveTaskMutation,
   reopenTaskMutation,
+  setTaskTagsMutation,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, TaskRead } from "../../client/types.gen";
 import { Scroll } from "../../components/Scroll";
@@ -17,6 +19,7 @@ import { areaDataAttribute } from "../life-areas/palette";
 import { MenuChip } from "../pickers/chips";
 import { DateChip } from "../pickers/DatePicker";
 import { OwnerCrumb } from "../pickers/OwnerPicker";
+import { TagsChip } from "../tags/TagPicker";
 import { isOverdue } from "./board";
 import { onListKey } from "./TaskList";
 import { RenameField } from "./TaskRow";
@@ -55,12 +58,18 @@ const HEADERS: { column: TableColumn; label: string }[] = [
   { column: "scheduled", label: "Scheduled" },
   { column: "due", label: "Due" },
   { column: "estimate", label: "Estimate" },
+  { column: "tags", label: "Tags" },
   { column: "owner", label: "Area / Project" },
 ];
 
-/** Title, status, priority, scheduled, due, estimate and owner; the owner column is optional. */
-function gridColumns(showOwner: boolean): string {
-  return `minmax(280px,1fr) 120px 112px 124px 124px 96px${showOwner ? " 200px" : ""}`;
+/**
+ * Title, status, priority, scheduled, due, estimate, tags and owner. Tags show once there are
+ * tags at all; the owner column is optional.
+ */
+function gridColumns(showTags: boolean, showOwner: boolean): string {
+  return `minmax(280px,1fr) 120px 112px 124px 124px 96px${showTags ? " 200px" : ""}${
+    showOwner ? " 200px" : ""
+  }`;
 }
 
 /**
@@ -95,8 +104,13 @@ export function TaskTableView({
     // The sticky header sits above the first row inside the same scroller.
     scrollMargin: TABLE_ROW_HEIGHT,
   });
-  const columns = gridColumns(showOwner);
-  const headers = showOwner ? HEADERS : HEADERS.filter((h) => h.column !== "owner");
+  const hasTags =
+    (useQuery(listTagsOptions()).data?.length ?? 0) > 0 ||
+    tasks.some((t) => (t.tags ?? []).length > 0);
+  const columns = gridColumns(hasTags, showOwner);
+  const headers = HEADERS.filter(
+    (h) => (showOwner || h.column !== "owner") && (hasTags || h.column !== "tags"),
+  );
   const row = (task: TaskRead, style?: React.CSSProperties) => (
     <TableRow
       key={task.id}
@@ -105,6 +119,7 @@ export function TaskTableView({
       lifeAreas={lifeAreas}
       projects={projects}
       showOwner={showOwner}
+      showTags={hasTags}
       columns={columns}
       style={style}
     />
@@ -188,6 +203,7 @@ function TableRow({
   lifeAreas,
   projects,
   showOwner,
+  showTags,
   columns,
   style,
 }: {
@@ -196,6 +212,7 @@ function TableRow({
   lifeAreas: readonly LifeAreaRead[];
   projects: readonly ProjectRead[];
   showOwner: boolean;
+  showTags: boolean;
   columns: string;
   style?: React.CSSProperties;
 }) {
@@ -210,6 +227,7 @@ function TableRow({
     onSuccess: (change) => showToast(`Cancelled “${task.title}”`, change.batch_id ?? null),
   });
   const reopen = useMutation(reopenTaskMutation());
+  const setTags = useMutation(setTaskTagsMutation());
   const move = useMutation({
     ...moveTaskMutation(),
     onSuccess: (change) => change.batch_id && showToast(`Moved “${task.title}”`, change.batch_id),
@@ -335,6 +353,14 @@ function TableRow({
           onChange={(estimate_minutes) => update.change(task.id, { estimate_minutes })}
         />
       </td>
+      {showTags && (
+        <td className={CELL}>
+          <TagsChip
+            tags={task.tags ?? []}
+            onChange={(tag_ids) => setTags.mutate({ path, body: { tag_ids } })}
+          />
+        </td>
+      )}
       {showOwner && (
         <td className={CELL}>
           <OwnerCrumb

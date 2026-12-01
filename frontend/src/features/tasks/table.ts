@@ -9,6 +9,7 @@ export type TableColumn =
   | "scheduled"
   | "due"
   | "estimate"
+  | "tags"
   | "owner";
 export type SortDirection = "asc" | "desc";
 export type TableSort = { column: TableColumn; direction: SortDirection } | null;
@@ -57,6 +58,8 @@ export function sortRows(tasks: readonly TaskRead[], sort: TableSort, owners: Ow
         return task.due_date;
       case "estimate":
         return task.estimate_minutes;
+      case "tags":
+        return task.tags?.[0]?.name.toLocaleLowerCase() ?? null;
       case "owner":
         return ownerName(task, owners).toLocaleLowerCase();
     }

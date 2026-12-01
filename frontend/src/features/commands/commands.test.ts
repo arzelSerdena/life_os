@@ -14,6 +14,8 @@ function hit(overrides: Partial<SearchHitRead>): SearchHitRead {
     life_area_color: null,
     project_id: null,
     project_title: null,
+    matched_in: "title",
+    snippet: null,
     ...overrides,
   };
 }
@@ -57,8 +59,20 @@ describe("paletteRows", () => {
     expect(rows.map((row) => row.key)).toEqual(["command-inbox", "task-1"]);
   });
 
-  it("is only commands when the query is blank", () => {
+  it("is only commands when the query is blank and nothing was opened yet", () => {
     expect(paletteRows("", []).every((row) => row.kind === "command")).toBe(true);
+  });
+
+  it("lists recently opened items first when the query is blank", () => {
+    const rows = paletteRows("", [], {}, [hit({ id: "9", title: "Pay rent" })]);
+    expect(rows[0]).toMatchObject({ key: "recent-9", group: "Recent" });
+    expect(rows.slice(1).every((row) => row.kind === "command")).toBe(true);
+  });
+
+  it("lists only commands after >", () => {
+    const rows = paletteRows("> inb", [hit({ title: "Inbox zero" })], {}, [hit({ id: "9" })]);
+    expect(rows.map((row) => row.key)).toEqual(["command-inbox"]);
+    expect(paletteRows(">", []).length).toBeGreaterThan(10);
   });
 
   it("leaves out the commands and items of modules that are off", () => {
@@ -76,6 +90,16 @@ describe("paletteRows", () => {
 });
 
 describe("hitMeta", () => {
+  it("says where a full-text match was found", () => {
+    expect(hitMeta(hit({ matched_in: "notes", snippet: "…the mortgage…" }))).toBe(
+      "Notes: …the mortgage… · Inbox",
+    );
+    expect(hitMeta(hit({ matched_in: "subtask", snippet: "Passport" }))).toBe(
+      "Subtask: Passport · Inbox",
+    );
+    expect(hitMeta(hit({ matched_in: "tag", snippet: "travel" }))).toBe("#travel · Inbox");
+  });
+
   it("says where a task lives, the Inbox for none, and Done when done", () => {
     expect(
       hitMeta(

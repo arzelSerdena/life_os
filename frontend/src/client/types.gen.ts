@@ -1647,6 +1647,10 @@ export type EventRead = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Tags
+     */
+    tags: Array<TagRead>;
 };
 
 /**
@@ -1988,6 +1992,18 @@ export type HomeStepRead = {
      */
     streak: number;
     metric: MetricRef | null;
+};
+
+/**
+ * ItemTags
+ *
+ * The item's whole set of tags (at most 20); tags left out are taken off.
+ */
+export type ItemTags = {
+    /**
+     * Tag Ids
+     */
+    tag_ids: Array<string>;
 };
 
 /**
@@ -4417,6 +4433,14 @@ export type SearchHitRead = {
      * Project Title
      */
     project_title: string | null;
+    /**
+     * Matched In
+     */
+    matched_in: 'title' | 'notes' | 'subtask' | 'tag';
+    /**
+     * Snippet
+     */
+    snippet: string | null;
 };
 
 /**
@@ -4780,6 +4804,103 @@ export type SubtaskUpdate = {
 };
 
 /**
+ * TagCreate
+ *
+ * A name of 1-40 characters with no spaces, commas or `#` (a leading `#` is dropped).
+ * Names are unique whatever their case.
+ */
+export type TagCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Color
+     */
+    color?: string | null;
+};
+
+/**
+ * TagMerge
+ *
+ * Merge this tag into `into_tag_id`: its items take that tag, and this one is deleted.
+ */
+export type TagMerge = {
+    /**
+     * Into Tag Id
+     */
+    into_tag_id: string;
+};
+
+/**
+ * TagRead
+ *
+ * A tag as items show it. `color` is a palette key, or None for neutral grey.
+ */
+export type TagRead = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Color
+     */
+    color: string | null;
+};
+
+/**
+ * TagSummary
+ *
+ * A tag in Settings > Tags, with how many live tasks and events carry it.
+ */
+export type TagSummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Color
+     */
+    color: string | null;
+    /**
+     * Task Count
+     */
+    task_count: number;
+    /**
+     * Event Count
+     */
+    event_count: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * TagUpdate
+ *
+ * Only the fields sent are changed; send `color: null` for neutral grey.
+ */
+export type TagUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Color
+     */
+    color?: string | null;
+};
+
+/**
  * TargetCreate
  *
  * 'reach_by' needs end_date (the deadline). 'per_period' needs period; without
@@ -4958,6 +5079,10 @@ export type TaskCreate = {
      * Subtasks
      */
     subtasks?: Array<string>;
+    /**
+     * Tag Ids
+     */
+    tag_ids?: Array<string>;
 };
 
 /**
@@ -5087,6 +5212,10 @@ export type TaskRead = {
      * Subtasks
      */
     subtasks: Array<SubtaskRead>;
+    /**
+     * Tags
+     */
+    tags: Array<TagRead>;
     block_ref?: BlockRef | null;
 };
 
@@ -9166,6 +9295,40 @@ export type UpdateTaskResponses = {
 
 export type UpdateTaskResponse = UpdateTaskResponses[keyof UpdateTaskResponses];
 
+export type SetTaskTagsData = {
+    body: ItemTags;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/tasks/{task_id}/tags';
+};
+
+export type SetTaskTagsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetTaskTagsError = SetTaskTagsErrors[keyof SetTaskTagsErrors];
+
+export type SetTaskTagsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TaskRead;
+};
+
+export type SetTaskTagsResponse = SetTaskTagsResponses[keyof SetTaskTagsResponses];
+
 export type MoveTaskData = {
     body: TaskMove;
     path: {
@@ -9933,6 +10096,10 @@ export type ListEventsData = {
          */
         project_id?: string | null;
         /**
+         * Inbox
+         */
+        inbox?: boolean;
+        /**
          * Include Cancelled
          */
         include_cancelled?: boolean;
@@ -10185,6 +10352,40 @@ export type PreviewEventDeleteResponses = {
 };
 
 export type PreviewEventDeleteResponse = PreviewEventDeleteResponses[keyof PreviewEventDeleteResponses];
+
+export type SetEventTagsData = {
+    body: ItemTags;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/tags';
+};
+
+export type SetEventTagsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetEventTagsError = SetEventTagsErrors[keyof SetEventTagsErrors];
+
+export type SetEventTagsResponses = {
+    /**
+     * Successful Response
+     */
+    200: EventRead;
+};
+
+export type SetEventTagsResponse = SetEventTagsResponses[keyof SetEventTagsResponses];
 
 export type MoveEventData = {
     body: EventMove;
@@ -11748,6 +11949,159 @@ export type SearchResponses = {
 };
 
 export type SearchResponse = SearchResponses[keyof SearchResponses];
+
+export type ListTagsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/tags';
+};
+
+export type ListTagsResponses = {
+    /**
+     * Response List Tags
+     *
+     * Successful Response
+     */
+    200: Array<TagSummary>;
+};
+
+export type ListTagsResponse = ListTagsResponses[keyof ListTagsResponses];
+
+export type CreateTagData = {
+    body: TagCreate;
+    path?: never;
+    query?: never;
+    url: '/api/tags';
+};
+
+export type CreateTagErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateTagError = CreateTagErrors[keyof CreateTagErrors];
+
+export type CreateTagResponses = {
+    /**
+     * Successful Response
+     */
+    201: TagRead;
+};
+
+export type CreateTagResponse = CreateTagResponses[keyof CreateTagResponses];
+
+export type DeleteTagData = {
+    body?: never;
+    path: {
+        /**
+         * Tag Id
+         */
+        tag_id: string;
+    };
+    query?: never;
+    url: '/api/tags/{tag_id}';
+};
+
+export type DeleteTagErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteTagError = DeleteTagErrors[keyof DeleteTagErrors];
+
+export type DeleteTagResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTagResponse = DeleteTagResponses[keyof DeleteTagResponses];
+
+export type UpdateTagData = {
+    body: TagUpdate;
+    path: {
+        /**
+         * Tag Id
+         */
+        tag_id: string;
+    };
+    query?: never;
+    url: '/api/tags/{tag_id}';
+};
+
+export type UpdateTagErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateTagError = UpdateTagErrors[keyof UpdateTagErrors];
+
+export type UpdateTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: TagRead;
+};
+
+export type UpdateTagResponse = UpdateTagResponses[keyof UpdateTagResponses];
+
+export type MergeTagData = {
+    body: TagMerge;
+    path: {
+        /**
+         * Tag Id
+         */
+        tag_id: string;
+    };
+    query?: never;
+    url: '/api/tags/{tag_id}/merge';
+};
+
+export type MergeTagErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MergeTagError = MergeTagErrors[keyof MergeTagErrors];
+
+export type MergeTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: TagRead;
+};
+
+export type MergeTagResponse = MergeTagResponses[keyof MergeTagResponses];
 
 export type EmptyTrashData = {
     body?: never;

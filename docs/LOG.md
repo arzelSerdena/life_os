@@ -4,6 +4,12 @@
 
 **Done**
 
+- **Slice 2B.2 (Tags, full-text search & Inbox tabs)** on `feat/tags-fts-inbox`:
+  - Migration `0004_tags_and_search.py`: `tags` (case-insensitive unique live names), `task_tags`, `event_tags`, the `evern_unaccent` function and generated `search_vector` columns with GIN indexes on tasks, subtasks, projects and tags.
+  - API: `GET/POST /api/tags`, `PATCH/DELETE /api/tags/{id}`, `POST /api/tags/{id}/merge`, `PUT /api/tasks/{id}/tags`, `PUT /api/events/{id}/tags`, `tag_ids` on task create, `tags` on `TaskRead`/`EventRead`, `GET /api/events?inbox=true`. `GET /api/search` adds full-text matches in notes, subtasks and tags, `#tag` queries, `matched_in` and `snippet`. Deleted tags leave with the Trash purge.
+  - Frontend: `features/tags/` (pills, the picker with create, helpers), Tags in the task and event panels, New task, cards, list rows and a Table column; Settings › Tags (`TagsSection.tsx`); the Ctrl K palette's Recent items, `>` commands and match snippets; the Inbox's Unfiled / Needs details tabs with unfiled events.
+  - Checks: pytest (new `test_tags.py`, full-text cases in `test_search.py`, tags in `test_tenancy.py` and `test_query_counts.py`), Vitest (new `tags.test.ts`, Inbox tabs, palette rows), Playwright (new `e2e/tags.spec.ts`; `inbox.spec.ts` covers the tabs and an unfiled event).
+
 - **Slice 2B.1 (Table view, Timeline view & list virtualization)** on `feat/table-timeline-views` (frontend only):
   - `features/tasks/TaskTableView.tsx`: sticky header and Title column, 36 px rows, sortable headers (`table.ts`: `sortRows`, `nextSort`), inline editing of title (double-click), status, priority, scheduled and due dates, estimate (`parseEstimate`) and area/project. On Tasks › All/Today/Completed/Cancelled (Layout › Table, which was a placeholder) and the project page (`ProjectTaskTable`).
   - `features/projects/ProjectTimelineView.tsx` + `timeline.ts`: Gantt-style bars from scheduled to due date, Week/Month/Quarter zoom, drag to move, drag an end to resize, arrow keys on a focused bar, click an empty track to schedule, Today hairline, opens on today.
@@ -50,10 +56,10 @@
 
 **Next**
 
-- Slice `2B.2` (`feat/tags-fts-inbox`; add a Tags column to the Table), then 2B.3–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
+- Slice `2B.3` (`feat/smart-typing-attachments`; `#tag` tokens can use `cleanTagName`/`newTagName` from `features/tags/tags.ts` and `POST /api/tags`), then 2B.4–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
 - Production: set `LIFE_OS_CRON_SECRET` and schedule the two cron calls daily; set `LIFE_OS_STORAGE_BACKEND=r2` with the four `LIFE_OS_R2_*` values; run uvicorn with `--proxy-headers` behind the host's proxy so per-address limits see the real client.
 - To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
-- Run `just migrate` (or `just app`) to apply `0002` and `0003` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
+- Run `just migrate` (or `just app`) to apply `0002`–`0004` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 
 ## 2026-11-30
 

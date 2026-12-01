@@ -16,7 +16,10 @@ def search(
     q: Annotated[str, Query(max_length=200)],
     limit: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[SearchHitRead]:
-    """Life areas, projects, routines and tasks whose title contains `q` (case-insensitive),
-    up to `limit` of each, in that order; titles starting with `q` first. Archived items and
+    """Life areas, projects, routines and tasks, up to `limit` of each, in that order.
+
+    Titles match when they contain `q` (ignoring case and accents); projects and tasks also
+    match by full-text search on every word of `q` in their notes, and tasks in a subtask or
+    a tag. `#name` finds tasks by tag. Title matches come first. Archived items and
     cancelled tasks are left out. A blank `q` finds nothing."""
     return [SearchHitRead.of(hit) for hit in service.search(session, q, limit)]

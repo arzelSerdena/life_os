@@ -10,6 +10,7 @@ import {
   Clock,
   Flag,
   Folder,
+  Hash,
   ListChecks,
   MapPin,
   Palette,
@@ -49,7 +50,9 @@ import {
   listMetricEntriesOptions,
   listProjectsOptions,
   reopenTaskMutation,
+  setEventTagsMutation,
   setRoutineStepDayMutation,
+  setTaskTagsMutation,
   updateEventMutation,
   updateLifeAreaMutation,
   updateMetricMutation,
@@ -107,6 +110,7 @@ import { OwnerCrumb, SectionCrumb } from "../pickers/OwnerPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { projectPath } from "../projects/paths";
 import { isOpenProject, PROJECT_STATUS } from "../projects/status";
+import { TagsChip } from "../tags/TagPicker";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import { parseSubtaskLines } from "../tasks/newTask";
 import {
@@ -539,6 +543,7 @@ function TaskPanel({ id }: { id: string }) {
     enabled: task?.template_id != null,
   }).data;
   const update = useMutation(updateTaskMutation());
+  const setTags = useMutation(setTaskTagsMutation());
   // The marker checks the task off in place; the ⋯ menu's Complete also offers Undo.
   const complete = useMutation(completeTaskMutation());
   const reopen = useMutation(reopenTaskMutation());
@@ -558,7 +563,12 @@ function TaskPanel({ id }: { id: string }) {
         marker={<TaskMarker done={isDone} title={task.title} onToggle={toggleDone} />}
         title={task.title}
         onRename={(title) => update.mutateAsync({ path, body: { title } })}
-        properties={taskProperties(task, template, (body) => update.mutate({ path, body }))}
+        properties={taskProperties(
+          task,
+          template,
+          (body) => update.mutate({ path, body }),
+          (tag_ids) => setTags.mutate({ path, body: { tag_ids } }),
+        )}
         content={<Subtasks task={task} />}
         notes={{
           key: `task-${id}`,
@@ -570,20 +580,28 @@ function TaskPanel({ id }: { id: string }) {
             ),
         }}
         actions={menu.actions}
-        error={owner.error ?? update.error ?? complete.error ?? reopen.error ?? menu.error}
+        error={
+          owner.error ??
+          update.error ??
+          setTags.error ??
+          complete.error ??
+          reopen.error ??
+          menu.error
+        }
       />
     </AreaScope>
   );
 }
 
 /**
- * A task's properties: its Date (when it's planned) first; Time, Priority and the Due date
- * only when set or added, so a plain task shows one row.
+ * A task's properties: its Date (when it's planned) first; Time, Priority, the Due date and
+ * Tags only when set or added, so a plain task shows one row.
  */
 function taskProperties(
   task: TaskRead,
   template: TaskTemplateRead | undefined,
   onChange: (body: Parameters<typeof updateTask>[0]["body"]) => void,
+  onTags: (tagIds: string[]) => void,
 ): PanelProperty[] {
   const now = today();
   const isOpen = task.status === "todo";
@@ -690,6 +708,14 @@ function taskProperties(
             : "No due date"}
         </DateChip>
       ),
+    },
+    {
+      id: "tags",
+      label: "Tags",
+      icon: Hash,
+      optional: true,
+      isSet: (task.tags ?? []).length > 0,
+      value: <TagsChip tags={task.tags ?? []} onChange={onTags} />,
     },
   );
   if (template?.rrule) {
@@ -904,6 +930,7 @@ function EventPanel({ id, day }: { id: string; day: string | null }) {
   const area = owner.area;
   const update = useMutation(updateEventMutation());
   const editOcc = useMutation(editEventOccurrenceMutation());
+  const setTags = useMutation(setEventTagsMutation());
   const saveNotes = useNotesSave();
   const [scope, setScope] = useState<"this" | "all">("this");
   const close = useDetailPanel((state) => state.close);
@@ -968,6 +995,10 @@ function EventPanel({ id, day }: { id: string; day: string | null }) {
                 }
               }}
             />
+            <TagsChip
+              tags={event.tags ?? []}
+              onChange={(tag_ids) => setTags.mutate({ path, body: { tag_ids } })}
+            />
             {event.cancelled_at && <Chip>Cancelled</Chip>}
           </>
         }
@@ -1024,7 +1055,7 @@ function EventPanel({ id, day }: { id: string; day: string | null }) {
                 ),
         }}
         actions={menu.actions}
-        error={owner.error ?? update.error ?? editOcc.error ?? menu.error}
+        error={owner.error ?? update.error ?? editOcc.error ?? setTags.error ?? menu.error}
       />
       {menu.dialogs}
     </AreaScope>

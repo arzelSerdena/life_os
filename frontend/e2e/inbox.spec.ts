@@ -3,14 +3,24 @@ import {
   addDays,
   createArea,
   createProject,
+  getEvent,
   getTask,
+  postEvent,
   postTask,
   serverToday,
   unique,
 } from "./api.ts";
 
 // The Inbox against a real API: filing a task with its hover actions, its keys and by
-// dragging it onto the right container, each with Undo.
+// dragging it onto the right container, each with Undo. Unfiled holds what has no area or
+// project (tasks and events); Needs details the filed tasks missing a date or a priority.
+
+async function showTab(page: Page, name: "Unfiled" | "Needs details") {
+  await page
+    .getByRole("radiogroup", { name: "Inbox tab" })
+    .getByRole("radio", { name: new RegExp(`^${name}`) })
+    .click();
+}
 
 /** Drags with small steps, so dnd-kit's pointer sensor sees a drag, not a click. */
 async function dragTo(page: Page, source: Locator, target: Locator) {
@@ -46,8 +56,13 @@ test("T schedules a focused card for today, and the Area menu files it out of th
   await page.goto("/tasks/inbox");
   const inbox = page.getByRole("region", { name: "Inbox tasks" });
   await expect(inbox.getByRole("button", { name: task.title })).toBeVisible();
+  // Filed but undated: under Needs details, not Unfiled.
+  await expect(inbox.getByRole("button", { name: undated.title })).toHaveCount(0);
+  await expect(inbox.getByRole("button", { name: sorted.title })).toHaveCount(0);
+  await showTab(page, "Needs details");
   await expect(inbox.getByRole("button", { name: undated.title })).toBeVisible();
   await expect(inbox.getByRole("button", { name: sorted.title })).toHaveCount(0);
+  await showTab(page, "Unfiled");
 
   await inbox.getByRole("button", { name: task.title }).focus();
   await page.keyboard.press("t");
@@ -111,11 +126,14 @@ test("Dragging a card onto a project or a priority files it", async ({ page, req
     page.locator(`[data-drop-target="project ${project.title}"]`),
   );
   await expect(page.getByText(`Moved “${first.title}” · ${project.title}`)).toBeVisible();
-  // It still has no scheduled date or priority, so it stays in the Inbox, now in its area.
-  await expect(card(first.title)).toBeVisible();
   await expect
     .poll(async () => getTask(request, first.id))
     .toMatchObject({ project_id: project.id, life_area_id: area.id });
+  // Filed, it leaves Unfiled; with no date or priority it waits under Needs details.
+  await expect(card(first.title)).toHaveCount(0);
+  await showTab(page, "Needs details");
+  await expect(card(first.title)).toBeVisible();
+  await showTab(page, "Unfiled");
 
   await page
     .getByRole("radiogroup", { name: "File by" })
@@ -126,4 +144,27 @@ test("Dragging a card onto a project or a priority files it", async ({ page, req
   // Priority alone doesn't file it out of the Inbox: it still has no life area.
   await expect(card(second.title)).toBeVisible();
   await expect(card(second.title).getByRole("img", { name: "High priority" })).toBeVisible();
+});
+
+test("An unfiled event is listed under Unfiled and filed into an area", async ({
+  page,
+  request,
+}) => {
+  const today = await serverToday(request);
+  const area = await createArea(request, unique("Family"), "rose");
+  const event = await postEvent(request, { title: unique("Recital"), start_date: today });
+
+  await page.goto("/tasks/inbox");
+  const inbox = page.getByRole("region", { name: "Inbox tasks" });
+  const card = inbox.locator("li", { hasText: event.title });
+  await expect(card).toContainText("Event · ");
+
+  await card.hover({ position: { x: 20, y: 12 } });
+  await inbox.getByRole("button", { name: `Move ${event.title} to an area` }).click();
+  await page.getByRole("menuitem", { name: area.title }).click();
+  await expect(page.getByText(`Moved “${event.title}” · ${area.title}`)).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await expect
+    .poll(async () => getEvent(request, event.id))
+    .toMatchObject({ life_area_id: area.id });
 });

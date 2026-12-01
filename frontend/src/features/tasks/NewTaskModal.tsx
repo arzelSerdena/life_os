@@ -7,6 +7,7 @@ import {
   createTaskTemplateMutation,
   listLifeAreasOptions,
   listProjectsOptions,
+  listTagsOptions,
 } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead } from "../../client/types.gen";
 import { submitOnModEnter } from "../../components/forms";
@@ -23,6 +24,7 @@ import { OwnerChip } from "../pickers/OwnerPicker";
 import { RepeatChip } from "../pickers/RepeatPicker";
 import { TimeRangeChip } from "../pickers/TimeRangeChip";
 import { isOpenProject } from "../projects/status";
+import { TagsChip } from "../tags/TagPicker";
 import type { Priority } from "./board";
 import {
   createRequest,
@@ -122,6 +124,7 @@ export function NewTaskModal({
   const set = (changes: Partial<NewTaskValues>) => setValues((old) => ({ ...old, ...changes }));
   const initialSnapshot = useRef(JSON.stringify(values));
   const guard = useDiscardGuard(JSON.stringify(values) !== initialSnapshot.current, onClose);
+  const allTags = useQuery(listTagsOptions()).data ?? [];
   const createTask = useMutation(createTaskMutation());
   const createTemplate = useMutation(createTaskTemplateMutation());
   const isPending = createTask.isPending || createTemplate.isPending;
@@ -282,6 +285,12 @@ export function NewTaskModal({
                     anchor={anchor}
                     onChange={(repeat) => set({ repeat })}
                   />
+                  {!values.repeat && (
+                    <TagsChip
+                      tags={allTags.filter((tag) => values.tagIds?.includes(tag.id))}
+                      onChange={(tagIds) => set({ tagIds })}
+                    />
+                  )}
                 </div>
 
                 <SubtaskDrafts

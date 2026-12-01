@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { taskRead as task } from "../../test-utils";
-import { addMonths, fileCounts, inboxList, monthGrid, nextMonday } from "./inbox";
+import { addMonths, fileCounts, inboxList, monthGrid, nextMonday, tabTasks } from "./inbox";
 
 test("the Inbox lists open tasks still to be sorted, oldest first", () => {
   const sorted = { life_area_id: "1", scheduled_date: "2026-11-16", priority: "low" as const };
@@ -48,4 +48,21 @@ test("Next week is the coming Monday, and months roll over the year", () => {
   expect(nextMonday("2026-11-22")).toBe("2026-11-23"); // a Sunday
   expect(addMonths("2026-12", 1)).toBe("2027-01");
   expect(addMonths("2026-01", -1)).toBe("2025-12");
+});
+
+describe("Inbox tabs", () => {
+  const owned = { life_area_id: "a1" };
+  it("splits the Inbox into Unfiled and Needs details", () => {
+    const unfiled = task({ priority: "high", scheduled_date: "2026-12-02" });
+    const undated = task({ ...owned, priority: "low" });
+    const noPriority = task({ ...owned, scheduled_date: "2026-12-02" });
+    const sorted = task({ ...owned, priority: "low", scheduled_date: "2026-12-02" });
+    const standalone = task({ project_id: "p1", priority: "low", scheduled_date: "2026-12-02" });
+    const tasks = [unfiled, undated, noPriority, sorted, standalone];
+
+    expect(tabTasks(tasks, "unfiled")).toEqual([unfiled]);
+    expect(tabTasks(tasks, "details")).toEqual([undated, noPriority]);
+    expect(tabTasks(tasks, "details", "date")).toEqual([undated]);
+    expect(tabTasks(tasks, "details", "priority")).toEqual([noPriority]);
+  });
 });

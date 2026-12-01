@@ -43,6 +43,7 @@ def _add(client: TestClient, count: int, tag: str) -> dict[str, str]:
         project = client.post(
             "/api/projects", json={"title": f"{tag} project {n}", "life_area_id": area}
         ).json()["id"]
+        tag_id = client.post("/api/tags", json={"name": f"{tag}-{n}"}).json()["id"]
         section = client.post(
             f"/api/projects/{project}/sections", json={"title": f"{tag} s{n}"}
         ).json()["id"]
@@ -52,6 +53,7 @@ def _add(client: TestClient, count: int, tag: str) -> dict[str, str]:
                 json={"title": f"{tag} task {n}", "scheduled_date": day, "due_date": day, **owner},
             ).json()["id"]
             client.post(f"/api/tasks/{task}/subtasks", json={"title": "sub"})
+            client.put(f"/api/tasks/{task}/tags", json={"tag_ids": [tag_id]})
         client.post(
             "/api/events",
             json={"title": f"{tag} event {n}", "start_date": day, "life_area_id": area},
@@ -74,6 +76,8 @@ def _queries(client: TestClient, session: Session, path: str) -> int:
 
 HOT = [
     "/api/home",
+    "/api/tags",
+    "/api/search?q=task",
     f"/api/week?start={TODAY.isoformat()}",
     "/api/tasks",
     "/api/projects",

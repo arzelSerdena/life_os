@@ -33,9 +33,17 @@ import { PANEL_OPENER, useDetailPanel } from "../../stores/detailPanelStore";
 import { useModules } from "../../stores/modulesStore";
 import { useNewEvent } from "../../stores/newEventStore";
 import { useNewTask } from "../../stores/newTaskStore";
+import { useRecent } from "../../stores/recentStore";
 import { useSidebarStore } from "../../stores/sidebarStore";
 import { areaDataAttribute } from "../life-areas/palette";
-import { type Command, hitMeta, hitTarget, type PaletteRow, paletteRows } from "./commands";
+import {
+  type Command,
+  hitMeta,
+  hitTarget,
+  type PaletteRow,
+  paletteRows,
+  searchQuery,
+} from "./commands";
 import { Keys } from "./Keys";
 
 const COMMAND_ICONS: Record<string, LucideIcon> = {
@@ -77,8 +85,10 @@ export function CommandPaletteHost() {
 }
 
 /**
- * Ctrl K: one field that finds any life area, project, routine or task by title and runs
- * commands (New task, Go to Today). ↑ ↓ pick a row, Enter opens it, Esc closes.
+ * Ctrl K: one field that finds any life area, project, routine or task (by title, and tasks
+ * and projects by full-text search in notes, subtasks and tags) and runs commands (New task,
+ * Go to Today). Blank, it lists recently opened items; `>` lists only commands. ↑ ↓ pick a
+ * row, Enter opens it, Esc closes.
  */
 function CommandPalette() {
   const close = useCommands((state) => state.close);
@@ -88,16 +98,21 @@ function CommandPalette() {
   const listRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
-  const q = useDebounced(query.trim(), SEARCH_DELAY_MS);
+  const wanted = searchQuery(query);
+  const q = useDebounced(wanted, SEARCH_DELAY_MS);
   const search = useQuery({
     ...searchOptions({ query: { q, limit: 5 } }),
     enabled: q !== "",
     placeholderData: keepPreviousData,
   });
-  const hits = query.trim() !== "" && q !== "" ? (search.data ?? []) : [];
+  const hits = wanted !== "" && q !== "" ? (search.data ?? []) : [];
   const modules = useModules((state) => state.enabled);
-  const rows = useMemo(() => paletteRows(query, hits, modules), [query, hits, modules]);
-  const isSearching = query.trim() !== "" && (q !== query.trim() || search.isFetching);
+  const recent = useRecent((state) => state.items);
+  const rows = useMemo(
+    () => paletteRows(query, hits, modules, recent),
+    [query, hits, modules, recent],
+  );
+  const isSearching = wanted !== "" && (q !== wanted || search.isFetching);
 
   // A new query starts at the first row.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on each new query or result
@@ -157,7 +172,7 @@ function CommandPalette() {
               aria-controls={listId}
               aria-autocomplete="list"
               aria-activedescendant={rows.length > 0 ? optionId(active) : undefined}
-              placeholder="Search or run a command"
+              placeholder="Search, or type > for commands"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={onKeyDown}
@@ -309,6 +324,7 @@ function useRunRow() {
   const navigate = useNavigate();
   return (row: PaletteRow) => {
     if (row.kind === "hit") {
+      useRecent.getState().remember(row.hit);
       const target = hitTarget(row.hit);
       if (target.kind === "go") navigate(target.to);
       else useDetailPanel.getState().open({ kind: "task", id: target.id });

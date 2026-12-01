@@ -77,11 +77,15 @@ def list_events(
     *,
     life_area_id: UUID | None = None,
     project_id: UUID | None = None,
+    inbox: bool = False,
     include_cancelled: bool = False,
     include_archived: bool = False,
 ) -> Sequence[Event]:
-    """Events and series themselves, not their occurrences."""
+    """Events and series themselves, not their occurrences. `inbox` keeps those with no
+    owner (no life area and no project)."""
     query = select(Event)
+    if inbox:
+        query = query.where(Event.life_area_id.is_(None), Event.project_id.is_(None))
     if life_area_id is not None:
         query = query.where(Event.life_area_id == life_area_id)
     if project_id is not None:

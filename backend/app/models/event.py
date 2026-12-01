@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -16,6 +17,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, BaseMixin, SoftDeleteMixin
 from app.models.ownership import project_owner_keys
+
+if TYPE_CHECKING:
+    from app.models.tag import Tag
 
 TIME_CHECKS = (
     CheckConstraint("end_date IS NULL OR end_date >= start_date", name="ends_after_start"),
@@ -72,6 +76,10 @@ class Event(SoftDeleteMixin, BaseMixin, Base):
 
     exceptions: Mapped[list[EventException]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
+    )
+    # Read-only, as `Task.tags`: set through `EventTag` rows.
+    tags: Mapped[list[Tag]] = relationship(
+        secondary="event_tags", viewonly=True, lazy="selectin", order_by="Tag.name"
     )
 
     @property
