@@ -1,4 +1,4 @@
-"""Deleting an account: every row the user owns, then their Clerk user."""
+"""Deleting an account: every row the user owns, their stored files, then their Clerk user."""
 
 import json
 import logging
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Base
+from app.storage import Storage, get_storage, user_prefix
 from app.tenancy import current_user_id
 
 logger = logging.getLogger(__name__)
@@ -62,10 +63,16 @@ def delete_clerk_user(user_id: str) -> None:
         raise SignInAccountError from error
 
 
+def delete_user_files(user_id: str, storage: Storage | None = None) -> int:
+    """Delete every file the user stored (everything under `users/{user_id}/`)."""
+    return (storage or get_storage()).delete_prefix(user_prefix(user_id))
+
+
 def delete_account(session: Session) -> None:
-    """Delete the user's data, then their sign-in. The data goes first: if Clerk fails, the
-    user can still sign in (to an empty account) and try again, never the other way round,
-    where their data would be left behind with no way in."""
+    """Delete the user's data and files, then their sign-in. The data goes first: if Clerk
+    fails, the user can still sign in (to an empty account) and try again, never the other
+    way round, where their data would be left behind with no way in."""
     user_id = current_user_id(session)
     delete_user_rows(session)
+    delete_user_files(user_id)
     delete_clerk_user(user_id)

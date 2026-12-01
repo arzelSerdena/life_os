@@ -4,6 +4,16 @@
 
 **Done**
 
+- **Slice 4.5 (Storage, cron endpoints & security/perf guardrails)** on `feat/storage-cron-security`:
+  - `app/storage.py`: one `Storage` interface (`sign_upload`, `sign_download`, `size`, `delete`, `delete_prefix`) with `LocalStorage` (writes under `backend/data/uploads/`, HMAC-signed URLs served by `routers/local_storage.py`) and `R2Storage`. Keys are `users/{user_id}/{attachment_id}/{filename}` with sanitized names; 10 MB per file; downloads are always `Content-Disposition: attachment`. `app/s3.py` is a small standard-library SigV4 client (presigned PUT/GET, HEAD, ListObjectsV2, DeleteObjects), checked against AWS's published signature example: boto3 can't be installed alongside `python-dateutil` 4.
+  - `DELETE /api/account` also deletes the user's files (`users/{user_id}/`); a storage failure is a 502 that can be retried.
+  - `routers/internal_cron.py`: `POST /api/internal/cron/purge-trash` (every user's Trash older than 30 days, through `get_system_session` with `ALL_TENANTS`) and `/refresh-ics` (placeholder), behind `Authorization: Bearer <LIFE_OS_CRON_SECRET>` (503 when unset), outside the per-user API and the OpenAPI schema.
+  - `main.py`: the user routers now sit in one `APIRouter` carrying `_apply_settings`, so cron and storage routes skip sign-in. `app/security.py`: security headers on every response (CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`; HSTS in production), GZip over 1 KB, and CORS only when `LIFE_OS_CORS_ORIGINS` is set. The frontend sets Zod to `jitless` (`src/zodConfig.ts`) so the CSP needs no `unsafe-eval`; the built app was opened on every main screen with no violations.
+  - `app/rate_limit.py`: in-memory sliding window, 429 with `Retry-After`: search 120/min and export 6/min per user, local uploads 60/min and cron 30/min per address. `LIFE_OS_RATE_LIMITS_ENABLED`.
+  - `app/log_scrub.py`: a log record factory redacts JWTs, `Bearer` values, `/feed/<token>.ics`, URL signatures, `"notes"` values and SQL parameters (tracebacks too); production engines also use `hide_parameters`.
+  - N+1 audit (`tests/test_query_counts.py`: ten hot endpoints must run the same number of queries with 4× the data): fixed Home (subtasks now `selectinload`), `GET /api/projects` (sections, progress and has-items batched: `sections_by_project`, `progress_by_project`, `projects_with_items`) and the life-areas overview (batched progress).
+  - Checks: pytest 806 (new `test_security.py`, `test_storage.py`, `test_query_counts.py`), Vitest 407, Playwright 87 ("steps are added, renamed, moved…" on the routine page failed once in the full run on a menu re-render and passes alone).
+
 - **Slice 4.4 (Clerk sign-in & account deletion)** on `feat/clerk-auth-account`:
   - `app/auth.py`: Clerk session tokens verified RS256 against the cached JWKS (`exp`/`iat`/`sub` required, `azp` checked when `LIFE_OS_CLERK_AUTHORIZED_PARTIES` is set); `LIFE_OS_DEV_AUTH_BYPASS=true` keeps `dev_user_1` / `X-Dev-User-Id` locally (never in production). Turned on in `backend/.env`, `.env.example`, `conftest.py`, the e2e API and CI.
   - `DELETE /api/account` (`services/account.py`, `routers/account.py`): every row of the user in one transaction, then the Clerk user when `LIFE_OS_CLERK_SECRET_KEY` is set.
@@ -32,7 +42,8 @@
 
 **Next**
 
-- Slice `4.5` (`feat/storage-cron-security`): storage adapter, `CRON_SECRET` purge cron (`trash.purge_older_than` across users with `ALL_TENANTS`; storage objects also go in `services/account.py`), CORS, security headers, GZip, rate limits, log scrubbing, N+1 audit.
+- Slice `2B.1` (`feat/table-timeline-views`), then 2B.2–2B.5 (attachments in 2B.3 build on `app/storage.py`: a `pending` row, `sign_upload`, confirm with `size`, and the purge cron clears pending uploads over 24 h and trashed attachments' objects), 3.1–3.3.
+- Production: set `LIFE_OS_CRON_SECRET` and schedule the two cron calls daily; set `LIFE_OS_STORAGE_BACKEND=r2` with the four `LIFE_OS_R2_*` values; run uvicorn with `--proxy-headers` behind the host's proxy so per-address limits see the real client.
 - To turn on real sign-in: set `VITE_CLERK_PUBLISHABLE_KEY` (frontend), `LIFE_OS_CLERK_JWKS_URL`, `LIFE_OS_CLERK_AUTHORIZED_PARTIES` and `LIFE_OS_CLERK_SECRET_KEY` (backend), and turn the bypass off.
 - Run `just migrate` (or `just app`) to apply `0002` and `0003` to `evern_dev`; your data becomes `dev_user_1`'s and your zone is picked up from the browser on the first page load.
 

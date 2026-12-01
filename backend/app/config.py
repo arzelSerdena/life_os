@@ -26,7 +26,10 @@ class Settings(BaseSettings):
     test_database_url: str = LOCAL_TEST_DATABASE_URL
     # Migrations run against this when set (a direct, unpooled connection, as Neon needs).
     direct_database_url: str | None = None
+    # Other sites allowed to call the API from a browser (the app itself is same-origin).
     cors_origins: list[str] = []
+    # Limits search, export, uploads and the cron endpoints (`app.rate_limit`).
+    rate_limits_enabled: bool = True
     # Clerk sign-in: the instance's public keys (https://<instance>/.well-known/jwks.json),
     # the origins its tokens may come from (the `azp` claim; empty skips the check), and the
     # secret key that lets account deletion remove the Clerk user too.
@@ -42,6 +45,7 @@ class Settings(BaseSettings):
     r2_access_key_id: str | None = None
     r2_secret_access_key: str | None = None
     r2_bucket: str | None = None
+    # Shared with the outside scheduler that calls /api/internal/cron/*.
     cron_secret: str | None = None
     # The built frontend the API serves outside /api (`pnpm build` writes it).
     frontend_dist: Path = DEFAULT_FRONTEND_DIST

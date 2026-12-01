@@ -114,7 +114,11 @@ def get_home(session: Session) -> Home:
     templates.generate_occurrences(session, today, today)
 
     home = Home(today=today, setup=_setup(session))
-    open_tasks = select(Task).where(Task.status == "todo", in_live_area(Task.life_area_id))
+    open_tasks = (
+        select(Task)
+        .options(selectinload(Task.subtasks))
+        .where(Task.status == "todo", in_live_area(Task.life_area_id))
+    )
     home.overdue = session.scalars(
         open_tasks.where(Task.due_date < today).order_by(Task.due_date, Task.sort_order, Task.id)
     ).all()
@@ -182,6 +186,7 @@ def _completed_today(session: Session, today: date) -> list[Task]:
     """Tasks done today, newest first."""
     found = session.scalars(
         select(Task)
+        .options(selectinload(Task.subtasks))
         .where(
             Task.status == "done",
             in_live_area(Task.life_area_id),

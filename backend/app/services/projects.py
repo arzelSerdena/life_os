@@ -1,7 +1,8 @@
 """Projects and their sections. Status changes and archiving come with the cascade engine,
 because they change the project's tasks and events too."""
 
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
@@ -64,11 +65,21 @@ def get_project(session: Session, project_id: UUID) -> Project:
 
 
 def sections_of(session: Session, project: Project) -> Sequence[ProjectSection]:
-    return session.scalars(
+    return sections_by_project(session, [project.id]).get(project.id, [])
+
+
+def sections_by_project(
+    session: Session, project_ids: Iterable[UUID]
+) -> dict[UUID, list[ProjectSection]]:
+    """Each project's sections in order, for many projects in one query."""
+    found: dict[UUID, list[ProjectSection]] = defaultdict(list)
+    for section in session.scalars(
         select(ProjectSection)
-        .where(ProjectSection.project_id == project.id)
+        .where(ProjectSection.project_id.in_(list(project_ids)))
         .order_by(ProjectSection.sort_order, ProjectSection.id)
-    ).all()
+    ):
+        found[section.project_id].append(section)
+    return found
 
 
 def progress_of(session: Session, project: Project) -> Progress:
@@ -77,32 +88,53 @@ def progress_of(session: Session, project: Project) -> Progress:
     Recurring occurrences don't count: they are created a week at a time and would keep
     moving the total.
     """
-    done, total = session.execute(
+    return progress_by_project(session, [project.id]).get(project.id, Progress(0, 0))
+
+
+def progress_by_project(session: Session, project_ids: Iterable[UUID]) -> dict[UUID, Progress]:
+    """`progress_of` for many projects in one query. Projects with no tasks are left out."""
+    rows = session.execute(
         select(
+            Task.project_id,
             func.count(case((Task.status == "done", 1))),
             func.count(Task.id),
-        ).where(
-            Task.project_id == project.id,
+        )
+        .where(
+            Task.project_id.in_(list(project_ids)),
             Task.occurrence_date.is_(None),
             in_live_area(Task.life_area_id),
             Task.status != "cancelled",
         )
-    ).one()
-    return Progress(done=done, total=total)
+        .group_by(Task.project_id)
+    )
+    return {
+        project_id: Progress(done=done, total=total)
+        for project_id, done, total in rows
+        if project_id is not None
+    }
 
 
 def has_items(session: Session, project: Project) -> bool:
     """Whether anything belongs to the project, archived items included. Its sections
     don't count: they are deleted with it."""
-    if (
-        session.scalar(select(Project.id).where(Project.parent_project_id == project.id).limit(1))
-        is not None
-    ):
-        return True
-    return any(
-        session.scalar(select(model.id).where(model.project_id == project.id).limit(1)) is not None
-        for model in (Task, TaskTemplate, Event, Metric, RoutineStep)
+    return project.id in projects_with_items(session, [project.id])
+
+
+def projects_with_items(session: Session, project_ids: Iterable[UUID]) -> set[UUID]:
+    """Which of these projects hold anything (`has_items`), in one query per kind."""
+    ids = list(project_ids)
+    if not ids:
+        return set()
+    found = set(
+        session.scalars(
+            select(Project.parent_project_id).where(Project.parent_project_id.in_(ids)).distinct()
+        )
     )
+    for model in (Task, TaskTemplate, Event, Metric, RoutineStep):
+        found.update(
+            session.scalars(select(model.project_id).where(model.project_id.in_(ids)).distinct())
+        )
+    return {project_id for project_id in found if project_id is not None}
 
 
 def create_project(session: Session, data: ProjectCreate) -> Project:

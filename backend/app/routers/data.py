@@ -3,6 +3,7 @@ from sqlalchemy.engine import make_url
 
 from app.config import app_version
 from app.db import SessionDep
+from app.rate_limit import rate_limit
 from app.schemas.data import AboutRead
 from app.services import export
 
@@ -11,6 +12,7 @@ router = APIRouter(prefix="/api", tags=["data"])
 
 @router.get(
     "/export",
+    dependencies=[rate_limit("export", 6)],
     response_class=Response,
     responses={
         200: {

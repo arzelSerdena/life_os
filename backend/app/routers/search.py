@@ -3,13 +3,14 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.db import SessionDep
+from app.rate_limit import rate_limit
 from app.schemas.search import SearchHitRead
 from app.services import search as service
 
 router = APIRouter(prefix="/api", tags=["search"])
 
 
-@router.get("/search")
+@router.get("/search", dependencies=[rate_limit("search", 120)])
 def search(
     session: SessionDep,
     q: Annotated[str, Query(max_length=200)],
