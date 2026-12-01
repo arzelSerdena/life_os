@@ -8,11 +8,13 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { configureApiClient } from "./apiClient";
 import { AuthProvider } from "./auth/AuthProvider";
+import { startMonitoring } from "./monitoring";
 import { createQueryClient } from "./queryClient";
 import { applyTheme, readCachedTheme } from "./theme";
 import "./index.css";
 
 configureApiClient();
+void startMonitoring();
 applyTheme(readCachedTheme(), false);
 
 const rootElement = document.getElementById("root");

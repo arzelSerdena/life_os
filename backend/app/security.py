@@ -28,12 +28,17 @@ def _origin(url: str | None) -> str | None:
     if not url:
         return None
     parts = urlsplit(url)
-    return f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else None
+    if not parts.scheme or not parts.hostname:
+        return None
+    # Never the user info: a Sentry DSN carries its key there.
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{parts.hostname}{port}"
 
 
 def content_security_policy(settings: Settings) -> str:
     clerk = _origin(settings.clerk_jwks_url)
     storage = r2_endpoint(settings.r2_account_id) if settings.r2_account_id else None
+    sentry = _origin(settings.sentry_browser_dsn)
 
     def sources(*extra: str | None) -> str:
         return " ".join(["'self'", *(source for source in extra if source)])
@@ -44,7 +49,7 @@ def content_security_policy(settings: Settings) -> str:
         "style-src": "'self' 'unsafe-inline'",
         "img-src": sources("data:", "blob:", clerk and CLERK_IMAGES, storage),
         "font-src": "'self' data:",
-        "connect-src": sources(clerk, clerk and CLERK_TELEMETRY, storage),
+        "connect-src": sources(clerk, clerk and CLERK_TELEMETRY, storage, sentry),
         "media-src": "'self' data: blob:",
         "worker-src": "'self' blob:",
         "frame-src": sources(clerk and CLOUDFLARE_CHALLENGES),

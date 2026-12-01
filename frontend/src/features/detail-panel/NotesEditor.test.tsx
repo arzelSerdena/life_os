@@ -60,3 +60,39 @@ test.each([
 ])("a link to %s is allowed: %s", (url, allowed) => {
   expect(isSafeLink(url)).toBe(allowed);
 });
+
+test("raw HTML and script links in stored notes render inert", async () => {
+  const hostile = [
+    "Hello",
+    "",
+    "<script>window.__xss = 1</script>",
+    "",
+    '<img src="x" onerror="window.__xss = 2">',
+    "",
+    '<a href="javascript:window.__xss=3">click</a> [md](javascript:alert(1)) [ok](https://example.com)',
+    "",
+    '<iframe src="https://evil.example"></iframe>',
+  ].join("\n");
+  const { container } = render(
+    <NotesEditor
+      initialMarkdown={hostile}
+      onSave={async () => {}}
+      showSource={false}
+      toolbarContainer={null}
+      readOnly
+    />,
+  );
+  await screen.findByText(/Hello/);
+  const notes = container.querySelector(".notes-content");
+  expect(notes).not.toBeNull();
+  expect(notes?.querySelector("script, img, iframe, object, embed, style")).toBeNull();
+  for (const element of notes?.querySelectorAll("*") ?? []) {
+    for (const attribute of element.attributes) {
+      expect(attribute.name.startsWith("on")).toBe(false);
+    }
+  }
+  const hrefs = [...(notes?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
+  expect(hrefs.some((href) => href?.trim().toLowerCase().startsWith("javascript:"))).toBe(false);
+  expect(hrefs).toContain("https://example.com");
+  expect((window as { __xss?: number }).__xss).toBeUndefined();
+});
