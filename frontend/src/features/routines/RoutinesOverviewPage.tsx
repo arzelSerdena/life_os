@@ -15,6 +15,7 @@ import type {
 } from "../../client/types.gen";
 import { PageHeader } from "../../components/PageHeader";
 import { PeriodSwitch } from "../../components/PeriodSwitch";
+import { ProgressRing, type ProgressRingSegment } from "../../components/ProgressRing";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { CardEmpty, SectionCard } from "../../components/SectionCard";
@@ -25,7 +26,6 @@ import { type ItemTarget, itemMenuProps } from "../item-menu/target";
 import { useAreasContext } from "../life-areas/AreasLayout";
 import { CardMenu, type MenuOption } from "../life-areas/overview/CardMenu";
 import { areaDataAttribute } from "../life-areas/palette";
-import { ProgressRing, type ProgressRingSegment } from "../tasks/RoutinesPage";
 import { routineColumn } from "../tasks/routines";
 import {
   type OverviewSort,

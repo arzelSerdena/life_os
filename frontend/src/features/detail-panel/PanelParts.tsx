@@ -4,7 +4,9 @@ import {
   createContext,
   Fragment,
   type KeyboardEvent,
+  lazy,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useState,
@@ -16,7 +18,12 @@ import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { itemParam, useDetailPanel } from "../../stores/detailPanelStore";
-import { NotesEditor } from "./NotesEditor";
+
+// The editor brings Tiptap and ProseMirror; the item menus import this file too, so the
+// editor loads only when a panel with notes first opens.
+const NotesEditor = lazy(() =>
+  import("./NotesEditor").then((module) => ({ default: module.NotesEditor })),
+);
 
 /** The panel frame's bottom-centre slot, where the notes toolbar floats. */
 export const ToolbarSlot = createContext<HTMLElement | null>(null);
@@ -193,15 +200,17 @@ export function PanelView({
         {error ? <QueryError error={error} /> : null}
         {content}
         {notes && (
-          <NotesEditor
-            key={notes.key}
-            initialMarkdown={notes.markdown}
-            onSave={notes.save}
-            header={notes.header}
-            readOnly={notes.readOnly}
-            showSource={false}
-            toolbarContainer={toolbar}
-          />
+          <Suspense fallback={null}>
+            <NotesEditor
+              key={notes.key}
+              initialMarkdown={notes.markdown}
+              onSave={notes.save}
+              header={notes.header}
+              readOnly={notes.readOnly}
+              showSource={false}
+              toolbarContainer={toolbar}
+            />
+          </Suspense>
         )}
       </Scroll>
     </>

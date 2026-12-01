@@ -20,13 +20,13 @@ import {
 import type { LifeAreaRead, ProjectRead, RoutinePageRead } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { IconButton } from "../../components/IconButton";
+import { ProgressRing } from "../../components/ProgressRing";
 import { QueryError } from "../../components/QueryError";
 import { useChangeToast } from "../../stores/changeToastStore";
 import { itemMenuProps } from "../item-menu/target";
 import { shortDate } from "../life-areas/overview/format";
 import { areaDataAttribute } from "../life-areas/palette";
 import { addDays } from "../pickers/dates";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { type DayRow, dayCard, weekdayDate } from "./routine";
 import { skippedMessage } from "./SquarePopover";
 

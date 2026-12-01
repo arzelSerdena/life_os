@@ -23,6 +23,7 @@ import { createRoutineMutation } from "../../client/@tanstack/react-query.gen";
 import type { LifeAreaRead, ProjectRead, RoutineRead } from "../../client/types.gen";
 import { submitOnModEnter } from "../../components/forms";
 import { IconButton } from "../../components/IconButton";
+import { ProgressRing } from "../../components/ProgressRing";
 import { errorMessage } from "../../errors";
 import { useDiscardGuard } from "../confirming/useDiscardGuard";
 import { areaDataAttribute } from "../life-areas/palette";
@@ -31,7 +32,6 @@ import { dayDate } from "../pickers/dates";
 import { type Owner, OwnerChip } from "../pickers/OwnerPicker";
 import { RepeatChip } from "../pickers/RepeatPicker";
 import { type RepeatRule, simpleRule, toRRule } from "../pickers/repeat";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { newRoutineMissing, type StepDraft } from "./newRoutine";
 import { RoutineTimeChip } from "./RoutineTimeChip";
 

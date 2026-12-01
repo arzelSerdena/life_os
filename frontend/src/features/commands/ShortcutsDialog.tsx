@@ -2,31 +2,33 @@ import { Modal } from "@heroui/react";
 import { X } from "lucide-react";
 import { IconButton } from "../../components/IconButton";
 import { useCommands } from "../../stores/commandStore";
+import { GO_KEYS } from "./goShortcuts";
 import { Keys } from "./Keys";
 
-type Shortcut = { keys: string[][]; label: string };
+type Shortcut = { keys: string[][]; label: string; sequence?: boolean };
 
-/** Every shortcut, by where it works. Alternatives are separate key groups ("Ctrl N" or "N"). */
+/**
+ * Every shortcut, by where it works. Alternatives are separate key groups ("Ctrl N" or "N");
+ * `sequence` marks keys pressed one after the other (G, then H).
+ */
 export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
   {
-    title: "Everywhere",
+    title: "Capture",
     shortcuts: [
-      { keys: [["Ctrl", "K"]], label: "Search and run commands" },
       { keys: [["Ctrl", "N"], ["N"]], label: "New task" },
-      { keys: [["Ctrl", "B"]], label: "Show or hide the sidebar" },
-      { keys: [["Ctrl", "Z"]], label: "Undo" },
-      { keys: [["Shift", "F10"]], label: "Open the focused item's menu" },
-      { keys: [["Esc"]], label: "Close the pop-up or detail panel" },
-      { keys: [["?"]], label: "Keyboard shortcuts" },
+      { keys: [["Ctrl", "K"]], label: "Search and run commands" },
+      { keys: [["Ctrl", "Enter"]], label: "Save a pop-up's form" },
     ],
   },
   {
-    title: "Calendar",
+    title: "Navigation",
     shortcuts: [
-      { keys: [["D"]], label: "One day" },
-      { keys: [["W"], ["M"], ["Q"], ["Y"]], label: "Week, Month, Quarter, Year (or 1–4)" },
-      { keys: [["T"]], label: "Go to today" },
-      { keys: [["←"], ["→"]], label: "Previous or next period" },
+      ...GO_KEYS.map((go) => ({
+        keys: [["G"], [go.key.toUpperCase()]],
+        label: `Go to ${go.label}`,
+        sequence: true,
+      })),
+      { keys: [["Ctrl", "B"]], label: "Show or hide the sidebar" },
     ],
   },
   {
@@ -35,7 +37,22 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: [["J"], ["K"]], label: "Next or previous task (or ↓ ↑)" },
       { keys: [["Space"]], label: "Complete" },
       { keys: [["Enter"]], label: "Open in the panel" },
-      { keys: [["P"], ["D"], ["M"]], label: "Priority, date, move" },
+      { keys: [["P"]], label: "Priority" },
+      { keys: [["D"]], label: "Date" },
+      { keys: [["M"]], label: "Move to an area or project" },
+      { keys: [["Shift", "F10"]], label: "Open the focused item's menu" },
+    ],
+  },
+  {
+    title: "Calendar",
+    shortcuts: [
+      { keys: [["T"]], label: "Go to today" },
+      { keys: [["←"], ["→"]], label: "Previous or next period" },
+      { keys: [["D"]], label: "One day" },
+      { keys: [["W"], ["1"]], label: "Week" },
+      { keys: [["M"], ["2"]], label: "Month" },
+      { keys: [["Q"], ["3"]], label: "Quarter" },
+      { keys: [["Y"], ["4"]], label: "Year" },
     ],
   },
   {
@@ -44,6 +61,14 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: [["A"]], label: "Pick an area" },
       { keys: [["T"]], label: "Schedule today" },
       { keys: [["D"]], label: "Pick a date" },
+    ],
+  },
+  {
+    title: "Everywhere",
+    shortcuts: [
+      { keys: [["Ctrl", "Z"]], label: "Undo" },
+      { keys: [["Esc"]], label: "Close the pop-up or detail panel" },
+      { keys: [["?"]], label: "Keyboard shortcuts" },
     ],
   },
 ];
@@ -89,8 +114,10 @@ function ShortcutsDialog() {
                       <dd className="flex items-center gap-1.5">
                         {shortcut.keys.map((keys, index) => (
                           <span key={keys.join("+")} className="flex items-center gap-1.5">
-                            {index > 0 && shortcut.keys.length === 2 && (
-                              <span className="type-meta text-(--text-tertiary)">or</span>
+                            {index > 0 && (
+                              <span className="type-meta text-(--text-tertiary)">
+                                {shortcut.sequence ? "then" : "or"}
+                              </span>
                             )}
                             <Keys keys={keys} />
                           </span>

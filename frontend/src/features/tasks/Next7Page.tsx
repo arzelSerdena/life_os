@@ -39,6 +39,7 @@ import type {
 } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { PageHeader } from "../../components/PageHeader";
+import { ProgressRing } from "../../components/ProgressRing";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { useChangeToast } from "../../stores/changeToastStore";
@@ -67,7 +68,6 @@ import {
   NO_DATE,
   type RoutineDay,
 } from "./next7";
-import { ProgressRing } from "./RoutinesPage";
 import { AddButton, Counter, ProjectCard, SubgroupBlock } from "./TaskBoard";
 import { TaskCard } from "./TaskCard";
 import type { TasksData } from "./TasksLayout";

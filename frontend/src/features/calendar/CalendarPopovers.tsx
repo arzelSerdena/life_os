@@ -10,12 +10,12 @@ import {
 import type { RoutineStepDay } from "../../client/types.gen";
 import { EntityCheckbox } from "../../components/EntityCheckbox";
 import { IconButton } from "../../components/IconButton";
+import { ProgressRing } from "../../components/ProgressRing";
 import { Scroll } from "../../components/Scroll";
 import { useDetailPanel } from "../../stores/detailPanelStore";
 import { areaDataAttribute } from "../life-areas/palette";
 import { dayDate } from "../pickers/dates";
 import type { RoutineDay } from "../tasks/next7";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { EntryRow, ProjectSpanRow, type RowContext } from "./AgendaRow";
 import type { Entry } from "./calendar";
 import type { ColorOf } from "./GridEntry";

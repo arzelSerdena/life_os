@@ -80,7 +80,7 @@ export function useBlockTimerActions() {
         const running = store().run;
         if (running) save(running, Date.now());
         unlockAudio();
-        askForNotifications();
+        void askForNotifications();
         // The card's copy of the block serves the runner bar until its own query loads.
         const path = { path: { schedule_id: block.schedule_id, day: block.day } };
         if (!queryClient.getQueryData(getBlockDayQueryKey(path))) {
@@ -95,7 +95,7 @@ export function useBlockTimerActions() {
         const running = store().run;
         if (running) save(running, Date.now());
         unlockAudio();
-        askForNotifications();
+        void askForNotifications();
         store().setRun(startFocus(task, today(), Date.now(), minutes));
       },
 

@@ -187,7 +187,7 @@ test("Edit area opens the area in the detail panel, where its fields save on the
   const title = within(panel).getByRole("textbox", { name: "Title" });
   expect(title).toHaveValue("Health");
   expect(within(panel).getByRole("textbox", { name: "Vision" })).toHaveValue("Feel strong");
-  expect(within(panel).getByText("Keep these")).toBeInTheDocument();
+  expect(await within(panel).findByText("Keep these")).toBeInTheDocument();
 
   await user.clear(title);
   await user.type(title, "Fitness{Enter}");
@@ -206,7 +206,9 @@ test("notes render in the detail panel without a View Markdown toggle", async ()
   await user.click(await screen.findByRole("button", { name: "More actions for Health" }));
   await user.click(await screen.findByRole("menuitem", { name: "Edit area" }));
   const panel = await screen.findByRole("complementary", { name: "Details" });
-  expect(within(panel).getByRole("textbox", { name: "Notes" })).toHaveTextContent("Keep these");
+  expect(await within(panel).findByRole("textbox", { name: "Notes" })).toHaveTextContent(
+    "Keep these",
+  );
 
   await user.click(within(panel).getByRole("button", { name: "More actions" }));
   expect(screen.queryByRole("menuitem", { name: "View Markdown" })).not.toBeInTheDocument();

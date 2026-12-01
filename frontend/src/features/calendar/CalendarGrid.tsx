@@ -7,11 +7,11 @@ import "./calendar.css";
 import type { EventDropInfo, EventResizeDoneInfo } from "@fullcalendar/react";
 import { useMemo } from "react";
 import type { RoutineStepDay } from "../../client/types.gen";
+import { ProgressRing } from "../../components/ProgressRing";
 import { shortMonth } from "../life-areas/overview/format";
 import { addDays, weekdayIndex } from "../pickers/dates";
 import { formatTime, useTimeFormat } from "../tasks/format";
 import type { RoutineDay } from "../tasks/next7";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import {
   type CalendarView,
   canMove,

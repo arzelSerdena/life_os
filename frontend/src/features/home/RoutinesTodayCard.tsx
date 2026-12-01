@@ -12,6 +12,7 @@ import type {
   ProjectRead,
   RoutineStepDay,
 } from "../../client/types.gen";
+import { ProgressRing } from "../../components/ProgressRing";
 import { CardEmpty, SectionCard } from "../../components/SectionCard";
 import { addDays } from "../../period";
 import { useChangeToast } from "../../stores/changeToastStore";
@@ -21,7 +22,6 @@ import { useRowContextMenu } from "../item-menu/PointMenu";
 import { StepRow } from "../routines/DayCard";
 import { weekdayDate } from "../routines/routine";
 import { useRoutineDragGuard } from "../routines/useRoutineDragGuard";
-import { ProgressRing } from "../tasks/RoutinesPage";
 import { routineCount } from "./home";
 
 /** One block per routine due today, made from the routine page's Day card. A routine whose

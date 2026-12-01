@@ -70,3 +70,16 @@ test("? lists the shortcuts and the Calendar takes 1–4, ← → and T", async 
   await page.keyboard.press("1");
   await expect(page.getByRole("radio", { name: "Week" })).toHaveAttribute("aria-checked", "true");
 });
+
+test("G then a letter goes to a screen, and the letter doesn't also act there", async ({
+  page,
+}) => {
+  await page.goto("/home");
+  await page.locator("body").click({ position: { x: 600, y: 10 } });
+  await page.keyboard.press("g");
+  await page.keyboard.press("c");
+  await expect(page).toHaveURL(/\/calendar/);
+  await page.keyboard.press("g");
+  await page.keyboard.press("t");
+  await expect(page).toHaveURL(/\/tasks\/today/);
+});

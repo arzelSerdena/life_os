@@ -4,6 +4,19 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than the app; in their own files they stay cached
+        // (assets are served immutable) across app releases.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[/](react|react-dom|scheduler|react-router)[/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       // LIFE_OS_API_URL points a second dev server at another API, such as one on a scratch DB.

@@ -4,10 +4,12 @@ import { Outlet, useLocation, useSearchParams } from "react-router";
 import { BlockRunnerHost } from "../features/blocks/BlockRunnerBar";
 import { CommandPaletteHost } from "../features/commands/CommandPalette";
 import { useCommandShortcuts } from "../features/commands/commandShortcuts";
+import { useGoShortcuts } from "../features/commands/goShortcuts";
 import { ShortcutsHost } from "../features/commands/ShortcutsDialog";
 import { UndoToast } from "../features/deleting/UndoToast";
 import { NewEventHost } from "../features/events/NewEventModal";
 import { ItemMenuHost } from "../features/item-menu/ItemMenuHost";
+import { ReminderHost } from "../features/reminders/ReminderToast";
 import { NewTaskHost } from "../features/tasks/NewTaskModal";
 import { useNewTaskShortcut } from "../features/tasks/newTaskShortcut";
 import { useLayoutTier } from "../layout";
@@ -33,6 +35,7 @@ export function AppLayout() {
   useSidebarShortcut();
   useNewTaskShortcut();
   useCommandShortcuts();
+  useGoShortcuts();
   const hasPanel = useDetailPanel((state) => state.target !== null);
   const sidebar = useSidebarVisibility();
   const tier = useLayoutTier();
@@ -93,6 +96,7 @@ export function AppLayout() {
       <Suspense fallback={null}>{hasPanel && <DetailPanel />}</Suspense>
       <BlockRunnerHost />
       <UndoToast />
+      <ReminderHost />
       <NewTaskHost />
       <NewEventHost />
       <CommandPaletteHost />

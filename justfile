@@ -59,6 +59,7 @@ install: (backend "uv sync") (frontend "pnpm install")
 [working-directory: 'frontend']
 build:
     pnpm build
+    pnpm size
 
 # Apply database migrations
 [working-directory: 'backend']
