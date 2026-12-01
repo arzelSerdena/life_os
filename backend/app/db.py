@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.auth import UserIdDep
 from app.config import get_settings
-from app.tenancy import bind_user
+from app.tenancy import ALL_TENANTS, bind_user
 
 
 def create_db_engine(url: str, **kwargs: Any) -> Engine:
@@ -29,7 +29,9 @@ def create_db_engine(url: str, **kwargs: Any) -> Engine:
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_db_engine(get_settings().database_url)
+    settings = get_settings()
+    # In production, SQL errors and logs never carry the values (titles, notes) sent.
+    return create_db_engine(settings.database_url, hide_parameters=settings.app_env == "production")
 
 
 @lru_cache
@@ -45,3 +47,14 @@ def get_session(user_id: UserIdDep) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_system_session() -> Iterator[Session]:
+    """A session for jobs that work across every user (the cron endpoints). It skips the
+    tenancy filter, so only code that must see all users may use it."""
+    with get_session_factory()() as session:
+        session.info.update(ALL_TENANTS)
+        yield session
+
+
+SystemSessionDep = Annotated[Session, Depends(get_system_session)]

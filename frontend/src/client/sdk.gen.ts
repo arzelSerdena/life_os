@@ -22,8 +22,8 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Delete Account
  *
  * Delete the signed-in user's account: all their data, Trash included, for good, and
- * their sign-in. Answers 502 when the data is gone but the sign-in couldn't be removed;
- * sending the request again finishes the job.
+ * their files and their sign-in. Answers 502 when the data is gone but the files or the
+ * sign-in couldn't be removed; sending the request again finishes the job.
  */
 export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({ url: '/api/account', ...options });
 

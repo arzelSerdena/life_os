@@ -26,7 +26,7 @@ from app.models import (
 from app.services import metric_targets as targets
 from app.services.life_areas import list_life_areas
 from app.services.metric_entries import Entry, entries_of
-from app.services.projects import progress_of
+from app.services.projects import Progress, progress_by_project
 from app.services.routines import due_days
 from app.services.visibility import in_live_area
 
@@ -429,13 +429,14 @@ def _projects(session: Session, area_ids: list[UUID], today: date) -> list[Proje
             in_live_area(Project.life_area_id),
         )
     ).all()
+    progress_by_id = progress_by_project(session, [project.id for project in projects])
     results: list[ProjectsArea] = []
     for area_id in area_ids:
         own = [project for project in projects if project.life_area_id == area_id]
         done = total = 0
         elapsed_days = planned_days = 0
         for project in own:
-            progress = progress_of(session, project)
+            progress = progress_by_id.get(project.id, Progress(0, 0))
             done += progress.done
             total += progress.total
             if project.due_date is not None:

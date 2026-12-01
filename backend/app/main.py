@@ -1,13 +1,14 @@
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Request, status
+from fastapi import APIRouter, Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 
-from app import clock
+from app import clock, log_scrub
+from app.config import get_settings
 from app.db import SessionDep
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.frontend import add_frontend_route
@@ -19,7 +20,9 @@ from app.routers import (
     data,
     events,
     home,
+    internal_cron,
     life_areas,
+    local_storage,
     metrics,
     projects,
     routines,
@@ -30,7 +33,10 @@ from app.routers import (
     undo,
     week,
 )
+from app.security import add_http_middleware
 from app.services.app_settings import apply_user_settings
+
+log_scrub.install()
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -52,28 +58,36 @@ async def _apply_settings(request: Request, session: SessionDep) -> None:
     clock.use_settings(timezone=timezone, day_ends_at=day_ends_at, week_starts_on=week_starts_on)
 
 
-app = FastAPI(
-    title="Life OS API",
-    generate_unique_id_function=_operation_id,
-    dependencies=[Depends(_apply_settings)],
-)
-app.include_router(account.router)
-app.include_router(app_settings.router)
-app.include_router(archive.router)
-app.include_router(blocks.router)
-app.include_router(data.router)
-app.include_router(home.router)
-app.include_router(life_areas.router)
-app.include_router(projects.router)
-app.include_router(metrics.router)
-app.include_router(tasks.router)
-app.include_router(task_templates.router)
-app.include_router(events.router)
-app.include_router(week.router)
-app.include_router(routines.router)
-app.include_router(search.router)
-app.include_router(trash.router)
-app.include_router(undo.router)
+app = FastAPI(title="Life OS API", generate_unique_id_function=_operation_id)
+
+# The signed-in user's API: every route here reads the user's settings first.
+user_api = APIRouter(dependencies=[Depends(_apply_settings)])
+for module in (
+    account,
+    app_settings,
+    archive,
+    blocks,
+    data,
+    home,
+    life_areas,
+    projects,
+    metrics,
+    tasks,
+    task_templates,
+    events,
+    week,
+    routines,
+    search,
+    trash,
+    undo,
+):
+    user_api.include_router(module.router)
+app.include_router(user_api)
+# Outside it, with their own checks: the cron secret, and signed storage URLs.
+app.include_router(internal_cron.router)
+app.include_router(local_storage.router)
+
+add_http_middleware(app, get_settings())
 
 
 @app.exception_handler(NotFoundError)
@@ -97,7 +111,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
-@app.get("/api/health")
+@app.get("/api/health", dependencies=[Depends(_apply_settings)])
 def health(session: SessionDep) -> HealthResponse:
     session.execute(text("SELECT 1"))
     return HealthResponse(status="ok")

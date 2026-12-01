@@ -17,9 +17,11 @@ from sqlalchemy.orm import Session
 from app import clock
 from app.auth import DEFAULT_USER_ID, UserIdDep
 from app.config import get_settings
-from app.db import create_db_engine, get_session
+from app.db import create_db_engine, get_session, get_system_session
 from app.main import app
 from app.models import Base
+from app.rate_limit import limiter
+from app.storage import get_storage
 from app.tenancy import bind_user
 
 
@@ -29,6 +31,17 @@ def reset_clock() -> Iterator[None]:
     next."""
     yield
     clock.use_settings(timezone=clock.DEFAULT_TIMEZONE, day_ends_at=0, week_starts_on=0)
+
+
+@pytest.fixture(autouse=True)
+def isolated_storage_and_limits(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Files go to a fresh folder, never the dev uploads, and rate limits start at zero."""
+    monkeypatch.setattr(get_settings(), "local_storage_dir", tmp_path / "uploads")
+    get_storage.cache_clear()
+    limiter.reset()
+    yield
+    get_storage.cache_clear()
+    limiter.reset()
 
 
 @pytest.fixture(scope="session")
@@ -115,7 +128,19 @@ def client(session: Session) -> Iterator[TestClient]:
         finally:
             _use_user(session, DEFAULT_USER_ID)
 
+    def system_session() -> Iterator[Session]:
+        """The cron jobs' session: the same one, seeing every user."""
+        session.expunge_all()
+        session.info["all_tenants"] = True
+        try:
+            yield session
+        finally:
+            session.info.pop("all_tenants", None)
+            _use_user(session, DEFAULT_USER_ID)
+            session.expunge_all()
+
     app.dependency_overrides[get_session] = shared_session
+    app.dependency_overrides[get_system_session] = system_session
     with JsonClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

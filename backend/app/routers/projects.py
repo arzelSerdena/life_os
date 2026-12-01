@@ -1,4 +1,5 @@
 import datetime as dt
+from collections.abc import Sequence
 from typing import Any, Literal
 from uuid import UUID
 
@@ -6,7 +7,7 @@ from fastapi import APIRouter, status
 
 from app import clock
 from app.db import SessionDep
-from app.models import Project
+from app.models import Project, ProjectSection
 from app.schemas.area_page import AreaProjectRead, ProjectPageRead
 from app.schemas.common import ErrorResponse
 from app.schemas.overview import DateRangeRead, OverviewPeriod
@@ -44,8 +45,33 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
 
 
+def _reads(session: SessionDep, projects: Sequence[Project]) -> list[ProjectRead]:
+    """Many projects at once: their sections, progress and contents in a few queries."""
+    ids = [project.id for project in projects]
+    sections = service.sections_by_project(session, ids)
+    progress = service.progress_by_project(session, ids)
+    holding = service.projects_with_items(session, ids)
+    return [
+        _build(
+            project,
+            sections.get(project.id, []),
+            progress.get(project.id, service.Progress(0, 0)),
+            project.id in holding,
+        )
+        for project in projects
+    ]
+
+
 def _read(session: SessionDep, project: Project) -> ProjectRead:
-    progress = service.progress_of(session, project)
+    return _reads(session, [project])[0]
+
+
+def _build(
+    project: Project,
+    sections: Sequence[ProjectSection],
+    progress: service.Progress,
+    has_items: bool,
+) -> ProjectRead:
     return ProjectRead(
         id=project.id,
         life_area_id=project.life_area_id,
@@ -61,9 +87,9 @@ def _read(session: SessionDep, project: Project) -> ProjectRead:
         metrics_enabled=project.metrics_enabled,
         created_at=project.created_at,
         updated_at=project.updated_at,
-        sections=[SectionRead.model_validate(s) for s in service.sections_of(session, project)],
+        sections=[SectionRead.model_validate(section) for section in sections],
         progress=ProjectProgress(done=progress.done, total=progress.total),
-        has_items=service.has_items(session, project),
+        has_items=has_items,
     )
 
 
@@ -74,13 +100,13 @@ def list_projects(
     found = service.list_projects(
         session, life_area_id=life_area_id, include_archived=include_archived
     )
-    return [_read(session, project) for project in found]
+    return _reads(session, found)
 
 
 @router.post("/projects/reorder", responses=NOT_FOUND)
 def reorder_projects(session: SessionDep, data: ProjectReorder) -> list[ProjectRead]:
     """Set the display order of projects used in the sidebar."""
-    return [_read(session, project) for project in service.reorder_projects(session, data)]
+    return _reads(session, service.reorder_projects(session, data))
 
 
 @router.get("/projects/overview")
