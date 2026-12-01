@@ -27,6 +27,7 @@ from app.routers import (
     projects,
     routines,
     search,
+    tags,
     task_templates,
     tasks,
     trash,
@@ -78,6 +79,7 @@ for module in (
     week,
     routines,
     search,
+    tags,
     trash,
     undo,
 ):

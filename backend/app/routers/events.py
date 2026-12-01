@@ -21,8 +21,9 @@ from app.schemas.event import (
     OccurrenceScope,
 )
 from app.schemas.preview import EventDeletePreview
+from app.schemas.tag import ItemTags
 from app.services import events as service
-from app.services import previews
+from app.services import previews, tags
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -39,14 +40,17 @@ def list_events(
     session: SessionDep,
     life_area_id: UUID | None = None,
     project_id: UUID | None = None,
+    inbox: bool = False,
     include_cancelled: bool = False,
     include_archived: bool = False,
 ) -> list[EventRead]:
-    """Events and series themselves. For what happens on which day, list occurrences."""
+    """Events and series themselves. For what happens on which day, list occurrences.
+    `inbox` keeps events with no life area and no project."""
     found = service.list_events(
         session,
         life_area_id=life_area_id,
         project_id=project_id,
+        inbox=inbox,
         include_cancelled=include_cancelled,
         include_archived=include_archived,
     )
@@ -103,6 +107,13 @@ def preview_event_delete(
     """What deleting the event removes, for its confirmation. For one occurrence of a
     repeating event, pass its original date as `day` and the scope you'd delete with."""
     return previews.event_delete(session, service.get_event(session, event_id), day, scope)
+
+
+@router.put("/{event_id}/tags", responses=NOT_FOUND)
+def set_event_tags(session: SessionDep, event_id: UUID, data: ItemTags) -> EventRead:
+    """Replace the event's tags with `tag_ids` (an empty list takes them all off)."""
+    event = tags.set_event_tags(session, service.get_event(session, event_id), data.tag_ids)
+    return EventRead.model_validate(event)
 
 
 @router.post("/{event_id}/move", responses={**NOT_FOUND, **CONFLICT})

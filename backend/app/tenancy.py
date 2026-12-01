@@ -46,6 +46,7 @@ _TABLE_NAMES = {
     "block_schedules": "Block schedule",
     "block_instances": "Block day",
     "duration_presets": "Duration",
+    "tags": "Tag",
 }
 
 

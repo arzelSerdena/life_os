@@ -67,6 +67,7 @@ export function taskRead(overrides: Partial<TaskRead>): TaskRead {
     created_at: "2026-11-01T00:00:00Z",
     updated_at: "2026-11-01T00:00:00Z",
     subtasks: [],
+    tags: [],
     ...overrides,
   };
 }

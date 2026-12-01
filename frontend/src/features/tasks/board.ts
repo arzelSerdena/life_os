@@ -79,13 +79,14 @@ export function tasksForView(
 }
 
 /**
- * Whether an open task is in the Inbox, still to be sorted: it has no life area, or it is a
- * one-off task with no scheduled date or no priority. Recurring occurrences take their date and
- * priority from the series, so only a missing life area puts them here (as the API's `inbox`).
+ * Whether an open task is in the Inbox, still to be sorted: it has no owner (no life area and
+ * no project), or it is a one-off task with no scheduled date or no priority. Recurring
+ * occurrences take their date and priority from the series, so only a missing owner puts them
+ * here (as the API's `inbox`).
  */
 export function needsSorting(task: TaskRead): boolean {
   if (task.status !== "todo") return false;
-  if (task.life_area_id === null) return true;
+  if (task.life_area_id === null && task.project_id === null) return true;
   return task.template_id === null && (task.scheduled_date === null || task.priority === "none");
 }
 

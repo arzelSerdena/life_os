@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 from app import rrules
 from app.schemas.common import Notes, Title, UtcDatetime
+from app.schemas.tag import TagRead
 
 Location = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 OccurrenceScope = Literal["this", "following", "all"]
@@ -40,6 +41,7 @@ class EventRead(BaseModel):
     archived_at: UtcDatetime | None
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    tags: list[TagRead]
 
 
 class EventCreate(BaseModel):

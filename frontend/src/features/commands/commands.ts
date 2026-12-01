@@ -122,7 +122,19 @@ export type PaletteRow =
   | { key: string; group: PaletteGroup; kind: "command"; command: Command }
   | { key: string; group: PaletteGroup; kind: "hit"; hit: SearchHitRead };
 
-export type PaletteGroup = "Commands" | "Life areas" | "Projects" | "Routines" | "Tasks";
+export type PaletteGroup = "Recent" | "Commands" | "Life areas" | "Projects" | "Routines" | "Tasks";
+
+/** A query starting with `>` lists commands only (as in code editors). */
+export const COMMAND_PREFIX = ">";
+
+export function isCommandQuery(query: string): boolean {
+  return query.trimStart().startsWith(COMMAND_PREFIX);
+}
+
+/** What the search API is asked: nothing in command mode. */
+export function searchQuery(query: string): string {
+  return isCommandQuery(query) ? "" : query.trim();
+}
 
 const HIT_GROUPS: Record<SearchHitRead["kind"], PaletteGroup> = {
   life_area: "Life areas",
@@ -132,19 +144,24 @@ const HIT_GROUPS: Record<SearchHitRead["kind"], PaletteGroup> = {
 };
 
 /**
- * The palette's rows. With a query, the items found come first (areas, projects, routines,
- * tasks, as the API orders them) and then the matching commands, except that a command
- * matching from its first letter (typing "inb" for Go to Inbox) comes first.
+ * The palette's rows. Blank, the recently opened items and then every command. With a query,
+ * the items found come first (areas, projects, routines, tasks, as the API orders them) and
+ * then the matching commands, except that a command matching from its first letter (typing
+ * "inb" for Go to Inbox) comes first. A query starting with `>` lists only commands.
  */
 export function paletteRows(
   query: string,
   hits: SearchHitRead[],
   enabled: Partial<Record<ModuleKey, boolean>> = {},
+  recent: SearchHitRead[] = [],
 ): PaletteRow[] {
   const available = COMMANDS.filter(
     (command) => !command.module || enabled[command.module] !== false,
   );
-  const shownHits = hits.filter((hit) => hit.kind !== "routine" || enabled.routines !== false);
+  const shown = (hit: SearchHitRead) => hit.kind !== "routine" || enabled.routines !== false;
+  const commandMode = isCommandQuery(query);
+  if (commandMode) query = query.trimStart().slice(COMMAND_PREFIX.length);
+  const shownHits = commandMode ? [] : hits.filter(shown);
   const commands = filterCommands(query, available).map(
     (command): PaletteRow => ({
       key: `command-${command.id}`,
@@ -162,6 +179,12 @@ export function paletteRows(
     }),
   );
   const q = query.trim().toLowerCase();
+  if (q === "" && !commandMode) {
+    const recentRows = recent
+      .filter(shown)
+      .map((hit): PaletteRow => ({ key: `recent-${hit.id}`, group: "Recent", kind: "hit", hit }));
+    return [...recentRows, ...commands];
+  }
   const leads =
     q !== "" &&
     commands.some(
@@ -175,9 +198,26 @@ export function paletteRows(
 
 const STATUS_NAMES: Record<string, string> = { done: "Done", cancelled: "Cancelled" };
 
-/** The data line under an item: where it lives and, when finished, its status. */
+const MATCH_LABELS: Record<SearchHitRead["matched_in"], string> = {
+  title: "",
+  notes: "Notes",
+  subtask: "Subtask",
+  tag: "Tag",
+};
+
+/** Where the query matched, when not in the title: "Notes: …the stretch…", "#travel". */
+export function hitMatch(hit: SearchHitRead): string {
+  if (hit.matched_in === "title" || !hit.snippet) return "";
+  if (hit.matched_in === "tag") return `#${hit.snippet}`;
+  return `${MATCH_LABELS[hit.matched_in]}: ${hit.snippet}`;
+}
+
+/** The data line beside an item: where the query matched (when not in its title), where
+ * it lives and, when finished, its status. */
 export function hitMeta(hit: SearchHitRead): string {
   const parts: string[] = [];
+  const match = hitMatch(hit);
+  if (match) parts.push(match);
   if (hit.kind === "project" || hit.kind === "task") {
     if (hit.life_area_title) parts.push(hit.life_area_title);
     if (hit.project_title) parts.push(hit.project_title);

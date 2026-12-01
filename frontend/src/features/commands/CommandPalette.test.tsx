@@ -23,6 +23,8 @@ const hits: SearchHitRead[] = [
     life_area_color: "teal",
     project_id: null,
     project_title: null,
+    matched_in: "title",
+    snippet: null,
   },
   {
     kind: "task",
@@ -34,6 +36,8 @@ const hits: SearchHitRead[] = [
     life_area_color: "teal",
     project_id: "7",
     project_title: "Run a marathon",
+    matched_in: "title",
+    snippet: null,
   },
 ];
 

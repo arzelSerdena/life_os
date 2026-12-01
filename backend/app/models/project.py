@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, BaseMixin, SoftDeleteMixin
+from app.models.search import search_column, search_index
 
 
 class Project(SoftDeleteMixin, BaseMixin, Base):
@@ -55,6 +56,7 @@ class Project(SoftDeleteMixin, BaseMixin, Base):
         Index("idx_projects_life_area", "life_area_id"),
         Index("idx_projects_parent", "parent_project_id", "life_area_id"),
         Index("idx_projects_deleted", "deleted_at", postgresql_where="deleted_at IS NOT NULL"),
+        search_index("projects"),
     )
 
     life_area_id: Mapped[UUID | None] = mapped_column(ForeignKey("life_areas.id"))
@@ -69,6 +71,7 @@ class Project(SoftDeleteMixin, BaseMixin, Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
     metrics_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    search_vector = search_column("title", "notes")
 
     @property
     def is_open(self) -> bool:

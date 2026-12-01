@@ -10,28 +10,38 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { Button, Dropdown, Label, Popover } from "@heroui/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Folder, Sun } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useState } from "react";
-import type { TaskRead } from "../../client/types.gen";
+import { listEventsOptions, moveEventMutation } from "../../client/@tanstack/react-query.gen";
+import type { EventRead, TaskRead } from "../../client/types.gen";
 import { IconButton } from "../../components/IconButton";
 import { QueryError } from "../../components/QueryError";
 import { Scroll } from "../../components/Scroll";
 import { SegmentSwitch } from "../../components/SegmentSwitch";
 import { compareIds } from "../../ids";
+import { useChangeToast } from "../../stores/changeToastStore";
 import { useTaskBoard } from "../../stores/taskBoardStore";
+import { PanelLink } from "../detail-panel/PanelLink";
+import { shortDate } from "../life-areas/overview/format";
 import { areaDataAttribute } from "../life-areas/palette";
 import { DatePanel } from "../pickers/DatePicker";
 import { PRIORITIES } from "./board";
 import { FilterMenu, useClearFilters, useViewFilters } from "./FilterMenu";
 import { sortTasks, taskShown } from "./filters";
+import { formatTime, useTimeFormat } from "./format";
 import {
   addMonths,
+  type DetailsFilter,
   type FileTarget,
   fileCounts,
-  inboxList,
+  type InboxTab,
   monthGrid,
   monthTitle,
+  tabCounts,
+  tabTasks,
   targetId,
+  unfiledEvents,
 } from "./inbox";
 import { NewTaskButton } from "./NewTaskModal";
 import { usePageSpot } from "./newTaskShortcut";
@@ -44,18 +54,35 @@ import { useFileTask } from "./useFileTask";
 type File = (task: TaskRead, target: FileTarget) => void;
 
 /**
- * The Inbox: open tasks still to be sorted (no area, date or priority) on the left, and a
- * container on the right to file them into (Approved: Tasks › Inbox, with the Nov 16 and
- * Nov 19 decisions). Drag a card onto an area or
- * a project, a day or a priority; or use the card's hover actions, or A, T and D.
+ * The Inbox: what is still to be sorted on the left, and a container on the right to file it
+ * into (Approved: Tasks › Inbox, with the Nov 16 and Nov 19 decisions). Two tabs (2B.2):
+ * Unfiled, the tasks and events with no area or project, and Needs details, the filed tasks
+ * still missing a date or a priority. Drag a card onto an area or a project, a day or a
+ * priority; or use the card's hover actions, or A, T and D.
  */
 export function InboxPage() {
   const { data, error } = useTasksContext();
+  const events = useQuery(listEventsOptions({ query: { inbox: true } })).data ?? [];
+  const tab = useTaskBoard((state) => state.inboxTab);
+  const setTab = useTaskBoard((state) => state.setInboxTab);
   usePageSpot({}, data?.today);
+  const counts = data ? tabCounts(data.tasks, events) : null;
   return (
     <>
       <header className="box-content flex h-(--page-header-height) shrink-0 items-center gap-3 px-(--page-gutter) pt-(--page-gutter)">
         <h1 className="truncate type-page-title text-(--page-title)">Inbox</h1>
+        <SegmentSwitch
+          label="Inbox tab"
+          value={tab}
+          options={[
+            { key: "unfiled", label: counts ? `Unfiled · ${counts.unfiled}` : "Unfiled" },
+            {
+              key: "details",
+              label: counts ? `Needs details · ${counts.details}` : "Needs details",
+            },
+          ]}
+          onChange={setTab}
+        />
         <div className="ml-auto flex items-center gap-2">
           {data && <FilterMenu view="inbox" layout="area" lifeAreas={data.lifeAreas} />}
           <NewTaskButton today={data?.today} />
@@ -68,38 +95,42 @@ export function InboxPage() {
       ) : !data ? (
         <p className="p-(--page-gutter) type-meta text-(--text-tertiary)">Loading…</p>
       ) : (
-        <Inbox data={data} />
+        <Inbox data={data} events={events} tab={tab} />
       )}
     </>
   );
 }
 
-function Inbox({ data }: { data: TasksData }) {
+function Inbox({ data, events, tab }: { data: TasksData; events: EventRead[]; tab: InboxTab }) {
   const { file, error } = useFileTask(data);
+  const fileEvent = useFileEvent(data);
   const [dragged, setDragged] = useState<TaskRead | null>(null);
-  const [tab, setTab] = useState<"all" | "area" | "scheduled" | "due">("all");
+  const [draggedEvent, setDraggedEvent] = useState<EventRead | null>(null);
+  const [detailsFilter, setDetailsFilter] = useState<DetailsFilter>("all");
   // A short move starts a drag, so a click still opens the card.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const filters = useViewFilters("inbox", "area");
   const clearFilters = useClearFilters("inbox");
-  const inbox = inboxList(data.tasks).filter((task) => {
-    if (tab === "area") return task.life_area_id === null;
-    if (tab === "scheduled") return task.scheduled_date === null;
-    if (tab === "due") return task.due_date === null;
-    return true;
-  });
+  const inbox = tabTasks(data.tasks, tab, detailsFilter);
   const tasks = sortTasks(
     inbox.filter((task) => taskShown(filters, task)),
     filters.sort,
   );
+  const shownEvents = tab === "unfiled" ? unfiledEvents(events) : [];
+  const isEmpty = inbox.length === 0 && shownEvents.length === 0;
 
-  const onDragStart = (event: DragStartEvent) =>
+  const onDragStart = (event: DragStartEvent) => {
     setDragged((event.active.data.current?.task as TaskRead | undefined) ?? null);
+    setDraggedEvent((event.active.data.current?.event as EventRead | undefined) ?? null);
+  };
   const onDragEnd = (event: DragEndEvent) => {
     setDragged(null);
+    setDraggedEvent(null);
     const task = event.active.data.current?.task as TaskRead | undefined;
+    const dropped = event.active.data.current?.event as EventRead | undefined;
     const target = event.over?.data.current?.target as FileTarget | undefined;
     if (task && target) file(task, target);
+    if (dropped && target) fileEvent(dropped, target);
   };
 
   return (
@@ -107,32 +138,38 @@ function Inbox({ data }: { data: TasksData }) {
       sensors={sensors}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      onDragCancel={() => setDragged(null)}
+      onDragCancel={() => {
+        setDragged(null);
+        setDraggedEvent(null);
+      }}
     >
       <div className="@container flex min-h-0 flex-1 gap-6 px-(--page-gutter) pt-[14px]">
         <section
           aria-label="Inbox tasks"
           className="flex min-h-0 min-w-[260px] flex-[0_0_calc((100cqw_-_64px)/5)] flex-col gap-2.5"
         >
-          <SegmentSwitch
-            label="Inbox filter"
-            value={tab}
-            options={[
-              { key: "all", label: "All" },
-              { key: "area", label: "No area" },
-              { key: "scheduled", label: "No scheduled" },
-              { key: "due", label: "No due" },
-            ]}
-            onChange={setTab}
-          />
+          {tab === "details" && (
+            <SegmentSwitch
+              label="Needs details filter"
+              value={detailsFilter}
+              options={[
+                { key: "all", label: "All" },
+                { key: "date", label: "No date" },
+                { key: "priority", label: "No priority" },
+              ]}
+              onChange={setDetailsFilter}
+            />
+          )}
           {error && (
             <p role="alert" className="mb-2 type-meta text-(--text-danger)">
               Couldn't file the task. Try again.
             </p>
           )}
-          {inbox.length === 0 ? (
-            <p className="px-0.5 py-2 type-body text-(--text-tertiary)">Inbox is empty.</p>
-          ) : tasks.length === 0 ? (
+          {isEmpty ? (
+            <p className="px-0.5 py-2 type-body text-(--text-tertiary)">
+              {tab === "unfiled" ? "Inbox is empty." : "Nothing needs details."}
+            </p>
+          ) : tasks.length === 0 && shownEvents.length === 0 ? (
             <div className="flex flex-col items-start gap-3 px-0.5 py-2">
               <p className="type-body text-(--text-tertiary)">No tasks match the filters.</p>
               <Button variant="secondary" size="sm" onPress={clearFilters}>
@@ -150,12 +187,28 @@ function Inbox({ data }: { data: TasksData }) {
                   dragging={dragged?.id === task.id}
                 />
               ))}
+              {shownEvents.map((event) => (
+                <InboxEventCard
+                  key={event.id}
+                  event={event}
+                  data={data}
+                  file={fileEvent}
+                  dragging={draggedEvent?.id === event.id}
+                />
+              ))}
             </Scroll>
           )}
         </section>
         <DropContainer data={data} />
       </div>
       <DragOverlay dropAnimation={null}>
+        {draggedEvent && (
+          <ul className="w-[300px] cursor-grabbing rounded-(--radius-8) shadow-(--effect-overlay)">
+            <li className="rounded-(--radius-8) border border-(--border-default) bg-(--bg-surface) px-3 py-2">
+              <EventCardBody event={draggedEvent} />
+            </li>
+          </ul>
+        )}
         {dragged && (
           <ul className="w-[300px] cursor-grabbing rounded-(--radius-8) shadow-(--effect-overlay)">
             <TaskCard
@@ -233,9 +286,9 @@ function InboxCard({
           }`}
         >
           <AreaMenu
-            task={task}
+            title={task.title}
             data={data}
-            file={file}
+            onPick={(target) => file(task, target)}
             isOpen={areaOpen}
             onOpenChange={setAreaOpen}
           />
@@ -257,6 +310,117 @@ function InboxCard({
         </div>
       }
     />
+  );
+}
+
+type FileEvent = (event: EventRead, target: FileTarget) => void;
+
+/** Files an event into an area or a project (dates and priorities don't apply to events). */
+function useFileEvent(data: TasksData): FileEvent {
+  const showToast = useChangeToast((state) => state.show);
+  const move = useMutation(moveEventMutation());
+  return (event, target) => {
+    if (target.kind !== "area" && target.kind !== "project") return;
+    const body = target.kind === "area" ? { life_area_id: target.id } : { project_id: target.id };
+    const name =
+      target.kind === "area"
+        ? data.lifeAreas.find((area) => area.id === target.id)?.title
+        : data.projects.find((project) => project.id === target.id)?.title;
+    move.mutate(
+      { path: { event_id: event.id }, body },
+      {
+        onSuccess: (change) => {
+          if (change.batch_id) {
+            showToast(`Moved “${event.title}” · ${name ?? target.kind}`, change.batch_id);
+          }
+        },
+      },
+    );
+  };
+}
+
+/** An event card's lines: the calendar mark and title, then "Event · Dec 5 · 9:00". */
+function EventCardBody({ event, title }: { event: EventRead; title?: ReactNode }) {
+  const timeFormat = useTimeFormat();
+  const when = [
+    shortDate(event.start_date),
+    event.start_time && formatTime(event.start_time, timeFormat),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <>
+      <div className="flex items-start gap-2">
+        <CalendarDays
+          aria-hidden
+          className="mt-0.5 size-3.5 shrink-0 text-(--text-tertiary)"
+          strokeWidth={2}
+        />
+        {title ?? (
+          <span className="flex-1 type-card-title text-(--text-primary)">{event.title}</span>
+        )}
+      </div>
+      <span className="pl-5.5 type-meta text-(--text-tertiary)">Event · {when}</span>
+    </>
+  );
+}
+
+/** An unfiled event: drag it onto an area or a project, or use Area ▾ (key A). */
+function InboxEventCard({
+  event,
+  data,
+  file,
+  dragging,
+}: {
+  event: EventRead;
+  data: TasksData;
+  file: FileEvent;
+  dragging: boolean;
+}) {
+  const [areaOpen, setAreaOpen] = useState(false);
+  const { setNodeRef, listeners } = useDraggable({ id: `event:${event.id}`, data: { event } });
+  const onKeyDown = (keyEvent: KeyboardEvent<HTMLLIElement>) => {
+    if (!keyEvent.currentTarget.contains(keyEvent.target as Node)) return;
+    if (keyEvent.altKey || keyEvent.ctrlKey || keyEvent.metaKey || keyEvent.shiftKey) return;
+    if (keyEvent.key.toLowerCase() !== "a") return;
+    keyEvent.preventDefault();
+    setAreaOpen(true);
+  };
+  return (
+    <li
+      ref={setNodeRef}
+      {...listeners}
+      onKeyDown={onKeyDown}
+      className={`group/card relative flex flex-col gap-0.5 rounded-(--radius-8) border border-(--border-default) bg-(--bg-surface) px-3 py-2 hover:border-(--border-strong) ${
+        dragging ? "border-[1.5px] border-dashed border-(--color-brand-500) [&>*]:invisible" : ""
+      }`}
+    >
+      <div
+        className={`absolute top-1.5 right-1.5 z-20 items-center gap-1 rounded-(--radius-6) bg-(--bg-surface) group-focus-within/card:flex group-hover/card:flex ${
+          areaOpen ? "flex" : "hidden"
+        }`}
+      >
+        <AreaMenu
+          title={event.title}
+          data={data}
+          onPick={(target) => file(event, target)}
+          isOpen={areaOpen}
+          onOpenChange={setAreaOpen}
+        />
+      </div>
+      <EventCardBody
+        event={event}
+        title={
+          <PanelLink
+            stretched
+            target={{ kind: "event", id: event.id, day: null }}
+            className="flex-1 type-card-title text-(--text-primary)"
+          >
+            {event.title}
+          </PanelLink>
+        }
+      />
+    </li>
   );
 }
 
@@ -283,15 +447,15 @@ function ActionButton({
 
 /** Area ▾: every area with its active projects under it. */
 function AreaMenu({
-  task,
+  title,
   data,
-  file,
+  onPick,
   isOpen,
   onOpenChange,
 }: {
-  task: TaskRead;
+  title: string;
   data: TasksData;
-  file: File;
+  onPick: (target: FileTarget) => void;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -301,7 +465,7 @@ function AreaMenu({
       .sort((a, b) => a.sort_order - b.sort_order || compareIds(a.id, b.id));
   return (
     <Dropdown isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Button aria-label={`Move ${task.title} to an area`} aria-keyshortcuts="A" className={ACTION}>
+      <Button aria-label={`Move ${title} to an area`} aria-keyshortcuts="A" className={ACTION}>
         Area
         <ChevronDown aria-hidden strokeWidth={2} />
       </Button>
@@ -310,7 +474,7 @@ function AreaMenu({
           aria-label="Move to"
           onAction={(key) => {
             const [kind, id] = String(key).split(":");
-            file(task, { kind: kind as "area" | "project", id: String(id) });
+            onPick({ kind: kind as "area" | "project", id: String(id) });
           }}
         >
           {data.lifeAreas.flatMap((area) => [

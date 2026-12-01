@@ -66,6 +66,8 @@ def test_a_hit_carries_its_area_and_project(client: TestClient, session: Session
         "life_area_color": "teal",
         "project_id": project.id,
         "project_title": "Marathon",
+        "matched_in": "title",
+        "snippet": None,
     }
     assert by_title["Inbox run"]["life_area_id"] is None
     assert by_title["Inbox run"]["project_title"] is None
@@ -153,3 +155,80 @@ def test_search_folds_diacritics_and_case(client: TestClient, session: Session) 
     assert hits(client, "cafe") == [("task", "Café résumé")]
     assert hits(client, "resume") == [("task", "Café résumé")]
     assert hits(client, "CAFÉ") == [("task", "Café résumé")]
+
+
+# ---------- Full-text search
+
+
+def test_finds_tasks_by_words_in_their_notes(client: TestClient, session: Session) -> None:
+    add(session, Task(title="Call the bank", notes="Ask about the mortgage renewal rates"))
+
+    found = search(client, "mortg renew")
+
+    assert [(h["title"], h["matched_in"]) for h in found] == [("Call the bank", "notes")]
+    assert "mortgage renewal" in found[0]["snippet"]
+
+
+def test_finds_tasks_by_subtask_and_by_tag(client: TestClient, session: Session) -> None:
+    task = Task(title="Pack for the trip")
+    add(session, task)
+    client.post(f"/api/tasks/{task.id}/subtasks", json={"title": "Passport and visa"})
+    tag = client.post("/api/tags", json={"name": "travel"}).json()
+    other = client.post("/api/tasks", json={"title": "Book hotel", "tag_ids": [tag["id"]]}).json()
+
+    by_subtask = search(client, "passport")
+    by_tag = search(client, "travel")
+
+    assert [(h["title"], h["matched_in"], h["snippet"]) for h in by_subtask] == [
+        ("Pack for the trip", "subtask", "Passport and visa")
+    ]
+    assert [(h["id"], h["matched_in"], h["snippet"]) for h in by_tag] == [
+        (other["id"], "tag", "travel")
+    ]
+
+
+def test_a_hash_query_finds_tasks_by_tag_alone(client: TestClient) -> None:
+    tag = client.post("/api/tags", json={"name": "Errands"}).json()
+    client.post("/api/tasks", json={"title": "Post office", "tag_ids": [tag["id"]]})
+    client.post("/api/tasks", json={"title": "errands list"})
+
+    assert hits(client, "#err") == [("task", "Post office")]
+
+
+def test_every_word_must_match_somewhere(client: TestClient, session: Session) -> None:
+    add(
+        session,
+        Task(title="Buy running shoes", notes="size 42"),
+        Task(title="Buy groceries"),
+    )
+
+    assert hits(client, "buy shoes") == [("task", "Buy running shoes")]
+    assert hits(client, "shoes 42") == [("task", "Buy running shoes")]
+
+
+def test_title_matches_come_before_notes_matches(client: TestClient, session: Session) -> None:
+    add(
+        session,
+        Task(title="Plan the week", notes="garden chores"),
+        Task(title="Garden"),
+    )
+
+    assert hits(client, "garden") == [("task", "Garden"), ("task", "Plan the week")]
+
+
+def test_finds_standalone_projects_and_projects_by_notes(
+    client: TestClient, session: Session
+) -> None:
+    client.post("/api/projects", json={"title": "Kitchen remodel", "notes": "Tiles from Lisbon"})
+
+    assert hits(client, "kitchen") == [("project", "Kitchen remodel")]
+    found = search(client, "lisbon")
+    assert [(h["title"], h["matched_in"], h["life_area_id"]) for h in found] == [
+        ("Kitchen remodel", "notes", None)
+    ]
+
+
+def test_full_text_folds_accents(client: TestClient, session: Session) -> None:
+    add(session, Task(title="Weekend", notes="Visit the café in São Paulo"))
+
+    assert hits(client, "sao cafe") == [("task", "Weekend")]

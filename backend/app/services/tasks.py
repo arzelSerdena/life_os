@@ -19,7 +19,7 @@ from app.schemas.task import (
     TaskStatus,
     TaskUpdate,
 )
-from app.services import templates, trash
+from app.services import tags, templates, trash
 from app.services.block_membership import release_moved_task
 from app.services.history import ChangeRecorder
 from app.services.ownership import ensure_owner_open, resolve_owner
@@ -102,7 +102,9 @@ def create_task(session: Session, data: TaskCreate) -> Task:
         allow_inbox=True,
     )
     task = Task(
-        **data.model_dump(exclude={"life_area_id", "project_id", "section_id", "subtasks"}),
+        **data.model_dump(
+            exclude={"life_area_id", "project_id", "section_id", "subtasks", "tag_ids"}
+        ),
         life_area_id=owner.life_area_id,
         project_id=owner.project_id,
         section_id=owner.section_id,
@@ -113,6 +115,9 @@ def create_task(session: Session, data: TaskCreate) -> Task:
         ],
     )
     session.add(task)
+    if data.tag_ids:
+        session.flush()
+        tags.add_task_tags(session, task, data.tag_ids)
     return _save(session, task)
 
 

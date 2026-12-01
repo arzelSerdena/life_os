@@ -24,6 +24,7 @@ import {
   THEMES,
   TIME_FORMATS,
 } from "./settings";
+import { TagsSection } from "./TagsSection";
 
 const DEFAULT_LAYOUT: LayoutState = {
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
@@ -48,6 +49,9 @@ export function SettingsPage() {
             </Section>
             <Section id="modules" title="Modules">
               <ModuleRows />
+            </Section>
+            <Section id="tags" title="Tags">
+              <TagsSection />
             </Section>
             <Section id="data" title="Data">
               <DataSection />

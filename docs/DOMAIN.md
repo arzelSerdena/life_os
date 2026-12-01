@@ -32,7 +32,8 @@ The business rules of Life OS: what each thing is, who owns it, how its status c
 | **Block step**     | A reusable step with a length, such as Recall · 5m, linked live into blocks.                             |
 | **Named duration** | A reusable length with a name, such as Deep focus · 50m.                                                  |
 | **Child block**    | A block placed inside another. One level only: a parent's children have no children.                     |
-| **Inbox**          | What still needs sorting: tasks and task templates with no owner (no life area and no project), plus one-off tasks with no scheduled date or no priority (Nov 19). The Inbox screen lists the open tasks among them. |
+| **Inbox**          | What still needs sorting: tasks and task templates with no owner (no life area and no project), plus one-off tasks with no scheduled date or no priority (Nov 19). The Inbox screen has two tabs (Dec 1, 2B.2): **Unfiled**, the open tasks and the events with no owner, and **Needs details**, the filed one-off tasks still missing a scheduled date or a priority. |
+| **Tag**            | A label on tasks and events (`#deep-work`): 1–40 characters, no spaces, commas or `#`, unique per user whatever the case, with an optional palette colour. Merging moves one tag's items onto another; deleting takes it off every item. Neither is undone. Recurring tasks' series don't carry tags yet. |
 | **Unscheduled**    | The Tasks view of open tasks that have a life area and neither a scheduled nor a due date.                |
 | **Overdue**        | An open task whose due date is before today. Listed in Today.                                             |
 | **Today**          | The local date, shifted by the `day_ends_at` setting (section 8).                                        |
@@ -404,6 +405,7 @@ Blocks are reusable, time-boxed execution containers (`docs/BLOCKS_PLAN.md`): th
 - Times are 12-hour by default (`time_format`); a 12-hour time on the hour drops ":00" (10 AM, 7 – 9 PM). A multi-day event says "Until 3 PM" on its last day.
 - Titles are 1–200 characters.
 - Notes are Markdown, up to 50,000 characters.
+- Search (Ctrl K) matches titles anywhere, ignoring case and accents, and full-text (every word of the query as the start of a word) in project and task notes, subtasks and tag names. `#name` finds tasks by tag.
 
 ---
 

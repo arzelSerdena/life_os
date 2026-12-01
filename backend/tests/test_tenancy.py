@@ -62,6 +62,8 @@ def world(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
         },
     )["id"]
     subtask = post(f"/api/tasks/{task}/subtasks", {"title": f"{SECRET} subtask"})["id"]
+    tag = post("/api/tags", {"name": f"{SECRET}-tag"})["id"]
+    _ok(client.put(f"/api/tasks/{task}/tags", json={"tag_ids": [tag]}))
     done = post("/api/tasks", {"title": f"{SECRET} done", "life_area_id": area})["id"]
     batch = post(f"/api/tasks/{done}/complete")["batch_id"]
     trashed = post("/api/tasks", {"title": f"{SECRET} trashed"})["id"]
@@ -112,6 +114,7 @@ def world(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]
         "section_id": section,
         "task_id": task,
         "subtask_id": subtask,
+        "tag_id": tag,
         "batch_id": batch,
         "trashed_task": trashed,
         "task_template": template,
@@ -193,6 +196,10 @@ _BODIES: dict[tuple[str, str], JSON] = {
     ("POST", "/api/metrics/{metric_id}/entries"): {"value": 1},
     ("POST", "/api/metrics/{metric_id}/targets"): {"kind": "reach_by", "target_value": 9},
     ("POST", "/api/tasks/{task_id}/subtasks"): {"title": "Mine"},
+    ("PUT", "/api/tasks/{task_id}/tags"): {"tag_ids": ["{tag_id}"]},
+    ("PUT", "/api/events/{event_id}/tags"): {"tag_ids": ["{tag_id}"]},
+    ("POST", "/api/tags"): {"name": "mine"},
+    ("POST", "/api/tags/{tag_id}/merge"): {"into_tag_id": "{tag_id}"},
     ("POST", "/api/tasks/{task_id}/series-edit"): {"scope": "all"},
     ("POST", "/api/tasks/{task_id}/series-cancel"): {"scope": "all"},
     ("POST", "/api/events/{event_id}/reschedule"): {"start_date": "{day}"},

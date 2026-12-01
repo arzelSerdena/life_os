@@ -13,6 +13,7 @@ import { isPendingDelete, usePendingDeletes } from "../../stores/pendingDeleteSt
 import { PanelLink } from "../detail-panel/PanelLink";
 import { shortDate } from "../life-areas/overview/format";
 import { areaDataAttribute } from "../life-areas/palette";
+import { TagPills } from "../tags/TagPills";
 import { isOverdue } from "./board";
 import { formatTime, useTimeFormat } from "./format";
 
@@ -88,6 +89,7 @@ export function TaskCard({
     task.rollover_count > 0 ||
     dateText !== null ||
     (showProject && project) ||
+    (task.tags ?? []).length > 0 ||
     subtasks.length > 0;
 
   return (
@@ -158,6 +160,7 @@ export function TaskCard({
               <span className="truncate">{project.title}</span>
             </span>
           )}
+          <TagPills tags={task.tags ?? []} />
           {subtasks.length > 0 && (
             <button
               type="button"

@@ -15,6 +15,7 @@ import { areaDataAttribute } from "../life-areas/palette";
 import { MenuChip } from "../pickers/chips";
 import { DateChip } from "../pickers/DatePicker";
 import { OwnerCrumb } from "../pickers/OwnerPicker";
+import { TagPills } from "../tags/TagPills";
 import { isOverdue } from "./board";
 import { useTaskUpdate } from "./useTaskUpdate";
 
@@ -127,6 +128,7 @@ export function TaskRow({
           </PanelLink>
         </span>
       )}
+      <TagPills tags={task.tags ?? []} className="shrink-0" />
       {isOpen && (
         <div className="relative z-10 flex shrink-0 items-center gap-1">
           {showOwner && (

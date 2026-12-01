@@ -26,6 +26,7 @@ from app.models.routine import (
     RoutineStep,
 )
 from app.models.status_change import StatusChange
+from app.models.tag import EventTag, Tag, TaskTag
 from app.models.task import Subtask, Task
 from app.models.task_template import TaskTemplate, TaskTemplateSubtask
 
@@ -43,6 +44,7 @@ __all__ = [
     "DurationPreset",
     "Event",
     "EventException",
+    "EventTag",
     "LifeArea",
     "Metric",
     "MetricEntry",
@@ -56,7 +58,9 @@ __all__ = [
     "RoutineStep",
     "StatusChange",
     "Subtask",
+    "Tag",
     "Task",
+    "TaskTag",
     "TaskTemplate",
     "TaskTemplateSubtask",
 ]
