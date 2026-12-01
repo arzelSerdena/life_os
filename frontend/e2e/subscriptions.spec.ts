@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addDays, createArea, postTask, serverToday, unique } from "./api.ts";
+import { addDays, createArea, createRoutine, serverToday, unique } from "./api.ts";
 
 // Subscribed calendars. The e2e API never reaches the internet, so Settings is tested with
 // addresses that fail (an error badge), and the read-only rendering with events added to
@@ -97,9 +97,10 @@ test("a subscribed calendar's events show read-only on the Calendar and can't be
 });
 
 test("Home lists today's subscribed events in the schedule", async ({ page, request }) => {
-  // Past the first-run setup: an area and a task.
+  // Past the first-run setup: an area and a routine. (Not a task: Tasks › All in the
+  // shared database virtualizes from 100 rows, which another spec relies on staying under.)
   await createArea(request, unique("Work"));
-  await postTask(request, { title: unique("Something to do") });
+  await createRoutine(request, { title: unique("Morning") });
   const title = unique("Standup from work");
   await page.route(/\/api\/home(\?|$)/, async (route) => {
     const response = await route.fetch();
