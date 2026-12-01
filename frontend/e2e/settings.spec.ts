@@ -31,3 +31,51 @@ test("Export downloads a zip of the data", async ({ page }) => {
     page.getByRole("status").filter({ hasText: /Exported life-os-.*\.zip · / }),
   ).toBeVisible();
 });
+
+test("Back up downloads a JSON backup that restores as nothing new", async ({ page }, testInfo) => {
+  await page.goto("/settings");
+
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("group", { name: "Back up everything" })
+    .getByRole("button", { name: "Back up" })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^evern-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+  const saved = testInfo.outputPath(file.suggestedFilename());
+  await file.saveAs(saved);
+  await page.getByLabel("Restore…").setInputFiles(saved);
+  const dialog = page.getByRole("alertdialog", { name: /^Restore “evern-backup-/ });
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click();
+
+  await expect(
+    page.getByRole("status").filter({ hasText: "Nothing to restore: it’s all here already" }),
+  ).toBeVisible();
+});
+
+test("Import CSV previews the rows and adds them as tasks", async ({ page, request }) => {
+  const stamp = Date.now().toString(36);
+  const csv = `Name,Due,Priority\nCSV first ${stamp},2026-12-20,high\nCSV second ${stamp},,\n`;
+  await page.goto("/settings");
+
+  await page.getByLabel("Import CSV…").setInputFiles({
+    name: "tasks.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  const dialog = page.getByRole("alertdialog", { name: "Import tasks from “tasks.csv”" });
+  await expect(dialog.getByText("Read as a spreadsheet · 2 tasks")).toBeVisible();
+  await expect(dialog.getByText(`CSV first ${stamp}`)).toBeVisible();
+  await dialog.getByRole("button", { name: "Import 2 tasks" }).click();
+
+  await expect(
+    page.getByRole("status").filter({ hasText: /Imported 2 tasks · tagged #import-/ }),
+  ).toBeVisible();
+  const tasks: { title: string; priority: string; due_date: string | null }[] = await (
+    await request.get("/api/tasks")
+  ).json();
+  const first = tasks.find((task) => task.title === `CSV first ${stamp}`);
+  expect(first).toMatchObject({ priority: "high", due_date: "2026-12-20" });
+  expect(tasks.some((task) => task.title === `CSV second ${stamp}`)).toBe(true);
+});

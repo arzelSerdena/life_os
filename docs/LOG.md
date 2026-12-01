@@ -4,6 +4,20 @@
 
 **Done**
 
+- **Slice 3.1 (JSON workspace backup/restore & CSV task import/export)** on `feat/json-csv-portability`:
+  - API (`routers/portability.py`): `GET /api/export/json` (every row the user owns, Trash included, by table, without `user_id`; `schema_version: 1` in the body and an `X-Schema-Version` header; undo history left out), `POST /api/import/json?mode=merge|replace` (`services/json_import.py`), `GET /api/export/tasks.csv` (BOM, readable columns with area/project/section/tag names), `POST /api/import/tasks.csv/preview` and `POST /api/import/tasks.csv` (`services/csv_import.py`). Imports are rate-limited (4/min; preview 30/min).
+  - JSON import: one transaction with Core inserts (`ON CONFLICT DO NOTHING`, so merge skips existing ids); replace deletes the user's rows first (keeping settings when the file has none). Every reference is checked against the importing user's own rows, so a row pointing at another user's (or at nothing) is skipped; ids another account already uses get new ids, with every reference remapped; attachments are kept only under the user's storage prefix, and files a replace drops are deleted after the commit. A file that breaks a constraint imports nothing (422).
+  - CSV import: BOM stripped, delimiter sniffed, header found under TickTick's metadata lines, columns auto-mapped by alias (Todoist, TickTick, Notion, Evern's own CSV, generic), source-aware priorities and statuses (Todoist 4 = high, TickTick 5/3/1, `-1` won't do), dates from ISO, US and written forms (Notion ranges take their start), tags split on commas/semicolons, a project or area column filing tasks by name (else the Inbox), optional `import-YYYY-MM-DD` tag; all in one commit.
+  - Fix: the zip and JSON exports read through `session.connection()`, since `session.execute` applied the Trash filter even to plain-table selects (the zip had been leaving trashed rows out).
+  - Frontend: `features/settings/ImportExportSection.tsx` replaces `DataSection.tsx` (Back up everything, Restore from backup with a Merge/Replace dialog, Export tasks, Import tasks, Export all data) and `CsvImportDialog.tsx` (column selects, the parsed first 5 rows with warnings, the import-tag switch).
+  - Checks: pytest (new `test_portability.py`: round-trip parity, merge idempotence, cross-account import, references to another user's rows, bad files, BOM/Todoist/TickTick/Notion mapping, atomic CSV import), Vitest (new `ImportExportSection.test.tsx`), Playwright (backup → restore and CSV import in `settings.spec.ts`).
+
+**Next**
+
+- Slice 3.2 (`feat/ics-import-and-outbound`), then 3.3 and the Stop Gate.
+
+**Earlier the same day**
+
 - **Slice 2B.5 (Browser reminders, shortcuts cheat-sheet & frontend performance)** on `feat/reminders-shortcuts-perf` (frontend only):
   - Reminders (`features/reminders/`): `reminders.ts` (`remindersFor` a day's open timed tasks and timed events, `dueReminders` from the lead time to 5 min after the start, once, snoozes due again whenever they end, `startsIn`), `useBrowserReminders` (today's `GET /api/days`, refreshed every 5 min, checked every 15 s; chime unless the block timer is muted, a system notification per item with its own `tag`, clicking it opens the item), `ReminderToast.tsx` (`ReminderHost` in `AppLayout`, top right, up to 3 cards with **Snooze 10m**, **Open** and ×). `stores/remindersStore.ts` keeps on/off, the lead time, fired keys (today's) and snoozes in the browser. Settings › Reminders (`RemindersSection.tsx`): the switch (off by default; turning it on is the only place notification permission is asked) and When (at the start, 5, 10, 15 or 30 min before). `blockAlarms.ts`: `notify` takes `tag` and `onClick`, `askForNotifications` resolves with the answer, `notificationPermission`.
   - Shortcuts: `features/commands/goShortcuts.ts` adds G then H / T / I / U / C / P / S (Home, Today, Inbox, Next 7 days, Calendar, Projects, Settings), listening in the capture phase so the second key never also acts on the page; the `?` sheet is regrouped into Capture, Navigation, Task lists, Calendar, Inbox card and Everywhere, with "then" between sequence keys.

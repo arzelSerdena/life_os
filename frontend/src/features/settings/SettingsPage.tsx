@@ -13,7 +13,7 @@ import { MODULES, useModules } from "../../stores/modulesStore";
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarStore } from "../../stores/sidebarStore";
 import { AccountSection } from "./AccountSection";
 import { SECONDARY_BUTTON, SelectMenu, SettingRow, useUpdateSettings } from "./controls";
-import { DataSection } from "./DataSection";
+import { ImportExportSection } from "./ImportExportSection";
 import { RemindersSection } from "./RemindersSection";
 import {
   DAY_ENDS_AT,
@@ -58,7 +58,7 @@ export function SettingsPage() {
               <TagsSection />
             </Section>
             <Section id="data" title="Data">
-              <DataSection />
+              <ImportExportSection />
             </Section>
             <Section id="account" title="Account">
               <AccountSection />
