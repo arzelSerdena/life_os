@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 
-from app import clock, log_scrub
+from app import clock, log_scrub, monitoring
 from app.config import get_settings
 from app.db import SessionDep
 from app.errors import ConflictError, NotFoundError, TooLargeError, UnprocessableError
@@ -42,6 +42,7 @@ from app.services.app_settings import apply_user_settings
 from app.storage import StorageError
 
 log_scrub.install()
+monitoring.install(get_settings())
 
 
 def _operation_id(route: APIRoute) -> str:

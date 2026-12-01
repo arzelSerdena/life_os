@@ -1,6 +1,7 @@
 import { Button } from "@heroui/react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useLocation } from "react-router";
+import { reportError } from "../monitoring";
 
 type Props = { children: ReactNode; resetKey: string };
 type State = { error: Error | null };
@@ -15,6 +16,7 @@ class Boundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("A page failed to render", error, info.componentStack);
+    reportError(error, info.componentStack);
   }
 
   componentDidUpdate(previous: Props) {

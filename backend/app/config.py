@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     storage_quota_bytes: int = 1024 * 1024 * 1024
     # Shared with the outside scheduler that calls /api/internal/cron/*.
     cron_secret: str | None = None
+    # Crash reports (app/monitoring.py). Off unless set. The browser DSN is the one the frontend
+    # is built with (VITE_SENTRY_DSN); it's only read here to let the CSP reach its ingest host.
+    sentry_dsn: str | None = None
+    sentry_browser_dsn: str | None = None
     # The built frontend the API serves outside /api (`pnpm build` writes it).
     frontend_dist: Path = DEFAULT_FRONTEND_DIST
 

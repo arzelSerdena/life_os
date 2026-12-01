@@ -1,5 +1,15 @@
 # Life OS — Log
 
+## 2026-12-02
+
+**Done**
+
+- **Launch hardening** on `feat/launch-hardening`, after the Stop Gate review:
+  - Scope decided with the user: Calendar slot-drag quick-create, property grids for non-task panels, the Design System consolidation and the rest of the animation polish move to **After v1** in `V1_CHECKLIST.md`. Order from here: hardening → Stage 6 onboarding, legal pages and feedback → Stage 5 launch assets → Stage 7 staging deploy → Stage 6 payments (Free vs. Pro decided then) → final test.
+  - Notes XSS: no code change needed. Notes go through Tiptap's schema, which drops raw HTML (script, img, iframe, event handlers), and links already pass `isSafeLink`. A test in `NotesEditor.test.tsx` now proves it with hostile stored Markdown. Flush-on-switch was already done and tested (2A.3); the checklist was stale.
+  - Crash reports: `sentry-sdk` 3 (`app/monitoring.py`, started from `main.py` only with `LIFE_OS_SENTRY_DSN`; no user info, cookies, headers, bodies, query strings, SQL data or frame variables; `before_send`/`before_breadcrumb` run every string through `log_scrub.scrub`; no tracing) and `@sentry/react` 11 (`src/monitoring.ts`, loaded with `import()` only in builds with `VITE_SENTRY_DSN`, the same scrubbing patterns, `user` dropped; `RouteErrorBoundary` reports what it catches). The CSP's `connect-src` adds the origin of `LIFE_OS_SENTRY_BROWSER_DSN`; `_origin` now drops user info, which a DSN carries. First load 392 kB.
+  - Checks: pytest (new `test_monitoring.py`), Vitest (new `monitoring.test.ts`, the XSS test).
+
 ## 2026-12-01
 
 **Done**

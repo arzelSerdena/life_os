@@ -391,3 +391,8 @@ Summary: a life area contains projects; projects contain sections; tasks, task t
   4. *External events are a separate list* (`external_events`, `is_external: true`) rather than mixed into `events`, so nothing can open them in the panel, drag them, or count them as the user's own. They follow the Calendar's Events filter, ignore area and priority filters, and are left out of the Tasks boards (`/api/week`) and of boards filtered to an area or project.
   5. *Visibility is saved on the server* (`visible`), so hiding a calendar in the Calendar sidebar also hides it on Home. Colours are life area palette keys. At most 20 calendars per user; the cron does 50 a call, 8 at a time.
   6. *Backups keep the subscriptions but not the cache;* after a restore a calendar is read in full on its next refresh (the ETag is only sent when events are cached).
+
+- **2026-12-02** — **Launch hardening and v1 scope (`feat/launch-hardening`)**:
+  1. *Moved to After v1:* Calendar slot-drag quick-create, property grids for non-task panels, the Design System consolidation and the remaining hover/drag/animation polish. None blocks a paying user. Order to launch: hardening → onboarding, legal and feedback → launch assets → staging deploy → payments → final test. Free vs. Pro is decided when payments start.
+  2. *Notes need no separate sanitizer:* Tiptap parses stored Markdown into its schema, so raw HTML can't render; a test guards it. DOMPurify isn't added.
+  3. *Sentry is opt-in by DSN and private by default:* no user info, headers, bodies, query strings, SQL data or local variables; every string is scrubbed with the log patterns; no performance tracing (`traces_sample_rate=0`). The browser SDK is loaded lazily so it never counts toward the first-load budget.
